@@ -98,16 +98,27 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .cal u.s{top:4px;background:var(--soil)}.cal u.p{top:12px;background:var(--leaf)}.cal u.h{top:20px;background:var(--tomato)}
 .cal u.std{opacity:.22}
 .cal tbody tr{cursor:pointer}
-.cal td small{color:var(--tomato);font-size:13px}
+.cal tbody td{height:36px}
+.cal td:first-child b{display:block;line-height:1.15}
+.cal td:first-child small{display:block;font-size:11px;font-weight:700;line-height:1.2}
+.cal i.act{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:7px solid var(--ink)}
+.cal tr.st-todo u:not(.std){background-image:repeating-linear-gradient(135deg,transparent 0 3px,rgb(255 255 255/.6) 3px 6px)}
+.cal tr.st-done td{opacity:.5}
+.cal tr.st-std td:first-child b{color:var(--mute);font-weight:500}
 .cal tr.mine td:first-child{color:var(--leaf)}
-.pg{display:grid;grid-template-columns:2.6em repeat(3,minmax(0,1fr));gap:3px 8px;align-items:center}
-.pgh{text-align:center;font-weight:900;font-size:14px;display:grid}
-.pgh small{font-weight:400;font-size:12px;color:var(--mute);word-spacing:.6em}
-.pgm{font-size:14px;color:var(--mute);text-align:right}
-.pgc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
-.pgc button{height:30px;border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:0;min-width:0}
-.pgc button.sd{border:2px dashed var(--c)}
-.pgc button[aria-pressed=true]{background:var(--c);border-style:solid;border-color:var(--c)}
+.pft{display:flex;flex-wrap:wrap;gap:6px}
+.pft .chip[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
+.pe{display:grid;gap:2px;user-select:none;-webkit-user-select:none}
+.pe-m{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:13px;color:var(--mute);text-align:center}
+.pe-m b.now{color:var(--tomato)}
+.pe-g{display:grid;grid-template-columns:repeat(36,minmax(0,1fr));touch-action:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer}
+.pc{display:grid;grid-template-rows:26px 26px 26px;gap:4px;padding:5px 0;align-content:start}
+.pc.j0{border-left:1px solid var(--line)}.pc:first-child{border-left:0}
+.pc.now{background:color-mix(in srgb,var(--tomato) 14%,transparent)}
+.pc i{display:block}.pc i.on{background:var(--c)}.pc i.sd{background:var(--c);opacity:.22}
+.pc i.oth{height:4px;margin-top:-2px}.pc i.oth.on{background:var(--mute)}
+.pe-j{display:grid;grid-template-columns:repeat(36,minmax(0,1fr));font-size:9px;color:var(--mute);text-align:center;line-height:1}
+.pe-tip{margin:0;font-weight:700;min-height:1.4em}
 .day em{display:flex;gap:1px;width:100%;padding:0 3px}
 .day em u{flex:1;height:4px;border-radius:2px;text-decoration:none}
 .key{font-size:13px;color:var(--mute);margin:6px 0 10px;display:flex;gap:14px;flex-wrap:wrap}
@@ -339,7 +350,10 @@ function sample(){
         {id:uid(),date:addD(t,-6),type:'harvest',crop:'ホウレンソウ',bed:b2,qty:0.6,text:'間引きを兼ねて収穫。'},
         {id:uid(),date:addD(t,-12),type:'fert',crop:'タマネギ',bed:b2,text:'化成肥料をひとつかみ。'},
         {id:uid(),date:addD(t,-20),type:'harvest',crop:'コマツナ',bed:b3,qty:0.4,text:''}],
-  tasks:[{id:uid(),title:'防虫ネットの張り直し',due:addD(t,1)},{id:uid(),title:'タマネギの土寄せ',due:addD(t,-1)}]};
+  tasks:[{id:uid(),title:'防虫ネットの張り直し',due:addD(t,1)},{id:uid(),title:'タマネギの土寄せ',due:addD(t,-1)}],
+  // 作付け計画の例：ダイコンは秋まきが栽培中、春まきはまだ。トマトとエダマメはこれから
+  plans:[{id:uid(),crop:'ダイコン',name:'秋まき',s:[23,24,25],p:[],h:[30,31,32,33,34]},{id:uid(),crop:'ダイコン',name:'春まき',s:[7,8,9],p:[],h:[13,14,15,16]},
+         {id:uid(),crop:'トマト',name:'',s:[],p:[13,14],h:[19,20,21,22,23,24,25,26]},{id:uid(),crop:'エダマメ',name:'',s:[12,13,14],p:[],h:[20,21,22]}]};
 }
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -406,6 +420,7 @@ let mode='',selBed=null,AI=null;// mode：''=見るだけ、'beds'=畝の配置�
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sn=v=>Math.round(v/10)*10;
 function layoutFix(){
+ plansFix();
  const G=S.garden||(S.garden={w:600,h:500,bg:'',op:.5});let i=0;
  for(const b of S.beds){
   if(!Number.isFinite(b.x)){const pot=b.kind==='pot';b.w=pot?60:Math.min(300,G.w-40);b.h=pot?25:90;b.x=20+(i%2)*Math.round(G.w/2);b.y=20+Math.floor(i/2)*130;i++;
@@ -506,6 +521,9 @@ function vBeds(){
   :mode==='crops'?'畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、赤い丸で範囲の変更、タップで野菜や株間を編集できます。'
   :'区画をタップすると、そこで育てている野菜が下に出ます。'}</p>
  <div class="map${mode?' editing':''}"><svg id="map" viewBox="0 0 ${G.w} ${G.h}" role="img" aria-label="菜園の見取り図">${mapInner(G,S.beds,{mode,sel:selBed})}</svg></div>
+ ${(()=>{const todo=calRows(false).filter(x=>x.st==='todo');return todo.length?`<h2>計画中でまだ植えていない野菜<small>${todo.length}件</small></h2>
+ <div class="list">${todo.map(x=>{const w=whenText(x.pl);return `<div class="task"><div class="ic" style="background:${CM[x.crop].c}"></div><div class="t"><b>${esc(x.label)}${w.tag?` <span class="late">${w.tag}</span>`:''}</b><span>${esc(w.text)}</span></div><button class="ghost" data-plantplan="${x.r.id}">植える</button></div>`}).join('')}</div>
+ <p class="hint">計画はカレンダータブで立てられます。「植える」から畑に植えると、計画は「栽培中」になります。</p>`:''})()}
  <h2>${list.length===1&&selBed?esc(list[0].name):'畑とプランター'}<small>作付け ${S.plants.filter(p=>list.some(b=>b.id===p.bed)).length}件</small></h2>
  ${selBed?'<div class="tools"><button class="ghost" id="allbeds">すべての区画を表示</button></div>':''}
  ${list.map(b=>{const ps=S.plants.filter(p=>p.bed===b.id);return `<section class="bed ${b.kind}"><header><h3>${esc(b.name)}<small>${b.kind==='pot'?'プランター':'畑'}</small></h3><button class="ghost" data-editbed="${b.id}">編集</button></header>
@@ -537,42 +555,95 @@ const junOf=ds=>{const d=parse(ds),n=d.getDate();return d.getMonth()*3+(n<=10?0:
 const junName=j=>`${Math.floor(j/3)+1}月${JUN[j%3]}`;
 // 標準の目安（月単位）を旬単位に広げる
 const stdJ=c=>{const s=sched(c),f=a=>a.flatMap(m=>[(m-1)*3,(m-1)*3+1,(m-1)*3+2]);return{s:f(s.s),p:f(s.p),h:f(s.h)}};
-const myPlan=n=>S.plans?.[n];
-const planOf=c=>myPlan(c.n)||stdJ(c);
-// 月ごとのカレンダーに出す野菜：栽培中のものと、自分の計画を立てたもの
-const planCrops=()=>{const set=new Set([...S.plants.map(p=>p.crop),...Object.keys(S.plans||{})]);return CROPS.filter(c=>set.has(c.n))};
+const sortJ=a=>[...new Set(a)].sort((x,y)=>x-y);
+// 作付け計画は「行」の並び：S.plans=[{id,crop,name,s,p,h,done}]。同じ野菜でも時期をずらして何行でも持てる
+function plansFix(){
+ if(S.plans&&!Array.isArray(S.plans))S.plans=Object.entries(S.plans).map(([crop,v])=>({id:uid(),crop,name:'',...v}));// 以前の形（野菜名→計画）を行に直す
+ S.plans=(S.plans||[]).filter(r=>CM[r.crop]);
+}
+// 計画と畑の作付けを結ぶ：作付けで計画を選んでいればそれ、選んでいなければ同じ野菜でまだ空いている計画（'-' は「計画なし」）
+function links(){
+ const byPlan={},byPlant={},ok=id=>S.plans.some(r=>r.id===id);
+ for(const p of S.plants)if(p.plan&&p.plan!=='-'&&ok(p.plan)&&!byPlan[p.plan]){byPlan[p.plan]=p;byPlant[p.id]=p.plan}
+ for(const p of S.plants)if(!byPlant[p.id]&&p.plan!=='-'&&!(p.plan&&ok(p.plan))){const r=S.plans.find(r=>r.crop===p.crop&&!r.done&&!byPlan[r.id]);if(r){byPlan[r.id]=p;byPlant[p.id]=r.id}}
+ return{byPlan,byPlant};
+}
+const ST={grow:['● 栽培中','var(--leaf)'],todo:['○ 未着手','var(--tomato)'],done:['✓ 終了','var(--mute)'],std:['標準の目安','var(--mute)']};
+// カレンダーの行：自分の計画 ＋ 計画のない作付け（標準の目安で表示）＋（すべて表示のとき）残りの野菜の標準
+function calRows(all){
+ const L=links(),rows=S.plans.map(r=>({r,key:r.id,crop:r.crop,pl:r,plant:L.byPlan[r.id],st:L.byPlan[r.id]?'grow':r.done?'done':'todo'}));
+ for(const p of S.plants)if(!L.byPlant[p.id])rows.push({key:'plant:'+p.id,crop:p.crop,pl:stdJ(CM[p.crop]),plant:p,st:'grow'});
+ if(all)for(const c of CROPS)if(!rows.some(x=>x.crop===c.n))rows.push({key:'crop:'+c.n,crop:c.n,pl:stdJ(c),st:'std'});
+ const ord=Object.fromEntries(CROPS.map((c,i)=>[c.n,i])),first=x=>Math.min(36,...x.pl.s,...x.pl.p);
+ rows.sort((a,b)=>ord[a.crop]-ord[b.crop]||first(a)-first(b));
+ const cnt={},idx={};rows.forEach(x=>cnt[x.crop]=(cnt[x.crop]||0)+1);
+ rows.forEach(x=>{idx[x.crop]=(idx[x.crop]||0)+1;x.label=x.crop+(x.r?.name?' '+x.r.name:cnt[x.crop]>1?' '+'①②③④⑤⑥⑦⑧⑨⑩'[idx[x.crop]-1]:'')});
+ return rows;
+}
+// 旬の並びを「8月下旬〜9月中旬」のような文にする
+function spanText(a){a=sortJ(a);const g=[];for(const j of a){const l=g[g.length-1];if(l&&j===l[1]+1)l[1]=j;else g.push([j,j])}
+ return g.map(([x,y])=>x===y?junName(x):junName(x)+'〜'+junName(y)).join('、')}
+// 計画の時期と今との関係
+function whenText(pl){const nj=junOf(todayS()),a=pl.s.length?pl.s:pl.p,k=pl.s.length?'種まき':'植え付け';if(!a.length)return{text:'種まき・植え付けの時期が未設定',tag:''};
+ const d=Math.min(...a.map(j=>(j-nj+36)%36));
+ return{text:[pl.s.length?'種まき '+spanText(pl.s):'',pl.p.length?'植え付け '+spanText(pl.p):''].filter(Boolean).join(' / '),tag:d===0?k+'の時期です':d<=3?'もうすぐ'+k:''}}
 function vCal(){
- const nj=junOf(todayS()),m=Math.floor(nj/3)+1,mine=new Set(S.plants.map(p=>p.crop)),only=calMine&&mine.size>0;
- const rows=CROPS.filter(c=>!only||mine.has(c.n)||myPlan(c.n)&&calMine);
- const cell=(c,j)=>{const pl=planOf(c),sd=stdJ(c),own=!!myPlan(c.n);
-  return `<td class="m${j%3===0?' j0':''}${j===nj?' now':''}">${ACT.map(([k])=>pl[k].includes(j)?`<u class="${k}"></u>`:own&&sd[k].includes(j)?`<u class="${k} std"></u>`:'').join('')}</td>`};
+ const nj=junOf(todayS()),m=Math.floor(nj/3)+1,has=S.plans.length||S.plants.length,all=!calMine||!has,rows=calRows(all);
+ const cell=(x,j)=>{const sd=stdJ(CM[x.crop]),own=!!x.r,pj=x.plant?junOf(x.plant.planted):-1;
+  return `<td class="m${j%3===0?' j0':''}${j===nj?' now':''}">${ACT.map(([k])=>x.pl[k].includes(j)?`<u class="${k}"></u>`:own&&sd[k].includes(j)?`<u class="${k} std"></u>`:'').join('')}${j===pj?'<i class="act"></i>':''}</td>`};
  const rg=region();
  return `<h2>種まき・収穫カレンダー<small>${REGIONS[rg][0]}</small></h2>
- <div class="chips"><button class="chip" data-cal="1" aria-pressed="${only}">栽培中の野菜</button><button class="chip" data-cal="0" aria-pressed="${!only}">すべての野菜</button></div>
- ${calMine&&!only?'<p class="hint">栽培中の野菜がないので、すべての野菜を表示しています。</p>':''}
- <div class="key"><b style="color:var(--soil)">━ 種まき</b><b style="color:var(--leaf)">━ 植え付け</b><b style="color:var(--tomato)">━ 収穫</b><span>${REGIONS[rg][0]}（${REGIONS[rg][1]}）の一般的な目安です。<b>野菜の行をタップすると、旬ごとに自分の計画に変えられます。</b>自分の計画にした野菜は名前に ✎ が付き、標準の目安は薄い色で残ります。地域は設定タブで変えられます。</span></div>
+ <div class="chips"><button class="chip" data-cal="1" aria-pressed="${!all}">計画・栽培中</button><button class="chip" data-cal="0" aria-pressed="${all}">すべての野菜</button></div>
+ ${calMine&&!has?'<p class="hint">計画も栽培中の野菜もまだないので、すべての野菜の標準の目安を表示しています。</p>':''}
+ <div class="key"><b style="color:var(--soil)">━ 種まき</b><b style="color:var(--leaf)">━ 植え付け</b><b style="color:var(--tomato)">━ 収穫</b><b>▲ 実際に植えた時期</b><span><b>行をタップすると作付け計画を編集できます。</b>計画の薄い色は${REGIONS[rg][0]}（${REGIONS[rg][1]}）の標準の目安、斜線はまだ植えていない計画です。地域は設定タブで変えられます。</span></div>
  <div class="cal"><table><thead><tr><th>野菜</th>${Array.from({length:12},(_,i)=>`<th colspan="3" class="mo${i+1===m?' now':''}">${i+1}月</th>`).join('')}</tr>
  <tr><th></th>${Array.from({length:36},(_,j)=>`<th class="jn${j%3===0?' j0':''}${j===nj?' now':''}">${'上中下'[j%3]}</th>`).join('')}</tr></thead>
- <tbody>${rows.length?rows.map(c=>`<tr class="${mine.has(c.n)?'mine':''}" data-plan="${c.n}"><td>${c.n}${myPlan(c.n)?' <small>✎</small>':''}</td>${Array.from({length:36},(_,j)=>cell(c,j)).join('')}</tr>`).join(''):'<tr><td colspan="37">栽培中の野菜がありません</td></tr>'}</tbody></table></div>
- <p class="foot">緑の名前は今育てている野菜です。計画は月ごとのカレンダーにも表示されます。</p>
+ <tbody>${rows.map(x=>`<tr class="st-${x.st}" data-row="${esc(x.key)}"><td><b>${esc(x.label)}</b><small style="color:${ST[x.st][1]}">${ST[x.st][0]}</small></td>${Array.from({length:36},(_,j)=>cell(x,j)).join('')}</tr>`).join('')}</tbody></table></div>
+ <div class="row" style="margin-top:8px"><button class="ghost" id="addplan">＋ 作付け計画を追加</button></div>
+ <p class="foot">計画は月ごとのカレンダーと、畑タブの「計画中でまだ植えていない野菜」にも表示されます。</p>
  ${vMonth()}`;
 }
-// 計画の編集：月×（種まき・植え付け・収穫の上中下）のマスをタップで切り替える
-function planForm(c){
- const sd=stdJ(c);let pl=JSON.parse(JSON.stringify(planOf(c)));
- const grid=()=>`<div class="pg"><div></div>${ACT.map(([k,n,col])=>`<div class="pgh" style="color:${col}">${n}<small>上 中 下</small></div>`).join('')}
-  ${Array.from({length:12},(_,i)=>`<div class="pgm">${i+1}月</div>${ACT.map(([k,n,col])=>`<div class="pgc">${[0,1,2].map(x=>{const j=i*3+x,on=pl[k].includes(j);return `<button type="button" data-pj="${k}${j}" aria-label="${i+1}月${JUN[x]}の${n}" aria-pressed="${on}" style="--c:${col}" class="${sd[k].includes(j)?'sd':''}"></button>`}).join('')}</div>`).join('')}`).join('')}</div>`;
- open(`<h3>${esc(c.n)}の計画</h3>
-  <p class="hint" style="margin:0">マスをタップすると、その旬の作業を付けたり外したりできます。点線の枠は${REGIONS[region()][0]}の標準の目安です。</p>
-  <div id="pgw">${grid()}</div>
-  <div class="row"><button type="button" class="ghost" id="pl-std">標準の目安に戻す</button></div>`,
- ()=>{const same=ACT.every(([k])=>pl[k].length===sd[k].length&&pl[k].every(j=>sd[k].includes(j)));
-  mutate(same?c.n+'を標準の目安にしました':c.n+'の計画を保存しました',()=>{S.plans=S.plans||{};if(same)delete S.plans[c.n];else S.plans[c.n]={s:[...pl.s].sort((a,b)=>a-b),p:[...pl.p].sort((a,b)=>a-b),h:[...pl.h].sort((a,b)=>a-b)}})},
- ()=>{const w=frm.querySelector('#pgw');
-  w.onclick=e=>{const b=e.target.closest('[data-pj]');if(!b)return;const k=b.dataset.pj[0],j=+b.dataset.pj.slice(1);
-   pl[k]=pl[k].includes(j)?pl[k].filter(x=>x!==j):[...pl[k],j];b.setAttribute('aria-pressed',pl[k].includes(j))};
-  frm.querySelector('#pl-std').onclick=()=>{pl=JSON.parse(JSON.stringify(sd));w.innerHTML=grid()}});
+// 作付け計画の編集：1〜12月を左から右に並べた1行を大きく出し、作業を選んで旬をタップ（なぞる）して割り当てる
+// o.r＝既存の計画、o.crop＝新しく立てる野菜、o.link＝この計画に結びつける作付け
+function planForm(o={}){
+ const isNew=!o.r,L=links(),pt=o.r?L.byPlan[o.r.id]:o.link&&S.plants.find(p=>p.id===o.link);
+ let crop=o.r?.crop||o.crop||'トマト',pl=o.r?{s:[...o.r.s],p:[...o.r.p],h:[...o.r.h]}:JSON.parse(JSON.stringify(stdJ(CM[crop]))),tool='s';
+ open(`<h3>${isNew?'作付け計画を立てる':'作付け計画'}</h3>
+  <div class="two"><label>野菜<select id="pl-crop">${cropOpts(crop)}</select></label><label>呼び名（任意）<input id="pl-name" value="${esc(o.r?.name||'')}" placeholder="例：春まき、2回目"></label></div>
+  <div class="pft" id="pl-tools">${ACT.map(([k,n,col])=>`<button type="button" class="chip" data-tool="${k}" style="--c:${col}">${n}</button>`).join('')}<button type="button" class="chip" data-tool="x" style="--c:var(--mute)">消す</button></div>
+  <div class="pe" id="pl-ed"></div>
+  <p class="pe-tip" id="pl-tip">作業を選んでから、旬のマスをタップするか、指で横になぞってください。</p>
+  <p class="hint" style="margin:0">薄い色は${REGIONS[region()][0]}の標準の目安、灰色の細い線は同じ野菜のほかの計画です。</p>
+  <p class="hint" style="margin:0">${pt?`<b style="color:var(--leaf)">畑で栽培中</b>：${esc(bedOf(pt.bed)?.name||'')}・${md(pt.planted)}に植えました（カレンダーの▲）。`:o.r?.done?'この計画は栽培を終えました。':'まだ植えていません。畑タブの「計画中でまだ植えていない野菜」から植えられます。'}</p>
+  <div class="row"><button type="button" class="ghost" id="pl-std">標準の目安に戻す</button>${isNew?'':`<button type="button" class="ghost" id="pl-copy">コピーして別の行に</button>${o.r.done?'<button type="button" class="ghost" id="pl-undone">未着手に戻す</button>':''}<button type="button" class="ghost danger" id="pl-del">この計画を削除</button>`}</div>`,
+ ()=>{commit()},
+ ()=>{const ed=frm.querySelector('#pl-ed'),cs=frm.querySelector('#pl-crop'),ni=frm.querySelector('#pl-name'),tipEl=frm.querySelector('#pl-tip');
+  const draw=()=>{const sd=stdJ(CM[crop]),nj=junOf(todayS()),oth=S.plans.filter(r=>r.crop===crop&&r.id!==o.r?.id);
+   ed.innerHTML=`<div class="pe-m">${Array.from({length:12},(_,i)=>`<b class="${i===Math.floor(nj/3)?'now':''}">${i+1}</b>`).join('')}</div>
+   <div class="pe-g">${Array.from({length:36},(_,j)=>`<div class="pc${j%3===0?' j0':''}${j===nj?' now':''}">${ACT.map(([k,n,col])=>`<i style="--c:${col}" class="${pl[k].includes(j)?'on':sd[k].includes(j)?'sd':''}"></i>`).join('')}${oth.length?`<i class="oth${oth.some(r=>r.s.includes(j)||r.p.includes(j)||r.h.includes(j))?' on':''}"></i>`:''}</div>`).join('')}</div>
+   <div class="pe-j">${Array.from({length:12},()=>'<span>上</span><span>中</span><span>下</span>').join('')}</div>`;
+   frm.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===tool))};
+  const tip=j=>tipEl.textContent=`${junName(j)}：${ACT.filter(([k])=>pl[k].includes(j)).map(x=>x[1]).join('・')||'作業なし'}`;
+  let drag=null;
+  const colAt=e=>{const g=ed.querySelector('.pe-g').getBoundingClientRect();return clamp(Math.floor((e.clientX-g.left)/g.width*36),0,35)};
+  const apply=j=>{if(tool==='x')ACT.forEach(([k])=>pl[k]=pl[k].filter(x=>x!==j));else pl[tool]=drag.add?sortJ([...pl[tool],j]):pl[tool].filter(x=>x!==j)};
+  ed.onpointerdown=e=>{if(!e.target.closest('.pe-g'))return;const j=colAt(e);drag={add:tool==='x'||!pl[tool].includes(j),last:j};apply(j);draw();tip(j);ed.setPointerCapture(e.pointerId);e.preventDefault()};
+  ed.onpointermove=e=>{if(!drag)return;const j=colAt(e);if(j===drag.last)return;for(let x=Math.min(j,drag.last);x<=Math.max(j,drag.last);x++)apply(x);drag.last=j;draw();tip(j)};
+  ed.onpointerup=ed.onpointercancel=()=>{drag=null};
+  frm.querySelector('#pl-tools').onclick=e=>{const b=e.target.closest('[data-tool]');if(b){tool=b.dataset.tool;draw()}};
+  cs.onchange=()=>{crop=cs.value;pl=JSON.parse(JSON.stringify(stdJ(CM[crop])));draw()};
+  frm.querySelector('#pl-std').onclick=()=>{pl=JSON.parse(JSON.stringify(stdJ(CM[crop])));draw()};
+  // 保存：新しい計画は行を足し、元にした作付けがあれば結びつける
+  commit=(msg)=>{const v={crop,name:ni.value.trim(),s:sortJ(pl.s),p:sortJ(pl.p),h:sortJ(pl.h)};let id=o.r?.id;
+   mutate(msg||(isNew?'作付け計画を追加しました':'作付け計画を保存しました'),()=>{if(isNew){id=uid();S.plans.push({id,...v});const p=o.link&&S.plants.find(x=>x.id===o.link);if(p)p.plan=id}else Object.assign(S.plans.find(x=>x.id===id),v)});return id};
+  if(!isNew){
+   frm.querySelector('#pl-copy').onclick=()=>{const id=commit('保存しました');dlg.close();const src=S.plans.find(x=>x.id===id),c={...src,id:uid(),s:[...src.s],p:[...src.p],h:[...src.h],name:src.name?src.name+'（コピー）':'',done:false};
+    mutate('コピーしました。時期をずらして保存してください',()=>S.plans.push(c));planForm({r:S.plans.find(x=>x.id===c.id)})};
+   frm.querySelector('#pl-del').onclick=()=>{dlg.close();mutate('計画を削除しました',()=>{S.plans=S.plans.filter(x=>x.id!==o.r.id);S.plants.forEach(p=>{if(p.plan===o.r.id)delete p.plan})})};
+   const un=frm.querySelector('#pl-undone');if(un)un.onclick=()=>{dlg.close();mutate('未着手に戻しました',()=>{S.plans.find(x=>x.id===o.r.id).done=false})}}
+  draw()});
 }
+let commit=()=>{};// 開いている計画画面の保存処理（planForm が差し替える）
 
 // ---- 天気（Open-Meteo：登録不要の無料API。CC BY 4.0）
 const WXK='kitchen-garden-wx2';
@@ -624,7 +695,7 @@ function vMonth(){
  const ev=dayEvents(),t=todayS(),first=new Date(mY,mM,1),n=new Date(mY,mM+1,0).getDate(),off=first.getDay();
  const cells=[];for(let i=0;i<off;i++)cells.push('<div></div>');
  // 旬ごとの計画：その旬に種まき・植え付け・収穫がある野菜
- const pcs=planCrops().map(c=>[c,planOf(c)]),jp=j=>ACT.map(([k,nm,col])=>[k,nm,col,pcs.filter(([c,pl])=>pl[k].includes(j)).map(([c])=>c.n)]).filter(x=>x[3].length);
+ const pcs=calRows(false).filter(x=>x.st!=='done'),jp=j=>ACT.map(([k,nm,col])=>[k,nm,col,pcs.filter(x=>x.pl[k].includes(j)).map(x=>x.label+(x.st==='todo'?'（未着手）':''))]).filter(x=>x[3].length);
  const jc={};for(let x=0;x<3;x++)jc[mM*3+x]=jp(mM*3+x);
  for(let d=1;d<=n;d++){const ds=ymd(new Date(mY,mM,d)),e=ev[ds],w=(off+d-1)%7,pj=jc[junOf(ds)];
   const dots=e?[...new Set(e.logs.map(l=>l.type))].map(k=>`<i style="background:${TYPES[k][1]}"></i>`).join('')+(e.tasks.length?'<i class="sq"></i>':'')+(e.harv.length?'<i class="ring"></i>':''):'';
@@ -703,12 +774,19 @@ function open(html,onSave,bind){
 const bedOpts=sel=>S.beds.map(b=>`<option value="${b.id}"${b.id===sel?' selected':''}>${esc(b.name)}</option>`).join('');
 const cropOpts=sel=>CROPS.map(c=>`<option${c.n===sel?' selected':''}>${c.n}</option>`).join('');
 
-function plantForm(p,bedId,area){
- const isNew=!p,b=bedOf(p?.bed||bedId),c0=CM[p?.crop||'トマト'];
- p=p||{crop:'トマト',name:'',planted:todayS(),water:b?.kind==='pot'?1:3,fert:c0.fe,bed:bedId};
+// 作付け計画の選択肢（同じ野菜の計画。ほかの作付けで使っている計画には印を付ける）
+function planOpts(crop,sel,self){const L=links();
+ return '<option value="-">計画なし</option>'+S.plans.filter(r=>r.crop===crop).map((r,i,a)=>{const u=L.byPlan[r.id],nm=r.name||(a.length>1?'計画'+(i+1):'計画');
+  return `<option value="${r.id}"${r.id===sel?' selected':''}>${esc(nm)}（${esc(whenText(r).text)}）${u&&u.id!==self?' ※栽培中':r.done?' ※終了':''}</option>`}).join('')}
+function plantForm(p,bedId,area,pre={}){
+ const isNew=!p,b=bedOf(p?.bed||bedId),c0=CM[p?.crop||pre.crop||'トマト'];
+ p=p||{crop:c0.n,name:'',planted:todayS(),water:b?.kind==='pot'?1:3,fert:c0.fe,bed:bedId};
+ const L0=links(),firstPlan=c=>S.plans.find(r=>r.crop===c&&!r.done&&!L0.byPlan[r.id])?.id||'-';
+ const plan0=isNew?(pre.plan||firstPlan(p.crop)):(p.plan||L0.byPlant[p.id]||'-');
  let A={...(area||p.area||(b?freeArea(b,p.id):{x:0,y:0,w:100,h:100}))},sp=p.k?{k:p.k,j:p.j,row:p.row}:spOf(p.crop);
  open(`<h3>${isNew?'野菜を植える':esc(label(p))}</h3>
   <div class="two"><label>野菜<select id="f-crop" name="crop">${cropOpts(p.crop)}</select></label><label>品種・メモ<input id="f-name" name="name" value="${esc(p.name)}" placeholder="例：桃太郎"></label></div>
+  <label>作付け計画<select id="f-plan" name="plan">${planOpts(p.crop,plan0,p.id)}</select></label>
   <div class="two"><label>場所<select id="f-bed" name="bed">${bedOpts(p.bed)}</select></label><label>植えた日<input id="f-planted" type="date" name="planted" value="${p.planted}" required></label></div>
   <div class="plan"><b id="f-area"></b><div class="cands" id="f-cands"></div>
    <div class="two"><label id="f-kl">株間（cm）<input id="f-k" type="number" min="3" step="1"></label><label>条間（cm）<input id="f-j" type="number" min="5" step="1"></label></div>
@@ -732,10 +810,10 @@ function plantForm(p,bedId,area){
    rw.textContent=[rotationWarn(bs.value,cs.value),ov.length?`この範囲は ${ov.join('、')} の作付けと重なっています。`:''].filter(Boolean).join(' ')};
   plan();
   ki.onchange=()=>{sp.k=clamp(+ki.value||sp.k,3,500);plan()};ji.onchange=()=>{sp.j=clamp(+ji.value||sp.j,5,500);plan()};
-  cs.onchange=()=>{sp=spOf(cs.value);if(isNew)frm.querySelector('#f-fert').value=CM[cs.value].fe;plan()};
+  cs.onchange=()=>{sp=spOf(cs.value);if(isNew)frm.querySelector('#f-fert').value=CM[cs.value].fe;frm.querySelector('#f-plan').innerHTML=planOpts(cs.value,firstPlan(cs.value),p.id);plan()};
   bs.onchange=()=>{const nb=bedOf(bs.value);if(nb)A=freeArea(nb,p.id);if(isNew)frm.querySelector('#f-water').value=nb?.kind==='pot'?1:3;plan()};
   if(area)dlg.addEventListener('close',()=>{if(cur()==='beds')render()},{once:true});
-  if(!isNew){frm.querySelector('#f-end').onclick=()=>{dlg.close();mutate(p.crop+'の栽培を終了しました',()=>{const x=S.plants.find(q=>q.id===p.id);bedOf(x.bed)?.history.push({crop:x.crop,from:x.planted,to:todayS()});S.plants=S.plants.filter(q=>q.id!==p.id)})};
+  if(!isNew){frm.querySelector('#f-end').onclick=()=>{dlg.close();mutate(p.crop+'の栽培を終了しました',()=>{const x=S.plants.find(q=>q.id===p.id),rid=links().byPlant[p.id],r=S.plans.find(y=>y.id===rid);if(r)r.done=true;bedOf(x.bed)?.history.push({crop:x.crop,from:x.planted,to:todayS()});S.plants=S.plants.filter(q=>q.id!==p.id)})};
    frm.querySelector('#f-log').onclick=()=>{dlg.close();logForm(null,p)}}});
 }
 function bedForm(b,rect){
@@ -939,7 +1017,10 @@ view.addEventListener('click',e=>{
  else if(el=q('#addbed'))bedForm();
  else if(el=q('[data-f]')){filt=el.dataset.f;render()}
  else if(el=q('[data-cal]')){calMine=el.dataset.cal==='1';render()}
- else if(el=q('[data-plan]')){if(CM[el.dataset.plan])planForm(CM[el.dataset.plan])}
+ else if(el=q('[data-row]')){const k=el.dataset.row,r=S.plans.find(x=>x.id===k);
+  if(r)planForm({r});else if(k.startsWith('plant:')){const p=S.plants.find(x=>x.id===k.slice(6));if(p)planForm({crop:p.crop,link:p.id})}else if(k.startsWith('crop:'))planForm({crop:k.slice(5)})}
+ else if(el=q('#addplan'))planForm({});
+ else if(el=q('[data-plantplan]')){const r=S.plans.find(x=>x.id===el.dataset.plantplan);if(!S.beds.length)toast('先に畝やプランターを追加してください',false);else if(r)plantForm(null,S.beds[0].id,null,{crop:r.crop,plan:r.id})}
  else if(el=q('[data-day]')){selDay=el.dataset.day;const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('#mprev')||q('#mnext')){const d=new Date(mY,mM+(el.id==='mnext'?1:-1),1);mY=d.getFullYear();mM=d.getMonth();const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('#mtoday')){const d=new Date();mY=d.getFullYear();mM=d.getMonth();selDay=todayS();const y=scrollY;render();scrollTo(0,y)}
