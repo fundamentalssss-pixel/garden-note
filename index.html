@@ -87,12 +87,29 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .cal td:first-child,.cal th:first-child{text-align:left;width:6.5em;font-size:15px;font-weight:700;padding-right:6px;white-space:nowrap}
 .cal{padding-left:0!important}
 .cal td:first-child,.cal th:first-child{position:sticky;left:0;background:var(--card);z-index:1;padding-left:10px}
-.cal td.m{position:relative;border-left:1px solid var(--line)}
-.cal td.now,.cal th.now{background:color-mix(in srgb,var(--tomato) 10%,transparent)}
+.cal table{min-width:640px}
+.cal td.m{position:relative;min-width:14px}
+.cal .j0{border-left:1px solid var(--line)}
+.cal th.jn{font-size:11px;height:20px;font-weight:400}
+.cal th.mo{height:24px}
+.cal td.now,.cal th.now{background:color-mix(in srgb,var(--tomato) 12%,transparent)}
 .cal th.now{color:var(--tomato);font-weight:900}
-.cal td.m u{position:absolute;left:1px;right:1px;height:7px;border-radius:3px;text-decoration:none}
+.cal td.m u{position:absolute;left:0;right:0;height:7px;text-decoration:none}
 .cal u.s{top:4px;background:var(--soil)}.cal u.p{top:12px;background:var(--leaf)}.cal u.h{top:20px;background:var(--tomato)}
+.cal u.std{opacity:.22}
+.cal tbody tr{cursor:pointer}
+.cal td small{color:var(--tomato);font-size:13px}
 .cal tr.mine td:first-child{color:var(--leaf)}
+.pg{display:grid;grid-template-columns:2.6em repeat(3,minmax(0,1fr));gap:3px 8px;align-items:center}
+.pgh{text-align:center;font-weight:900;font-size:14px;display:grid}
+.pgh small{font-weight:400;font-size:12px;color:var(--mute);word-spacing:.6em}
+.pgm{font-size:14px;color:var(--mute);text-align:right}
+.pgc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.pgc button{height:30px;border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:0;min-width:0}
+.pgc button.sd{border:2px dashed var(--c)}
+.pgc button[aria-pressed=true]{background:var(--c);border-style:solid;border-color:var(--c)}
+.day em{display:flex;gap:1px;width:100%;padding:0 3px}
+.day em u{flex:1;height:4px;border-radius:2px;text-decoration:none}
 .key{font-size:13px;color:var(--mute);margin:6px 0 10px;display:flex;gap:14px;flex-wrap:wrap}
 .key b{font-weight:700}
 .season{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -514,19 +531,47 @@ function vLog(){
 
 // ---- 画面：カレンダー
 let calMine=true;// 初期表示は栽培中の野菜だけ（何も植えていなければ全部）
+// 旬（じゅん）：1年を36に分けた番号 0〜35（月×3 ＋ 上旬0・中旬1・下旬2）
+const JUN=['上旬','中旬','下旬'],ACT=[['s','種まき','var(--soil)'],['p','植え付け','var(--leaf)'],['h','収穫','var(--tomato)']];
+const junOf=ds=>{const d=parse(ds),n=d.getDate();return d.getMonth()*3+(n<=10?0:n<=20?1:2)};
+const junName=j=>`${Math.floor(j/3)+1}月${JUN[j%3]}`;
+// 標準の目安（月単位）を旬単位に広げる
+const stdJ=c=>{const s=sched(c),f=a=>a.flatMap(m=>[(m-1)*3,(m-1)*3+1,(m-1)*3+2]);return{s:f(s.s),p:f(s.p),h:f(s.h)}};
+const myPlan=n=>S.plans?.[n];
+const planOf=c=>myPlan(c.n)||stdJ(c);
+// 月ごとのカレンダーに出す野菜：栽培中のものと、自分の計画を立てたもの
+const planCrops=()=>{const set=new Set([...S.plants.map(p=>p.crop),...Object.keys(S.plans||{})]);return CROPS.filter(c=>set.has(c.n))};
 function vCal(){
- const m=new Date().getMonth()+1,mine=new Set(S.plants.map(p=>p.crop)),only=calMine&&mine.size>0;
- const rows=CROPS.filter(c=>!only||mine.has(c.n));
- const cell=(c,i)=>`<td class="m${i===m?' now':''}">${c.s.includes(i)?'<u class="s"></u>':''}${c.p.includes(i)?'<u class="p"></u>':''}${c.h.includes(i)?'<u class="h"></u>':''}</td>`;
+ const nj=junOf(todayS()),m=Math.floor(nj/3)+1,mine=new Set(S.plants.map(p=>p.crop)),only=calMine&&mine.size>0;
+ const rows=CROPS.filter(c=>!only||mine.has(c.n)||myPlan(c.n)&&calMine);
+ const cell=(c,j)=>{const pl=planOf(c),sd=stdJ(c),own=!!myPlan(c.n);
+  return `<td class="m${j%3===0?' j0':''}${j===nj?' now':''}">${ACT.map(([k])=>pl[k].includes(j)?`<u class="${k}"></u>`:own&&sd[k].includes(j)?`<u class="${k} std"></u>`:'').join('')}</td>`};
  const rg=region();
  return `<h2>種まき・収穫カレンダー<small>${REGIONS[rg][0]}</small></h2>
  <div class="chips"><button class="chip" data-cal="1" aria-pressed="${only}">栽培中の野菜</button><button class="chip" data-cal="0" aria-pressed="${!only}">すべての野菜</button></div>
  ${calMine&&!only?'<p class="hint">栽培中の野菜がないので、すべての野菜を表示しています。</p>':''}
- <div class="key"><b style="color:var(--soil)">━ 種まき</b><b style="color:var(--leaf)">━ 植え付け</b><b style="color:var(--tomato)">━ 収穫</b><span>${REGIONS[rg][0]}（${REGIONS[rg][1]}）の一般的な目安。標高や品種、その年の天候で前後します。地域は畑タブの「菜園の基本情報」で変えられます。</span></div>
- <div class="cal"><table><thead><tr><th>野菜</th>${Array.from({length:12},(_,i)=>`<th class="${i+1===m?'now':''}">${i+1}</th>`).join('')}</tr></thead>
- <tbody>${rows.length?rows.map(c=>`<tr class="${mine.has(c.n)?'mine':''}"><td>${c.n}</td>${Array.from({length:12},(_,i)=>cell(sched(c),i+1)).join('')}</tr>`).join(''):'<tr><td colspan="13">栽培中の野菜がありません</td></tr>'}</tbody></table></div>
- <p class="foot">緑の名前は今育てている野菜です。</p>
+ <div class="key"><b style="color:var(--soil)">━ 種まき</b><b style="color:var(--leaf)">━ 植え付け</b><b style="color:var(--tomato)">━ 収穫</b><span>${REGIONS[rg][0]}（${REGIONS[rg][1]}）の一般的な目安です。<b>野菜の行をタップすると、旬ごとに自分の計画に変えられます。</b>自分の計画にした野菜は名前に ✎ が付き、標準の目安は薄い色で残ります。地域は設定タブで変えられます。</span></div>
+ <div class="cal"><table><thead><tr><th>野菜</th>${Array.from({length:12},(_,i)=>`<th colspan="3" class="mo${i+1===m?' now':''}">${i+1}月</th>`).join('')}</tr>
+ <tr><th></th>${Array.from({length:36},(_,j)=>`<th class="jn${j%3===0?' j0':''}${j===nj?' now':''}">${'上中下'[j%3]}</th>`).join('')}</tr></thead>
+ <tbody>${rows.length?rows.map(c=>`<tr class="${mine.has(c.n)?'mine':''}" data-plan="${c.n}"><td>${c.n}${myPlan(c.n)?' <small>✎</small>':''}</td>${Array.from({length:36},(_,j)=>cell(c,j)).join('')}</tr>`).join(''):'<tr><td colspan="37">栽培中の野菜がありません</td></tr>'}</tbody></table></div>
+ <p class="foot">緑の名前は今育てている野菜です。計画は月ごとのカレンダーにも表示されます。</p>
  ${vMonth()}`;
+}
+// 計画の編集：月×（種まき・植え付け・収穫の上中下）のマスをタップで切り替える
+function planForm(c){
+ const sd=stdJ(c);let pl=JSON.parse(JSON.stringify(planOf(c)));
+ const grid=()=>`<div class="pg"><div></div>${ACT.map(([k,n,col])=>`<div class="pgh" style="color:${col}">${n}<small>上 中 下</small></div>`).join('')}
+  ${Array.from({length:12},(_,i)=>`<div class="pgm">${i+1}月</div>${ACT.map(([k,n,col])=>`<div class="pgc">${[0,1,2].map(x=>{const j=i*3+x,on=pl[k].includes(j);return `<button type="button" data-pj="${k}${j}" aria-label="${i+1}月${JUN[x]}の${n}" aria-pressed="${on}" style="--c:${col}" class="${sd[k].includes(j)?'sd':''}"></button>`}).join('')}</div>`).join('')}`).join('')}</div>`;
+ open(`<h3>${esc(c.n)}の計画</h3>
+  <p class="hint" style="margin:0">マスをタップすると、その旬の作業を付けたり外したりできます。点線の枠は${REGIONS[region()][0]}の標準の目安です。</p>
+  <div id="pgw">${grid()}</div>
+  <div class="row"><button type="button" class="ghost" id="pl-std">標準の目安に戻す</button></div>`,
+ ()=>{const same=ACT.every(([k])=>pl[k].length===sd[k].length&&pl[k].every(j=>sd[k].includes(j)));
+  mutate(same?c.n+'を標準の目安にしました':c.n+'の計画を保存しました',()=>{S.plans=S.plans||{};if(same)delete S.plans[c.n];else S.plans[c.n]={s:[...pl.s].sort((a,b)=>a-b),p:[...pl.p].sort((a,b)=>a-b),h:[...pl.h].sort((a,b)=>a-b)}})},
+ ()=>{const w=frm.querySelector('#pgw');
+  w.onclick=e=>{const b=e.target.closest('[data-pj]');if(!b)return;const k=b.dataset.pj[0],j=+b.dataset.pj.slice(1);
+   pl[k]=pl[k].includes(j)?pl[k].filter(x=>x!==j):[...pl[k],j];b.setAttribute('aria-pressed',pl[k].includes(j))};
+  frm.querySelector('#pl-std').onclick=()=>{pl=JSON.parse(JSON.stringify(sd));w.innerHTML=grid()}});
 }
 
 // ---- 天気（Open-Meteo：登録不要の無料API。CC BY 4.0）
@@ -578,24 +623,28 @@ function dayEvents(){
 function vMonth(){
  const ev=dayEvents(),t=todayS(),first=new Date(mY,mM,1),n=new Date(mY,mM+1,0).getDate(),off=first.getDay();
  const cells=[];for(let i=0;i<off;i++)cells.push('<div></div>');
- for(let d=1;d<=n;d++){const ds=ymd(new Date(mY,mM,d)),e=ev[ds],w=(off+d-1)%7;
+ // 旬ごとの計画：その旬に種まき・植え付け・収穫がある野菜
+ const pcs=planCrops().map(c=>[c,planOf(c)]),jp=j=>ACT.map(([k,nm,col])=>[k,nm,col,pcs.filter(([c,pl])=>pl[k].includes(j)).map(([c])=>c.n)]).filter(x=>x[3].length);
+ const jc={};for(let x=0;x<3;x++)jc[mM*3+x]=jp(mM*3+x);
+ for(let d=1;d<=n;d++){const ds=ymd(new Date(mY,mM,d)),e=ev[ds],w=(off+d-1)%7,pj=jc[junOf(ds)];
   const dots=e?[...new Set(e.logs.map(l=>l.type))].map(k=>`<i style="background:${TYPES[k][1]}"></i>`).join('')+(e.tasks.length?'<i class="sq"></i>':'')+(e.harv.length?'<i class="ring"></i>':''):'';
   const x=S.loc&&WX.loc===locKey()?WX.days[ds]:null;
   const wx=x?`<small class="hi">${Math.round(x.max)}°</small><small class="lo">${Math.round(x.min)}°</small>`:'';
   const bg=x?` style="background:linear-gradient(to bottom right,var(--w-${x.am||'none'}) 50%,var(--w-${x.pm||'none'}) 50%)"`:'';
-  cells.push(`<button class="day${x?' wxd':''}${ds===t?' today':''}${ds===selDay?' sel':''}${w===0?' sun':w===6?' sat':''}" data-day="${ds}"${bg} aria-label="${mM+1}月${d}日${x?'、午前'+(WLAB[x.am]||'不明')+'、午後'+(WLAB[x.pm]||'不明')+'、最高'+Math.round(x.max)+'度、最低'+Math.round(x.min)+'度':''}${e?'、予定や記録あり':''}"><b>${d}</b>${wx}<span>${dots}</span></button>`)}
+  cells.push(`<button class="day${x?' wxd':''}${ds===t?' today':''}${ds===selDay?' sel':''}${w===0?' sun':w===6?' sat':''}" data-day="${ds}"${bg} aria-label="${mM+1}月${d}日${x?'、午前'+(WLAB[x.am]||'不明')+'、午後'+(WLAB[x.pm]||'不明')+'、最高'+Math.round(x.max)+'度、最低'+Math.round(x.min)+'度':''}${e?'、予定や記録あり':''}${pj.length?'、計画：'+pj.map(x=>x[1]).join('・'):''}"><b>${d}</b>${wx}<span>${dots}</span>${pj.length?`<em>${pj.map(x=>`<u style="background:${x[2]}"></u>`).join('')}</em>`:''}</button>`)}
  const e=ev[selDay]||{logs:[],tasks:[],harv:[]},sd=parse(selDay),wk='日月火水木金土'[sd.getDay()];
  loadWx(mY,mM);
  const sx=S.loc&&WX.loc===locKey()?WX.days[selDay]:null;
  const wxLine=!S.loc?'<div class="wxbar">所在地を設定すると、毎日の天気と最高・最低気温が表示されます。<button class="ghost" id="setloc">所在地を設定</button></div>'
   :`<div class="wxbar">${esc(S.loc.name)}の天気${wxErr?` · <span class="late">${wxErr}</span>`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></div>
   <div class="wxbar wkey"><span><i style="background:var(--w-sun)"></i>晴れ</span><span><i style="background:var(--w-cloud)"></i>曇り</span><span><i style="background:var(--w-rain)"></i>雨</span><span><i style="background:var(--w-snow)"></i>雪</span><span><i class="half"></i>左上が午前（6〜12時）・右下が午後（12〜18時）</span></div>`;
- const items=[...(sx?[`<div class="task"><div class="ic wx" style="background:linear-gradient(to bottom right,var(--w-${sx.am||'none'}) 50%,var(--w-${sx.pm||'none'}) 50%)"></div><div class="t"><b>午前 ${WLAB[sx.am]||'—'}・午後 ${WLAB[sx.pm]||'—'}　<span class="hi">最高 ${sx.max.toFixed(1)}℃</span>　<span class="lo">最低 ${sx.min.toFixed(1)}℃</span></b><span>降水量 ${sx.p!=null?sx.p.toFixed(1)+'mm':'—'}${selDay>todayS()?'（予報）':''}</span></div></div>`]:[]),...e.tasks.map(k=>`<div class="task"><div class="ic" style="color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(k.title)}</b><span>予定</span></div></div>`),
+ const sj=junOf(selDay),sp=sd.getFullYear()===mY&&sd.getMonth()===mM?jc[sj]:jp(sj);
+ const items=[...sp.map(([k,nm,col,ns])=>`<div class="task"><div class="ic" style="background:${col}"></div><div class="t"><b>${nm}：${ns.map(esc).join('、')}</b><span>${junName(sj)}の計画</span></div></div>`),...(sx?[`<div class="task"><div class="ic wx" style="background:linear-gradient(to bottom right,var(--w-${sx.am||'none'}) 50%,var(--w-${sx.pm||'none'}) 50%)"></div><div class="t"><b>午前 ${WLAB[sx.am]||'—'}・午後 ${WLAB[sx.pm]||'—'}　<span class="hi">最高 ${sx.max.toFixed(1)}℃</span>　<span class="lo">最低 ${sx.min.toFixed(1)}℃</span></b><span>降水量 ${sx.p!=null?sx.p.toFixed(1)+'mm':'—'}${selDay>todayS()?'（予報）':''}</span></div></div>`]:[]),...e.tasks.map(k=>`<div class="task"><div class="ic" style="color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(k.title)}</b><span>予定</span></div></div>`),
   ...e.harv.map(p=>`<div class="task"><div class="ic" style="background:${CM[p.crop].c}"></div><div class="t"><b>${esc(label(p))}の収穫目安</b><span>${esc(bedOf(p.bed)?.name)} · ${md(p.planted)}に植えた株</span></div></div>`),
   ...e.logs.map(l=>`<div class="entry" data-log="${l.id}"><div><div class="meta"><span class="tag" style="background:${TYPES[l.type][1]}">${TYPES[l.type][0]}</span>${esc(bedOf(l.bed)?.name||'')}</div><b>${esc(l.crop||'')}${l.qty?' '+esc(l.qty)+'kg':''}</b><p>${esc(l.text)}</p></div>${l.photo?`<img src="${esc(l.photo)}" alt="">`:''}</div>`)];
  return `<h2>月ごとのカレンダー</h2>
  <div class="mhead"><button class="ghost" id="mprev" aria-label="前の月">‹</button><b>${mY}年${mM+1}月</b><button class="ghost" id="mnext" aria-label="次の月">›</button><button class="ghost" id="mtoday">今日</button></div>
- <div class="key"><b style="color:${TYPES.water[1]}">● 水やり</b><b style="color:${TYPES.fert[1]}">● 追肥</b><b style="color:${TYPES.harvest[1]}">● 収穫</b><b style="color:${TYPES.note[1]}">● 観察</b><b style="color:${TYPES.work[1]}">● 作業</b><b style="color:var(--leaf)">■ 予定</b><b style="color:var(--tomato)">○ 収穫目安</b></div>
+ <div class="key"><b style="color:${TYPES.water[1]}">● 水やり</b><b style="color:${TYPES.fert[1]}">● 追肥</b><b style="color:${TYPES.harvest[1]}">● 収穫</b><b style="color:${TYPES.note[1]}">● 観察</b><b style="color:${TYPES.work[1]}">● 作業</b><b style="color:var(--leaf)">■ 予定</b><b style="color:var(--tomato)">○ 収穫目安</b><span>日付の下の線は旬ごとの計画（<b style="color:var(--soil)">種まき</b>・<b style="color:var(--leaf)">植え付け</b>・<b style="color:var(--tomato)">収穫</b>）</span></div>
  ${wxLine}
  <div class="mcal">${'日月火水木金土'.split('').map((x,i)=>`<div class="wk${i===0?' sun':i===6?' sat':''}">${x}</div>`).join('')}${cells.join('')}</div>
  <h2>${sd.getMonth()+1}月${sd.getDate()}日（${wk}）</h2>
@@ -890,6 +939,7 @@ view.addEventListener('click',e=>{
  else if(el=q('#addbed'))bedForm();
  else if(el=q('[data-f]')){filt=el.dataset.f;render()}
  else if(el=q('[data-cal]')){calMine=el.dataset.cal==='1';render()}
+ else if(el=q('[data-plan]')){if(CM[el.dataset.plan])planForm(CM[el.dataset.plan])}
  else if(el=q('[data-day]')){selDay=el.dataset.day;const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('#mprev')||q('#mnext')){const d=new Date(mY,mM+(el.id==='mnext'?1:-1),1);mY=d.getFullYear();mM=d.getMonth();const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('#mtoday')){const d=new Date();mY=d.getFullYear();mM=d.getMonth();selDay=todayS();const y=scrollY;render();scrollTo(0,y)}
