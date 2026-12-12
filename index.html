@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>うちの菜園ノート</title>
+<meta name="claude:search" content="家庭菜園の管理アプリの試作版。菜園の見取り図に畝やプランターを指でなぞって描き（写真から自動作成も可）、植えた野菜を登録し、水やり・追肥の予定を今日のやることとして確認し、写真付きの栽培日記と収穫量を記録できる。野菜ごとの種まき・植え付け・収穫時期をカレンダーで表示し、連作障害の注意も出す。スマホ向けの菜園ダイアリー、ガーデニング手帳。">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f4d29">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="菜園ノート">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf5,#131711);--card:light-dark(#ffffff,#1c2219);--ink:light-dark(#1d2418,#e9eee3);--mute:light-dark(#5f6a58,#a3ad9b);
+--leaf:light-dark(#2f6b3a,#7fc08a);--leafdeep:light-dark(#1f4d29,#0f2414);--soil:light-dark(#7a5536,#a77b55);--soilbg:light-dark(#e9dccb,#33281d);
+--tomato:light-dark(#d9442b,#ff7a5c);--sky:light-dark(#2d7fb8,#6db6ea);--line:light-dark(#e3e0d4,#2c3427)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif;font-weight:500;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+header{background:var(--leafdeep);color:#f3f7ee;padding:18px max(16px,env(safe-area-inset-left)) 0;position:relative;overflow:hidden}
+header .in{max-width:720px;margin:0 auto;position:relative;z-index:1}
+h1{font-size:clamp(28px,7vw,40px);line-height:1.05;margin:0;font-weight:900;letter-spacing:.02em}
+header p{margin:4px 0 0;color:#cfe0c6;font-size:15px}
+header svg{display:block;width:100%;height:72px;margin-top:8px}
+main{max-width:720px;margin:0 auto;padding:16px 16px 110px}
+h2{font-size:22px;margin:22px 0 10px;font-weight:900;line-height:1.2}
+h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
+.sample{font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 4px}
+.sample button{background:none;border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px;min-height:36px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 6px}
+.stats div{background:var(--card);border-radius:14px;padding:10px 12px;border:1px solid var(--line)}
+.stats b{display:block;font-size:30px;line-height:1.1;font-weight:900}
+.stats span{font-size:13px;color:var(--mute)}
+.stats .w b{color:var(--sky)}.stats .f b{color:var(--soil)}.stats .h b{color:var(--tomato)}
+.list{display:grid;gap:8px}
+.task{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.task .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+.task .ic svg{width:22px;height:22px}
+.task .t{flex:1}
+.task .t b{display:block;line-height:1.3}
+.task .t span{font-size:13px;color:var(--mute)}
+.late{color:var(--tomato)!important;font-weight:700}
+.done{flex:none;min-width:64px;min-height:44px;border-radius:12px;border:0;background:var(--leaf);color:var(--bg);font-weight:700}
+.ghost{background:none;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px;color:var(--mute);text-align:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.primary{background:var(--tomato);color:#fff;border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:700}
+.bed{background:var(--soilbg);border-radius:18px;padding:12px;margin-bottom:12px;border:2px solid color-mix(in srgb,var(--soil) 35%,transparent)}
+.bed.pot{border-radius:18px 18px 34px 34px}
+.bed header{all:unset;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bed h3{margin:0;font-size:18px;flex:1;font-weight:900}
+.bed h3 small{font-size:13px;color:var(--mute);font-weight:500;margin-left:4px}
+.plants{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.plant{background:var(--card);border-radius:14px;padding:10px;border:0;text-align:left;display:grid;gap:2px;min-height:44px}
+.plant .nm{font-weight:900;font-size:17px;display:flex;align-items:center;gap:6px}
+.plant .nm i{width:12px;height:12px;border-radius:50%;flex:none}
+.plant span{font-size:13px;color:var(--mute)}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--leaf)}
+.addp{border:2px dashed color-mix(in srgb,var(--soil) 45%,transparent);background:none;border-radius:14px;min-height:76px;color:var(--soil);font-weight:700}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:0 14px;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.entry{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.entry .meta{font-size:13px;color:var(--mute)}
+.entry b{font-weight:900}
+.entry p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.entry img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+.tag{display:inline-block;font-size:13px;padding:0 8px;border-radius:99px;color:#fff;margin-right:6px;font-weight:700}
+.hv{display:grid;gap:6px;margin-bottom:8px}
+.hv div{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;align-items:center;gap:8px;font-size:15px}
+.hv i{display:block;height:18px;border-radius:5px;background:var(--tomato)}
+.hv span{text-align:right;font-weight:700}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;overflow-x:auto}
+.cal table{border-collapse:collapse;width:100%;min-width:520px}
+.cal th,.cal td{padding:0;height:30px;font-size:13px}
+.cal th{color:var(--mute);font-weight:500}
+.cal td:first-child,.cal th:first-child{text-align:left;width:6.5em;font-size:15px;font-weight:700;padding-right:6px;white-space:nowrap}
+.cal{padding-left:0!important}
+.cal td:first-child,.cal th:first-child{position:sticky;left:0;background:var(--card);z-index:1;padding-left:10px}
+.cal td.m{position:relative;border-left:1px solid var(--line)}
+.cal td.now,.cal th.now{background:color-mix(in srgb,var(--tomato) 10%,transparent)}
+.cal th.now{color:var(--tomato);font-weight:900}
+.cal td.m u{position:absolute;left:1px;right:1px;height:7px;border-radius:3px;text-decoration:none}
+.cal u.s{top:4px;background:var(--soil)}.cal u.p{top:12px;background:var(--leaf)}.cal u.h{top:20px;background:var(--tomato)}
+.cal tr.mine td:first-child{color:var(--leaf)}
+.key{font-size:13px;color:var(--mute);margin:6px 0 10px;display:flex;gap:14px;flex-wrap:wrap}
+.key b{font-weight:700}
+.season{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.season div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.season b{display:block;font-size:14px}
+.season span{font-size:15px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav a{display:grid;justify-items:center;gap:2px;padding:8px 0 10px;color:var(--mute);text-decoration:none;font-size:13px;min-height:56px}
+nav a svg{width:24px;height:24px}
+nav a[aria-current=page]{color:var(--leaf);font-weight:900}
+.fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--tomato);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 16px rgb(0 0 0/.25);z-index:6}
+dialog{border:0;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--card);color:var(--ink);max-height:92%}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+@media(min-width:600px){dialog{border-radius:20px;margin:auto}}
+dialog form{padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
+dialog h3{margin:0;font-size:22px;font-weight:900}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input,select,textarea{font-size:16px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;min-height:44px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.warn{background:color-mix(in srgb,var(--tomato) 14%,transparent);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:14px}
+.warn:empty{display:none}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.danger{color:var(--tomato);border-color:color-mix(in srgb,var(--tomato) 50%,transparent);margin-right:auto}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 14px;display:none;align-items:center;gap:10px;z-index:20;max-width:calc(100% - 32px)}
+#toast.on{display:flex}
+#toast button{background:none;border:0;color:var(--bg);font-weight:900;text-decoration:underline;min-height:40px;padding:0 8px}
+:root{--grass:light-dark(#dfe9cf,#1e2a1a);--pot:light-dark(#b9643c,#9a5232)}
+.map{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px;margin-bottom:10px}
+.map svg{display:block;width:100%;height:auto;max-height:64vh;touch-action:manipulation;border-radius:12px;user-select:none;-webkit-user-select:none}
+.map.editing{border:2px solid var(--tomato)}
+.map.editing svg{touch-action:none}
+.map g[data-bid]{cursor:pointer}
+.hint{font-size:14px;color:var(--mute);margin:0 0 8px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tools .on{background:var(--tomato);color:#fff;border-color:var(--tomato)}
+.prop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;font-size:15px}
+.mhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.mhead b{font-size:20px;font-weight:900;min-width:7.5em;text-align:center}
+.mhead .ghost{min-width:44px;font-size:20px;line-height:1}
+.mhead #mtoday{font-size:15px;margin-left:auto}
+.mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.mcal .wk{text-align:center;font-size:13px;color:var(--mute)}
+.sun{color:var(--tomato)}.sat{color:var(--sky)}
+.day{border:0;background:var(--bg);border-radius:10px;min-height:54px;padding:4px 2px;display:grid;align-content:start;justify-items:center;gap:3px}
+.day b{font-size:15px;line-height:1.2}
+.day span{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.day i{width:8px;height:8px;border-radius:50%;display:block}
+.day i.sq{border-radius:2px;background:var(--leaf)}
+.day i.ring{background:none;border:2px solid var(--tomato)}
+.day em{display:block;width:22px;height:22px}.day em svg{width:100%;height:100%;display:block}
+.day small{font-size:13px;line-height:1.1;font-weight:700}
+.hi{color:var(--tomato)}.lo{color:var(--sky)}
+.task .ic.wx svg{width:30px;height:30px}
+.locres{display:grid;gap:6px}.locres:empty{display:none}
+.locres button{text-align:left}
+.wxbar{font-size:14px;color:var(--mute);margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wxbar a{color:var(--mute)}
+.day.today b{background:var(--tomato);color:#fff;border-radius:99px;padding:0 6px}
+.day.sel{outline:2px solid var(--ink);outline-offset:-2px}
+.foot{font-size:13px;color:var(--mute);margin-top:24px}
+.foot button{font-size:13px;min-height:36px}
+@media(prefers-reduced-motion:no-preference){.task,.entry{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<header>
+ <div class="in">
+  <h1>うちの菜園ノート</h1>
+  <p id="today">今日</p>
+ </div>
+ <svg viewBox="0 0 400 72" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 52 Q100 40 200 50 T400 46 V72 H0Z" fill="#5a3d26"/>
+  <path d="M0 60 Q120 52 220 60 T400 56 V72 H0Z" fill="#7a5536"/>
+  <g fill="#7fc08a"><path d="M40 50 q-14-18 0-30 q10 14 0 30z"/><path d="M42 50 q16-12 26-4 q-12 10-26 4z"/></g>
+  <g fill="#5fa86c"><path d="M120 48 q-10-14 0-24 q8 12 0 24z"/><path d="M122 48 q12-8 20-2 q-10 7-20 2z"/></g>
+  <g><path d="M262 50 V18" stroke="#8fb980" stroke-width="3"/><circle cx="256" cy="28" r="7" fill="#d9442b"/><circle cx="270" cy="36" r="6" fill="#ef6a4c"/><path d="M262 24 q-12-4-14 4 M262 32 q12-4 16 2" stroke="#7fc08a" stroke-width="3" fill="none"/></g>
+  <g fill="#7fc08a"><path d="M344 48 q-12-16 0-26 q9 12 0 26z"/><path d="M346 48 q14-10 22-3 q-10 8-22 3z"/></g>
+ </svg>
+</header>
+
+<main id="view"></main>
+
+<button class="fab" id="fab" aria-label="追加">＋</button>
+
+<nav id="nav">
+ <a href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>今日</a>
+ <a href="#beds" data-v="beds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15h18v5H3z"/><path d="M8 15c0-5-4-6-4-9 3 0 4 3 4 9zM16 15c0-6 4-7 4-10-3 0-4 4-4 10zM12 15V8"/></svg>畑</a>
+ <a href="#log" data-v="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>記録</a>
+ <a href="#calendar" data-v="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>カレンダー</a>
+</nav>
+
+<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<div id="toast" role="status"><span id="tmsg"></span><button type="button" id="undo">元に戻す</button></div>
+
+<script>
+{
+// ---- 野菜データ（中間地の一般的な目安） s=種まき p=植え付け h=収穫 d=植え付け/種まきから収穫までの日数 fe=追肥間隔(日) r=連作を避ける年数
+const CROPS=[
+ {n:'トマト',f:'ナス科',c:'#d9442b',s:[2,3],p:[4,5],h:[7,8,9],d:60,fe:14,r:4},
+ {n:'ミニトマト',f:'ナス科',c:'#ef6a4c',s:[2,3],p:[4,5],h:[6,7,8,9],d:55,fe:14,r:4},
+ {n:'ナス',f:'ナス科',c:'#6b3fa0',s:[2,3],p:[5],h:[6,7,8,9,10],d:50,fe:14,r:4},
+ {n:'ピーマン',f:'ナス科',c:'#3d8b3d',s:[2,3],p:[5],h:[6,7,8,9,10],d:55,fe:14,r:3},
+ {n:'ジャガイモ',f:'ナス科',c:'#b08a4a',s:[],p:[3,9],h:[6,7,11,12],d:100,fe:30,r:3},
+ {n:'キュウリ',f:'ウリ科',c:'#4a9a4a',s:[4,5],p:[5],h:[6,7,8],d:40,fe:14,r:2},
+ {n:'カボチャ',f:'ウリ科',c:'#d99a2b',s:[4,5],p:[5],h:[7,8],d:90,fe:30,r:2},
+ {n:'ゴーヤ',f:'ウリ科',c:'#5aa84a',s:[4,5],p:[5],h:[7,8,9],d:70,fe:20,r:2},
+ {n:'エダマメ',f:'マメ科',c:'#7fb04a',s:[4,5,6],p:[],h:[7,8,9],d:80,fe:0,r:3},
+ {n:'インゲン',f:'マメ科',c:'#6fa040',s:[4,5,6],p:[],h:[6,7,8],d:60,fe:20,r:3},
+ {n:'ダイコン',f:'アブラナ科',c:'#8aa0b0',s:[3,4,8,9],p:[],h:[5,6,10,11,12],d:60,fe:20,r:2},
+ {n:'キャベツ',f:'アブラナ科',c:'#8fbf6a',s:[7,8],p:[8,9],h:[11,12],d:90,fe:20,r:2},
+ {n:'ハクサイ',f:'アブラナ科',c:'#c8d68a',s:[8],p:[9],h:[11,12],d:70,fe:20,r:2},
+ {n:'ブロッコリー',f:'アブラナ科',c:'#2f7a4a',s:[7,8],p:[8,9],h:[11,12],d:90,fe:20,r:2},
+ {n:'コマツナ',f:'アブラナ科',c:'#3f9a5a',s:[3,4,5,6,9,10],p:[],h:[4,5,6,7,10,11,12],d:35,fe:0,r:1},
+ {n:'ニンジン',f:'セリ科',c:'#e8822b',s:[3,4,7,8],p:[],h:[6,7,10,11,12],d:110,fe:30,r:2},
+ {n:'タマネギ',f:'ネギ類',c:'#c98a4a',s:[9],p:[11],h:[5,6],d:200,fe:30,r:1},
+ {n:'ネギ',f:'ネギ類',c:'#6aaa7a',s:[3,4,9],p:[6,7],h:[11,12,1,2],d:150,fe:30,r:1},
+ {n:'レタス',f:'キク科',c:'#9ac85a',s:[3,8,9],p:[4,9,10],h:[5,6,10,11,12],d:50,fe:20,r:2},
+ {n:'ホウレンソウ',f:'ヒユ科',c:'#2f8a4a',s:[3,4,9,10],p:[],h:[4,5,10,11,12],d:40,fe:0,r:2},
+ {n:'サツマイモ',f:'ヒルガオ科',c:'#a0446a',s:[],p:[5,6],h:[9,10],d:120,fe:0,r:1},
+ {n:'イチゴ',f:'バラ科',c:'#e03a4a',s:[],p:[10],h:[4,5],d:180,fe:30,r:2},
+ {n:'バジル',f:'シソ科',c:'#4a9a6a',s:[4,5],p:[5],h:[6,7,8,9],d:50,fe:20,r:1},
+ {n:'シソ',f:'シソ科',c:'#7a4a8a',s:[4,5],p:[5],h:[6,7,8,9],d:50,fe:20,r:1}
+];
+// 地域別の時期 [種まき, 植え付け, 収穫]（一般的な目安）。中間地は CROPS の値
+const RG={
+ 'トマト':{cold:[[3,4],[5,6],[7,8,9]],warm:[[1,2],[3,4],[6,7,8]]},
+ 'ミニトマト':{cold:[[3,4],[5,6],[7,8,9]],warm:[[1,2],[3,4],[5,6,7,8]]},
+ 'ナス':{cold:[[3,4],[5,6],[7,8,9]],warm:[[1,2],[4],[6,7,8,9,10]]},
+ 'ピーマン':{cold:[[3,4],[5,6],[7,8,9]],warm:[[1,2],[4],[6,7,8,9,10,11]]},
+ 'ジャガイモ':{cold:[[],[4,5],[8,9]],warm:[[],[2,3,9],[5,6,11,12]]},
+ 'キュウリ':{cold:[[5,6],[6],[7,8,9]],warm:[[3,4,5],[4,5],[5,6,7,8]]},
+ 'カボチャ':{cold:[[5],[5,6],[8,9]],warm:[[3,4],[4],[6,7]]},
+ 'ゴーヤ':{cold:[[5],[6],[8,9]],warm:[[3,4],[4,5],[6,7,8,9,10]]},
+ 'エダマメ':{cold:[[5,6],[],[8,9]],warm:[[3,4,5],[],[6,7,8]]},
+ 'インゲン':{cold:[[5,6],[],[7,8,9]],warm:[[3,4,5,8],[],[5,6,7,10]]},
+ 'ダイコン':{cold:[[4,5,7,8],[],[6,7,9,10]],warm:[[2,3,9,10],[],[4,5,11,12,1]]},
+ 'キャベツ':{cold:[[3,4,6],[5,7],[7,8,9,10]],warm:[[8,9],[9,10],[12,1,2]]},
+ 'ハクサイ':{cold:[[7],[8],[10,11]],warm:[[9],[9,10],[12,1]]},
+ 'ブロッコリー':{cold:[[3,4,6],[5,7],[7,9,10]],warm:[[8,9],[9,10],[12,1,2]]},
+ 'コマツナ':{cold:[[4,5,6,7,8,9],[],[5,6,7,8,9,10]],warm:[[2,3,4,5,9,10,11],[],[3,4,5,6,10,11,12,1,2]]},
+ 'ニンジン':{cold:[[4,5,6],[],[8,9,10]],warm:[[2,3,8,9],[],[5,6,11,12,1]]},
+ 'タマネギ':{cold:[[2,3],[4,5],[8,9]],warm:[[9,10],[11,12],[4,5]]},
+ 'ネギ':{cold:[[3,4],[5,6],[9,10,11]],warm:[[3,9,10],[5,6],[10,11,12,1,2,3]]},
+ 'レタス':{cold:[[4,5,6,7],[5,6,7,8],[6,7,8,9]],warm:[[2,9,10],[3,10,11],[4,5,11,12,1]]},
+ 'ホウレンソウ':{cold:[[4,5,8,9],[],[5,6,9,10]],warm:[[2,3,10,11],[],[3,4,11,12,1,2]]},
+ 'サツマイモ':{cold:[[],[6],[9,10]],warm:[[],[4,5,6],[8,9,10,11]]},
+ 'イチゴ':{cold:[[],[9],[6,7]],warm:[[],[10,11],[3,4,5]]},
+ 'バジル':{cold:[[5],[6],[7,8,9]],warm:[[3,4,5],[4,5],[6,7,8,9,10]]},
+ 'シソ':{cold:[[5],[6],[7,8,9]],warm:[[3,4,5],[4,5],[6,7,8,9,10]]}
+};
+const REGIONS={cold:['寒冷地','北海道・東北・高冷地など'],mid:['中間地','関東〜近畿の平野部など'],warm:['温暖地','九州・四国・東海の沿岸など']};
+const region=()=>REGIONS[S.region]?S.region:'mid';
+const sched=c=>{const r=region()!=='mid'&&RG[c.n]?.[region()];return r?{s:r[0],p:r[1],h:r[2]}:c};
+const CM=Object.fromEntries(CROPS.map(c=>[c.n,c]));
+const TYPES={water:['水やり','#2d7fb8'],fert:['追肥','#7a5536'],harvest:['収穫','#d9442b'],note:['観察','#2f6b3a'],work:['作業','#6a6a6a']};
+const KEY='kitchen-garden-v1';
+
+// ---- 日付（ローカル日付で扱う）
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const todayS=()=>ymd(new Date());
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const md=s=>{const d=parse(s);return (d.getMonth()+1)+'/'+d.getDate()};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+// ---- サンプルデータ
+function sample(){
+ const t=todayS(),b1=uid(),b2=uid(),b3=uid();
+ const P=(bed,crop,name,ago,water,fert,lw,lf)=>({id:uid(),bed,crop,name,planted:addD(t,-ago),water,fert,lastWater:addD(t,-lw),lastFert:addD(t,-lf)});
+ return {sample:true,garden:{w:600,h:450,bg:'',op:.5},
+  beds:[{id:b1,name:'南の畝',kind:'plot',x:60,y:300,w:400,h:90,history:[{crop:'トマト',from:addD(t,-240),to:addD(t,-110)}]},
+        {id:b2,name:'北の畝',kind:'plot',x:60,y:80,w:400,h:90,history:[]},
+        {id:b3,name:'ベランダのプランター',kind:'pot',x:500,y:120,w:65,h:200,history:[]}],
+  plants:[P(b1,'ハクサイ','',80,3,20,3,22),P(b1,'ダイコン','青首',70,3,20,2,9),
+          P(b2,'タマネギ','',28,4,30,5,12),P(b2,'ホウレンソウ','',45,3,0,1,0),
+          P(b3,'コマツナ','',30,1,0,1,0),P(b3,'イチゴ','とちおとめ',60,2,30,1,31)],
+  logs:[{id:uid(),date:addD(t,-1),type:'harvest',crop:'ダイコン',bed:b1,qty:2.4,text:'1本目を収穫。2.4kg、葉もみずみずしい。'},
+        {id:uid(),date:addD(t,-3),type:'note',crop:'ハクサイ',bed:b1,text:'外葉に虫食いが少し。防虫ネットを点検。'},
+        {id:uid(),date:addD(t,-6),type:'harvest',crop:'ホウレンソウ',bed:b2,qty:0.6,text:'間引きを兼ねて収穫。'},
+        {id:uid(),date:addD(t,-12),type:'fert',crop:'タマネギ',bed:b2,text:'化成肥料をひとつかみ。'},
+        {id:uid(),date:addD(t,-20),type:'harvest',crop:'コマツナ',bed:b3,qty:0.4,text:''}],
+  tasks:[{id:uid(),title:'防虫ネットの張り直し',due:addD(t,1)},{id:uid(),title:'タマネギの土寄せ',due:addD(t,-1)}]};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.beds)S=sample();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('保存できませんでした（容量不足の可能性）',false);return false}};
+
+// ---- 取り消し
+let undoSnap=null,tt;
+const T=document.getElementById('toast');
+function toast(msg,canUndo=true){document.getElementById('tmsg').textContent=msg;document.getElementById('undo').style.display=canUndo?'':'none';T.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>T.classList.remove('on'),5000)}
+function mutate(msg,fn){undoSnap=JSON.stringify(S);fn();save();render();if(msg)toast(msg)}
+document.getElementById('undo').onclick=()=>{if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;save();render()}T.classList.remove('on')};
+
+// ---- 計算
+const bedOf=id=>S.beds.find(b=>b.id===id);
+const label=p=>p.crop+(p.name?'（'+p.name+'）':'');
+function dueList(){
+ const t=todayS(),out=[];
+ for(const p of S.plants){
+  if(p.water>0){const d=diff(t,addD(p.lastWater,p.water));if(d>=0)out.push({k:'water',p,late:d})}
+  if(p.fert>0){const d=diff(t,addD(p.lastFert,p.fert));if(d>=0)out.push({k:'fert',p,late:d})}
+ }
+ for(const k of S.tasks){const d=diff(t,k.due);if(d>=0)out.push({k:'task',task:k,late:d})}
+ return out.sort((a,b)=>b.late-a.late);
+}
+function harvestInfo(p){const c=CM[p.crop];if(!c)return null;const left=c.d-diff(todayS(),p.planted);return{left,pct:Math.max(0,Math.min(100,100*diff(todayS(),p.planted)/c.d))}}
+function rotationWarn(bedId,crop){
+ const c=CM[crop],b=bedOf(bedId);if(!c||!b||c.r<2)return '';
+ const y=new Date().getFullYear(),hits=[];
+ for(const h of b.history){const hc=CM[h.crop];if(hc&&hc.f===c.f&&y-parse(h.to).getFullYear()<c.r)hits.push(h.crop+'（'+parse(h.to).getFullYear()+'年）')}
+ for(const p of S.plants){if(p.bed===bedId&&p.crop!==crop&&CM[p.crop]?.f===c.f)hits.push(p.crop+'（栽培中）')}
+ return hits.length?`連作注意：この場所では同じ${c.f}の ${hits.join('、')} を育てています。${c.f}は${c.r}年ほど間をあけるのが目安です。`:'';
+}
+const ICON={water:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z"/></svg>',
+ fert:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 8h12l-1 13H7z"/><path d="M8 3h8v4H8z"/></svg>',
+ task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12l5 5L20 6"/></svg>'};
+
+// ---- 画面：今日
+function vToday(){
+ const t=todayS(),due=dueList(),m=new Date().getMonth()+1;
+ const w=due.filter(x=>x.k==='water').length,f=due.filter(x=>x.k==='fert').length;
+ const soon=S.plants.map(p=>({p,h:harvestInfo(p)})).filter(x=>x.h&&x.h.left<=14).sort((a,b)=>a.h.left-b.h.left);
+ const sow=CROPS.filter(c=>{const x=sched(c);return x.s.includes(m)||x.p.includes(m)}).map(c=>c.n),hv=CROPS.filter(c=>sched(c).h.includes(m)).map(c=>c.n);
+ const row=x=>{
+  if(x.k==='task')return `<div class="task"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(x.task.title)}</b><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></div><button class="done" data-task="${x.task.id}">済</button></div>`;
+  const [nm,col]=TYPES[x.k],b=bedOf(x.p.bed);
+  return `<div class="task"><div class="ic" style="background:color-mix(in srgb,${col} 18%,transparent);color:${col}">${ICON[x.k]}</div><div class="t"><b>${esc(label(x.p))}の${nm}</b><span>${esc(b?.name)} · </span><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></div><button class="done" data-do="${x.k}" data-id="${x.p.id}">済</button></div>`;
+ };
+ const up=S.tasks.filter(k=>diff(k.due,t)>0).sort((a,b)=>a.due<b.due?-1:1);
+ return `${S.sample?`<p class="sample">いまはサンプルデータを表示しています <button id="clr">消して自分の菜園を始める</button></p>`:''}
+ <div class="stats"><div class="w"><b>${w}</b><span>水やり</span></div><div class="f"><b>${f}</b><span>追肥</span></div><div class="h"><b>${soon.length}</b><span>2週間以内に収穫</span></div></div>
+ <h2>今日やること<small>${due.length}件</small></h2>
+ <div class="list">${due.length?due.map(row).join(''):'<div class="empty">今日の作業はありません。のんびり見回りを。</div>'}</div>
+ ${w>1?'<div class="row" style="margin-top:8px"><button class="ghost" id="allw">水やりをまとめて完了</button></div>':''}
+ ${up.length?`<h2>この先の予定</h2><div class="list">${up.map(k=>`<div class="task"><div class="ic" style="color:var(--mute)">${ICON.task}</div><div class="t"><b>${esc(k.title)}</b><span>${md(k.due)}（あと${diff(k.due,t)}日）</span></div><button class="ghost" data-deltask="${k.id}" aria-label="削除">削除</button></div>`).join('')}</div>`:''}
+ <h2>収穫が近い野菜</h2>
+ <div class="list">${soon.length?soon.map(({p,h})=>`<div class="task"><div class="ic" style="background:${CM[p.crop].c}"></div><div class="t"><b>${esc(label(p))}</b><span>${esc(bedOf(p.bed)?.name)} · ${h.left>0?'あと約'+h.left+'日':'収穫期に入りました'}</span></div><button class="done" data-harvest="${p.id}" style="background:var(--tomato)">収穫</button></div>`).join(''):'<div class="empty">2週間以内に収穫を迎える野菜はありません。</div>'}</div>
+ <h2>${m}月の畑仕事<small>${REGIONS[region()][0]}の目安</small></h2>
+ <div class="season"><div><b style="color:var(--soil)">種まき・植え付け</b><span>${sow.join('、')||'お休みの時期。土づくりや計画に'}</span></div><div><b style="color:var(--tomato)">収穫どき</b><span>${hv.join('、')||'—'}</span></div></div>`;
+}
+
+// ---- 見取り図（単位はcm、左上が原点、上が北）
+let editing=false,selBed=null,AI=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sn=v=>Math.round(v/10)*10;
+function layoutFix(){
+ const G=S.garden||(S.garden={w:600,h:500,bg:'',op:.5});let i=0;
+ for(const b of S.beds){
+  if(!Number.isFinite(b.x)){const pot=b.kind==='pot';b.w=pot?60:Math.min(300,G.w-40);b.h=pot?25:90;b.x=20+(i%2)*Math.round(G.w/2);b.y=20+Math.floor(i/2)*130;i++;
+   if(b.y+b.h>G.h)G.h=b.y+b.h+20;if(b.x+b.w>G.w)b.x=Math.max(0,G.w-b.w)}
+  b.w=clamp(b.w,20,G.w);b.h=clamp(b.h,20,G.h);b.x=clamp(b.x,0,G.w-b.w);b.y=clamp(b.y,0,G.h-b.h);
+ }
+}
+function mapInner(G,beds,o={}){
+ const W=G.w,H=G.h,u=Math.max(W,H),fs=u/24,sw=u/400;
+ let s=`<rect width="${W}" height="${H}" fill="var(--grass)"/>`;
+ if(G.bg&&!o.noBg)s+=`<image href="${esc(G.bg)}" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${+G.op||.5}"/>`;
+ if(o.edit){// 10cm（区画がそろう単位）・50cm・1mの3段階の線
+  const gl=(id,st,op,w)=>`<pattern id="${id}" width="${st}" height="${st}" patternUnits="userSpaceOnUse"><path d="M${st} 0V${st}H0" fill="none" stroke="currentColor" stroke-opacity="${op}" stroke-width="${w}"/></pattern>`;
+  s+=`<defs>${gl('g10',10,.13,sw*.4)}${gl('g50',50,.22,sw*.7)}${gl('g100',100,.35,sw*1.1)}</defs>`+['g10','g50','g100'].map(id=>`<rect width="${W}" height="${H}" fill="url(#${id})"/>`).join('')}
+ for(const b of beds){
+  const pot=b.kind==='pot',sel=b.id&&b.id===o.sel,vert=b.h>b.w*1.3,L=vert?b.h:b.w,Tk=vert?b.w:b.h;
+  const ps=b.id?S.plants.filter(p=>p.bed===b.id):[],n=ps.length,f=Math.min(fs,Tk*.34,L/Math.max(3,[...b.name].length)*1.6);
+  const lab=esc(b.name)+(o.edit?` ${b.w}×${b.h}`:'');
+  s+=`<g data-bid="${esc(b.id||'')}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${pot?Math.min(b.w,b.h)/4:u/150}" fill="${pot?'var(--pot)':'var(--soil)'}" stroke="${sel?'var(--tomato)':'rgb(0 0 0/.3)'}" stroke-width="${sel?sw*5:sw}"/>
+  <svg x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" overflow="hidden"><g${vert?` transform="translate(${b.w} 0) rotate(90)"`:''}>
+  <text x="${L/2}" y="${n?Tk*.42:Tk*.5+f*.35}" font-size="${f}" text-anchor="middle" fill="#fff8ee" font-weight="700">${lab}</text>
+  ${ps.map((p,i)=>`<circle cx="${L*(i+.5)/n}" cy="${Tk*.74}" r="${Math.min(Tk*.15,L/n*.35)}" fill="${CM[p.crop]?.c||'#888'}" stroke="#fff8ee" stroke-width="${sw}"/>`).join('')}
+  </g></svg>
+  ${o.edit?`<circle data-h="${b.id}" cx="${b.x+b.w}" cy="${b.y+b.h}" r="${fs*1.1}" fill="transparent"/><circle data-h="${b.id}" cx="${b.x+b.w}" cy="${b.y+b.h}" r="${fs*.45}" fill="var(--tomato)" stroke="#fff" stroke-width="${sw*2}"/>`:''}</g>`;
+ }
+ if(o.draft){const r=o.draft;s+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="var(--soil)" fill-opacity=".5" stroke="var(--tomato)" stroke-width="${sw*3}" stroke-dasharray="${sw*8}"/><text x="${r.x+r.w/2}" y="${r.y+r.h/2+fs*.35}" font-size="${fs}" text-anchor="middle" fill="currentColor" font-weight="700">${r.w}×${r.h}cm</text>`}
+ s+=`<text x="${W-fs*.6}" y="${fs*1.3}" font-size="${fs*.8}" text-anchor="end" fill="currentColor" font-weight="700">↑北</text>
+ <path d="M${fs*.6} ${H-fs*.6}h100" stroke="currentColor" stroke-width="${sw*3}"/><text x="${fs*.6}" y="${H-fs*.9}" font-size="${fs*.65}" fill="currentColor">1m</text>`;
+ return s;
+}
+function bindMap(){
+ const svg=view.querySelector('#map');if(!svg)return;
+ const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return{x:q.x,y:q.y}};
+ const draw=r=>svg.innerHTML=mapInner(S.garden,S.beds,{edit:true,sel:selBed,draft:r});
+ let d=null;
+ svg.onpointerdown=e=>{if(!editing)return;const p=pt(e),h=e.target.closest('[data-h]'),g=e.target.closest('[data-bid]');
+  const b=h?bedOf(h.dataset.h):g?bedOf(g.dataset.bid):null;
+  d={m:h?'r':b?'m':'n',b,o:b?{...b}:null,p,moved:false,snap:JSON.stringify(S),r:null};
+  svg.setPointerCapture(e.pointerId);e.preventDefault()};
+ svg.onpointermove=e=>{if(!d)return;const p=pt(e),dx=p.x-d.p.x,dy=p.y-d.p.y,G=S.garden;
+  if(!d.moved&&Math.hypot(dx,dy)<Math.max(G.w,G.h)/80)return;d.moved=true;
+  if(d.m==='m'){d.b.x=clamp(sn(d.o.x+dx),0,G.w-d.b.w);d.b.y=clamp(sn(d.o.y+dy),0,G.h-d.b.h)}
+  else if(d.m==='r'){d.b.w=clamp(sn(d.o.w+dx),20,G.w-d.b.x);d.b.h=clamp(sn(d.o.h+dy),20,G.h-d.b.y)}
+  else{const x1=clamp(sn(Math.min(d.p.x,p.x)),0,G.w),y1=clamp(sn(Math.min(d.p.y,p.y)),0,G.h),x2=clamp(sn(Math.max(d.p.x,p.x)),0,G.w),y2=clamp(sn(Math.max(d.p.y,p.y)),0,G.h);d.r={x:x1,y:y1,w:x2-x1,h:y2-y1}}
+  draw(d.r)};
+ svg.onpointerup=()=>{if(!d)return;const x=d;d=null;
+  if(!x.moved){if(x.b)bedForm(x.b);return}
+  if(x.m==='n'){if(x.r&&x.r.w>=20&&x.r.h>=20)bedForm(null,x.r);else draw()}
+  else{undoSnap=x.snap;save();render();toast(x.m==='m'?'移動しました':'大きさを変えました')}};
+ svg.onpointercancel=()=>{if(d&&d.b)Object.assign(d.b,d.o);d=null;draw()};
+}
+
+// ---- 画面：畑
+function vBeds(){
+ const G=S.garden,list=selBed&&bedOf(selBed)?S.beds.filter(b=>b.id===selBed):S.beds;
+ return `<h2>菜園の見取り図<small>${(G.w/100).toFixed(1)}m × ${(G.h/100).toFixed(1)}m · ${REGIONS[region()][0]}</small></h2>
+ <div class="tools"><button class="ghost${editing?' on':''}" id="edit">${editing?'編集を終える':'配置を編集'}</button><button class="ghost" id="gset">菜園の設定</button>${AI?'<button class="ghost" id="ai">写真から自動作成</button>':''}</div>
+ <p class="hint">${editing?'空いている所を指でなぞると区画を追加。区画はドラッグで移動、赤い丸で大きさ変更、タップで名前や寸法を編集できます（10cm単位）。':'区画をタップすると、そこで育てている野菜が下に出ます。'}</p>
+ <div class="map${editing?' editing':''}"><svg id="map" viewBox="0 0 ${G.w} ${G.h}" role="img" aria-label="菜園の見取り図">${mapInner(G,S.beds,{edit:editing,sel:selBed})}</svg></div>
+ <h2>${list.length===1&&selBed?esc(list[0].name):'畑とプランター'}<small>${S.plants.filter(p=>list.some(b=>b.id===p.bed)).length}株を栽培中</small></h2>
+ ${selBed?'<div class="tools"><button class="ghost" id="allbeds">すべての区画を表示</button></div>':''}
+ ${list.map(b=>{const ps=S.plants.filter(p=>p.bed===b.id);return `<section class="bed ${b.kind}"><header><h3>${esc(b.name)}<small>${b.kind==='pot'?'プランター':'畑'}</small></h3><button class="ghost" data-editbed="${b.id}">編集</button></header>
+  <div class="plants">${ps.map(p=>{const h=harvestInfo(p),c=CM[p.crop];return `<button class="plant" data-plant="${p.id}"><span class="nm"><i style="background:${c?.c||'#888'}"></i>${esc(p.crop)}</span><span>${esc(p.name)||'&nbsp;'}</span><span>${md(p.planted)}から ${diff(todayS(),p.planted)}日目</span>${h?`<div class="bar"><i style="width:${h.pct}%"></i></div><span>${h.left>0?'収穫まで約'+h.left+'日':'収穫期'}</span>`:''}</button>`}).join('')}
+  <button class="addp" data-addplant="${b.id}">＋ 野菜を植える</button></div>
+  ${b.history.length?`<p class="foot" style="margin:8px 0 0">過去：${b.history.slice(-4).map(h=>esc(h.crop)+'（'+parse(h.to).getFullYear()+'）').join('、')}</p>`:''}</section>`}).join('')}
+ <button class="primary" id="addbed">＋ 区画・プランターを追加</button>`;
+}
+
+// ---- 画面：記録
+let filt='all';
+function vLog(){
+ const y=new Date().getFullYear(),tot={};
+ for(const l of S.logs)if(l.type==='harvest'&&l.qty&&parse(l.date).getFullYear()===y)tot[l.crop]=(tot[l.crop]||0)+Number(l.qty);
+ const tv=Object.entries(tot).sort((a,b)=>b[1]-a[1]),mx=Math.max(...tv.map(x=>x[1]),1);
+ const ls=S.logs.filter(l=>filt==='all'||l.type===filt).sort((a,b)=>a.date<b.date?1:-1);
+ return `<h2>${y}年の収穫量<small>合計 ${tv.reduce((s,x)=>s+x[1],0).toFixed(1)}kg</small></h2>
+ ${tv.length?`<div class="hv">${tv.map(([n,v])=>`<div><b>${esc(n)}</b><i style="width:${v/mx*100}%"></i><span>${v.toFixed(1)}kg</span></div>`).join('')}</div>`:'<div class="empty">収穫を記録すると、ここに野菜ごとの量が並びます。</div>'}
+ <h2>栽培日記</h2>
+ <div class="chips">${[['all','すべて'],...Object.entries(TYPES).map(([k,v])=>[k,v[0]])].map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${filt===k}">${n}</button>`).join('')}</div>
+ <div class="list">${ls.length?ls.map(l=>`<div class="entry" data-log="${l.id}"><div><div class="meta"><span class="tag" style="background:${TYPES[l.type][1]}">${TYPES[l.type][0]}</span>${md(l.date)} · ${esc(bedOf(l.bed)?.name||'')}</div><b>${esc(l.crop||'')}${l.qty?' '+esc(l.qty)+'kg':''}</b><p>${esc(l.text)}</p></div>${l.photo?`<img src="${esc(l.photo)}" alt="${esc(l.crop)}の写真">`:''}</div>`).join(''):'<div class="empty">まだ記録がありません。右下の＋から書けます。</div>'}</div>
+ <p class="foot">データはこの端末のブラウザにだけ保存されます。<button class="ghost" id="backup">バックアップ・復元</button></p>`;
+}
+
+// ---- 画面：カレンダー
+let calMine=false;
+function vCal(){
+ const m=new Date().getMonth()+1,mine=new Set(S.plants.map(p=>p.crop));
+ const rows=CROPS.filter(c=>!calMine||mine.has(c.n));
+ const cell=(c,i)=>`<td class="m${i===m?' now':''}">${c.s.includes(i)?'<u class="s"></u>':''}${c.p.includes(i)?'<u class="p"></u>':''}${c.h.includes(i)?'<u class="h"></u>':''}</td>`;
+ const rg=region();
+ return `<h2>種まき・収穫カレンダー<small>${REGIONS[rg][0]}</small></h2>
+ <div class="chips"><button class="chip" data-cal="0" aria-pressed="${!calMine}">すべての野菜</button><button class="chip" data-cal="1" aria-pressed="${calMine}">栽培中の野菜</button></div>
+ <div class="key"><b style="color:var(--soil)">━ 種まき</b><b style="color:var(--leaf)">━ 植え付け</b><b style="color:var(--tomato)">━ 収穫</b><span>${REGIONS[rg][0]}（${REGIONS[rg][1]}）の一般的な目安。標高や品種、その年の天候で前後します。地域は畑タブの「菜園の設定」で変えられます。</span></div>
+ <div class="cal"><table><thead><tr><th>野菜</th>${Array.from({length:12},(_,i)=>`<th class="${i+1===m?'now':''}">${i+1}</th>`).join('')}</tr></thead>
+ <tbody>${rows.length?rows.map(c=>`<tr class="${mine.has(c.n)?'mine':''}"><td>${c.n}</td>${Array.from({length:12},(_,i)=>cell(sched(c),i+1)).join('')}</tr>`).join(''):'<tr><td colspan="13">栽培中の野菜がありません</td></tr>'}</tbody></table></div>
+ <p class="foot">緑の名前は今育てている野菜です。</p>
+ ${vMonth()}`;
+}
+
+// ---- 天気（Open-Meteo：登録不要の無料API。CC BY 4.0）
+const WXK='kitchen-garden-wx';
+let WX={loc:'',days:{},got:{}},wxBusy={},wxFail={},wxErr='';
+try{const w=JSON.parse(localStorage.getItem(WXK));if(w&&w.days)WX=w}catch(e){}
+const wxSave=()=>{try{localStorage.setItem(WXK,JSON.stringify(WX))}catch(e){}};
+const WMO=c=>c==null?null:c<=1?['sun',c?'晴れ':'快晴']:c===2?['part','晴れ時々曇り']:c===3?['cloud','曇り']:c<50?['cloud','霧']:c<70?['rain',c<60?'霧雨':'雨']:c<80?['snow','雪']:c<85?['rain','にわか雨']:c<90?['snow','にわか雪']:['thunder','雷雨'];
+const WXI={sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#f2a516"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" stroke="#f2a516" stroke-width="2"/></svg>',
+ part:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4.5" fill="#f2a516"/><path d="M8 20h10a4 4 0 0 0 0-8 5 5 0 0 0-9.5 1.5A3.3 3.3 0 0 0 8 20z" fill="#a9b4bd"/></svg>',
+ cloud:'<svg viewBox="0 0 24 24"><path d="M6 19h12a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.4 1.6A3.8 3.8 0 0 0 6 19z" fill="#98a3ad"/></svg>',
+ rain:'<svg viewBox="0 0 24 24"><path d="M6 14h12a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.4A3.4 3.4 0 0 0 6 14z" fill="#98a3ad"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" stroke="#2d7fb8" stroke-width="2" stroke-linecap="round"/></svg>',
+ snow:'<svg viewBox="0 0 24 24"><path d="M6 14h12a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.4A3.4 3.4 0 0 0 6 14z" fill="#98a3ad"/><g fill="#6db6ea"><circle cx="8" cy="18" r="1.6"/><circle cx="12" cy="20" r="1.6"/><circle cx="16" cy="18" r="1.6"/></g></svg>',
+ thunder:'<svg viewBox="0 0 24 24"><path d="M6 13h12a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.4A3.4 3.4 0 0 0 6 13z" fill="#7f8a94"/><path d="M13 13l-3 5h3l-2 4" stroke="#f2a516" stroke-width="2" fill="none"/></svg>'};
+const locKey=()=>S.loc?S.loc.lat.toFixed(3)+','+S.loc.lon.toFixed(3):'';
+async function wxGet(host,from,to){
+ const L=S.loc,u=`https://${host}/v1/${host.startsWith('archive')?'archive':'forecast'}?latitude=${L.lat}&longitude=${L.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&start_date=${from}&end_date=${to}`;
+ const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),d=j.daily||{};
+ (d.time||[]).forEach((t,i)=>{if(d.temperature_2m_max[i]!=null)WX.days[t]={c:d.weather_code[i],max:d.temperature_2m_max[i],min:d.temperature_2m_min[i],p:d.precipitation_sum[i]}});
+}
+async function loadWx(y,m){
+ if(!S.loc)return;
+ if(WX.loc!==locKey())WX={loc:locKey(),days:{},got:{}};
+ const key=y+'-'+pad(m+1),t=todayS(),from=ymd(new Date(y,m,1)),last=ymd(new Date(y,m+1,0)),fcEnd=addD(t,15);
+ const fresh=WX.got[key]&&(last<addD(t,-3)||Date.now()-WX.got[key]<3*36e5);
+ if(fresh||wxBusy[key]||from>fcEnd||Date.now()-(wxFail[key]||0)<6e4)return;
+ wxBusy[key]=1;wxFail[key]=Date.now();
+ try{
+  const fcFrom=addD(t,-88),arcTo=addD(t,-6);
+  if(from<fcFrom)await wxGet('archive-api.open-meteo.com',from,last<arcTo?last:arcTo);
+  if(last>=fcFrom)await wxGet('api.open-meteo.com',from>fcFrom?from:fcFrom,last<fcEnd?last:fcEnd);
+  WX.got[key]=Date.now();wxErr='';delete wxFail[key];wxSave();
+ }catch(e){wxErr='天気を取得できませんでした（通信環境を確認してください）'}
+ delete wxBusy[key];
+ if(cur()==='calendar'){const sy=scrollY;render();scrollTo(0,sy)}
+}
+
+// ---- 月ごとのカレンダー（記録・予定・収穫目安を日ごとに表示）
+let mY=new Date().getFullYear(),mM=new Date().getMonth(),selDay=todayS();
+function dayEvents(){
+ const ev={},add=(d,k,v)=>((ev[d]??={logs:[],tasks:[],harv:[]})[k].push(v));
+ for(const l of S.logs)add(l.date,'logs',l);
+ for(const k of S.tasks)add(k.due,'tasks',k);
+ for(const p of S.plants){const c=CM[p.crop];if(c)add(addD(p.planted,c.d),'harv',p)}
+ return ev;
+}
+function vMonth(){
+ const ev=dayEvents(),t=todayS(),first=new Date(mY,mM,1),n=new Date(mY,mM+1,0).getDate(),off=first.getDay();
+ const cells=[];for(let i=0;i<off;i++)cells.push('<div></div>');
+ for(let d=1;d<=n;d++){const ds=ymd(new Date(mY,mM,d)),e=ev[ds],w=(off+d-1)%7;
+  const dots=e?[...new Set(e.logs.map(l=>l.type))].map(k=>`<i style="background:${TYPES[k][1]}"></i>`).join('')+(e.tasks.length?'<i class="sq"></i>':'')+(e.harv.length?'<i class="ring"></i>':''):'';
+  const x=S.loc&&WX.loc===locKey()?WX.days[ds]:null,wm=x&&WMO(x.c);
+  const wx=x?`<em>${WXI[wm[0]]}</em><small class="hi">${Math.round(x.max)}°</small><small class="lo">${Math.round(x.min)}°</small>`:'';
+  cells.push(`<button class="day${ds===t?' today':''}${ds===selDay?' sel':''}${w===0?' sun':w===6?' sat':''}" data-day="${ds}" aria-label="${mM+1}月${d}日${x?'、'+wm[1]+'、最高'+Math.round(x.max)+'度、最低'+Math.round(x.min)+'度':''}${e?'、予定や記録あり':''}"><b>${d}</b>${wx}<span>${dots}</span></button>`)}
+ const e=ev[selDay]||{logs:[],tasks:[],harv:[]},sd=parse(selDay),wk='日月火水木金土'[sd.getDay()];
+ loadWx(mY,mM);
+ const sx=S.loc&&WX.loc===locKey()?WX.days[selDay]:null,swm=sx&&WMO(sx.c);
+ const wxLine=!S.loc?'<div class="wxbar">所在地を設定すると、毎日の天気と最高・最低気温が表示されます。<button class="ghost" id="setloc">所在地を設定</button></div>'
+  :`<div class="wxbar">${esc(S.loc.name)}の天気${wxErr?` · <span class="late">${wxErr}</span>`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></div>`;
+ const items=[...(sx?[`<div class="task"><div class="ic wx">${WXI[swm[0]]}</div><div class="t"><b>${swm[1]}　<span class="hi">最高 ${sx.max.toFixed(1)}℃</span>　<span class="lo">最低 ${sx.min.toFixed(1)}℃</span></b><span>降水量 ${sx.p!=null?sx.p.toFixed(1)+'mm':'—'}${selDay>todayS()?'（予報）':''}</span></div></div>`]:[]),...e.tasks.map(k=>`<div class="task"><div class="ic" style="color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(k.title)}</b><span>予定</span></div></div>`),
+  ...e.harv.map(p=>`<div class="task"><div class="ic" style="background:${CM[p.crop].c}"></div><div class="t"><b>${esc(label(p))}の収穫目安</b><span>${esc(bedOf(p.bed)?.name)} · ${md(p.planted)}に植えた株</span></div></div>`),
+  ...e.logs.map(l=>`<div class="entry" data-log="${l.id}"><div><div class="meta"><span class="tag" style="background:${TYPES[l.type][1]}">${TYPES[l.type][0]}</span>${esc(bedOf(l.bed)?.name||'')}</div><b>${esc(l.crop||'')}${l.qty?' '+esc(l.qty)+'kg':''}</b><p>${esc(l.text)}</p></div>${l.photo?`<img src="${esc(l.photo)}" alt="">`:''}</div>`)];
+ return `<h2>月ごとのカレンダー</h2>
+ <div class="mhead"><button class="ghost" id="mprev" aria-label="前の月">‹</button><b>${mY}年${mM+1}月</b><button class="ghost" id="mnext" aria-label="次の月">›</button><button class="ghost" id="mtoday">今日</button></div>
+ <div class="key"><b style="color:${TYPES.water[1]}">● 水やり</b><b style="color:${TYPES.fert[1]}">● 追肥</b><b style="color:${TYPES.harvest[1]}">● 収穫</b><b style="color:${TYPES.note[1]}">● 観察</b><b style="color:${TYPES.work[1]}">● 作業</b><b style="color:var(--leaf)">■ 予定</b><b style="color:var(--tomato)">○ 収穫目安</b></div>
+ ${wxLine}
+ <div class="mcal">${'日月火水木金土'.split('').map((x,i)=>`<div class="wk${i===0?' sun':i===6?' sat':''}">${x}</div>`).join('')}${cells.join('')}</div>
+ <h2>${sd.getMonth()+1}月${sd.getDate()}日（${wk}）</h2>
+ <div class="list">${items.length?items.join(''):'<div class="empty">この日の記録や予定はありません。</div>'}</div>
+ <div class="row" style="margin-top:8px"><button class="ghost" id="daylog">この日の記録を書く</button><button class="ghost" id="daytask">この日に予定を入れる</button></div>`;
+}
+
+// ---- 描画と画面切り替え
+const V={today:vToday,beds:vBeds,log:vLog,calendar:vCal};
+const cur=()=>V[location.hash.slice(1)]?location.hash.slice(1):'today';
+const view=document.getElementById('view');
+function render(){
+ layoutFix();
+ const v=cur();view.innerHTML=V[v]();
+ for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',a.dataset.v===v),a.dataset.v===v&&a.setAttribute('aria-current','page');
+ document.getElementById('fab').style.display=v==='calendar'||(v==='beds'&&editing)?'none':'';
+ bindMap();
+ const cal=view.querySelector('.cal'),now=view.querySelector('.cal th.now');
+ if(cal&&now)cal.scrollLeft=Math.max(0,now.offsetLeft-cal.clientWidth/2);
+}
+document.getElementById('today').textContent=new Date().toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
+// ---- ダイアログ
+const dlg=document.getElementById('dlg'),frm=document.getElementById('frm');
+function open(html,onSave,bind){
+ frm.innerHTML=html+`<div class="acts">${frm.dataset.del?'':''}<button type="button" class="ghost" id="cancel">キャンセル</button><button class="primary" value="ok">保存</button></div>`;
+ frm.onsubmit=e=>{e.preventDefault();if(onSave(new FormData(frm))!==false)dlg.close()};
+ frm.querySelector('#cancel').onclick=()=>dlg.close();
+ bind&&bind();
+ dlg.showModal();
+}
+const bedOpts=sel=>S.beds.map(b=>`<option value="${b.id}"${b.id===sel?' selected':''}>${esc(b.name)}</option>`).join('');
+const cropOpts=sel=>CROPS.map(c=>`<option${c.n===sel?' selected':''}>${c.n}</option>`).join('');
+
+function plantForm(p,bedId){
+ const isNew=!p,b=bedOf(p?.bed||bedId),c0=CM[p?.crop||'トマト'];
+ p=p||{crop:'トマト',name:'',planted:todayS(),water:b?.kind==='pot'?1:3,fert:c0.fe,bed:bedId};
+ open(`<h3>${isNew?'野菜を植える':esc(label(p))}</h3>
+  <div class="two"><label>野菜<select id="f-crop" name="crop">${cropOpts(p.crop)}</select></label><label>品種・メモ<input id="f-name" name="name" value="${esc(p.name)}" placeholder="例：桃太郎"></label></div>
+  <div class="two"><label>場所<select id="f-bed" name="bed">${bedOpts(p.bed)}</select></label><label>植えた日<input id="f-planted" type="date" name="planted" value="${p.planted}" required></label></div>
+  <div class="two"><label>水やり（何日ごと）<input id="f-water" type="number" min="0" name="water" value="${p.water}"></label><label>追肥（何日ごと・0で無し）<input id="f-fert" type="number" min="0" name="fert" value="${p.fert}"></label></div>
+  <div class="warn" id="rw"></div>
+  ${isNew?'':`<div class="row"><button type="button" class="ghost" id="f-log">記録を書く</button><button type="button" class="ghost danger" id="f-end">栽培終了（片付け）</button></div>`}`,
+ fd=>{const o=Object.fromEntries(fd);o.water=+o.water;o.fert=+o.fert;
+  mutate(isNew?o.crop+'を植えました':'更新しました',()=>{if(isNew)S.plants.push({id:uid(),...o,lastWater:o.planted,lastFert:o.planted});else Object.assign(S.plants.find(x=>x.id===p.id),o)})},
+ ()=>{const cs=frm.querySelector('#f-crop'),bs=frm.querySelector('#f-bed'),rw=frm.querySelector('#rw');
+  const chk=()=>rw.textContent=rotationWarn(bs.value,cs.value);chk();
+  cs.onchange=()=>{chk();if(isNew)frm.querySelector('#f-fert').value=CM[cs.value].fe};bs.onchange=()=>{chk();if(isNew)frm.querySelector('#f-water').value=bedOf(bs.value)?.kind==='pot'?1:3};
+  if(!isNew){frm.querySelector('#f-end').onclick=()=>{dlg.close();mutate(p.crop+'の栽培を終了しました',()=>{const x=S.plants.find(q=>q.id===p.id);bedOf(x.bed)?.history.push({crop:x.crop,from:x.planted,to:todayS()});S.plants=S.plants.filter(q=>q.id!==p.id)})};
+   frm.querySelector('#f-log').onclick=()=>{dlg.close();logForm(null,p)}}});
+}
+function bedForm(b,rect){
+ const isNew=!b,G=S.garden;b=b||{name:'',kind:rect&&Math.max(rect.w,rect.h)<120?'pot':'plot',...(rect||{x:20,y:20,w:Math.min(300,G.w-20),h:90})};
+ open(`<h3>${isNew?'区画・プランターを追加':'場所を編集'}</h3>
+  <label>名前<input id="b-name" name="name" value="${esc(b.name)}" required placeholder="例：東の畝、大きいプランター"></label>
+  <label>種類<select id="b-kind" name="kind"><option value="plot"${b.kind==='plot'?' selected':''}>畑・畝・花壇</option><option value="pot"${b.kind==='pot'?' selected':''}>プランター・鉢</option></select></label>
+  <div class="two"><label>横（cm）<input id="b-w" type="number" min="20" step="10" name="w" value="${b.w}" required></label><label>縦（cm）<input id="b-h" type="number" min="20" step="10" name="h" value="${b.h}" required></label></div>
+  ${isNew?'':'<div class="row"><button type="button" class="ghost danger" id="b-del">この場所を削除</button></div>'}`,
+ fd=>{const o=Object.fromEntries(fd);o.w=clamp(+o.w||90,20,G.w);o.h=clamp(+o.h||90,20,G.h);
+  mutate(isNew?'追加しました':'更新しました',()=>{if(isNew){const id=uid();S.beds.push({id,...o,x:b.x,y:b.y,history:[]});selBed=null}else Object.assign(bedOf(b.id),o)})},
+ ()=>{if(!isNew)frm.querySelector('#b-del').onclick=()=>{dlg.close();mutate(b.name+'を削除しました',()=>{S.beds=S.beds.filter(x=>x.id!==b.id);S.plants=S.plants.filter(p=>p.bed!==b.id);if(selBed===b.id)selBed=null})}});
+ if(rect)dlg.addEventListener('close',()=>{if(cur()==='beds')render()},{once:true});
+}
+// 画像を縮小（長辺 max px の JPEG）
+function shrink(file,max,q=.75){return new Promise((ok,ng)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(im.src);
+ const url=cv.toDataURL('image/jpeg',q);cv.toBlob(blob=>ok({url,blob,w:cv.width,h:cv.height}),'image/jpeg',q)};im.onerror=ng;im.src=URL.createObjectURL(file)})}
+function gardenForm(){
+ const G=S.garden;let bg=G.bg||'',loc=S.loc||null;
+ const locTxt=()=>loc?`いまの設定：${esc(loc.name)}`:'まだ設定されていません';
+ open(`<h3>菜園の設定</h3>
+  <label>地域（種まき・収穫カレンダーの目安に使います）<select id="g-rg" name="region">${Object.entries(REGIONS).map(([k,v])=>`<option value="${k}"${k===region()?' selected':''}>${v[0]}（${v[1]}）</option>`).join('')}</select></label>
+  <label for="g-q">所在地（天気の取得に使います）</label>
+  <p class="hint" id="g-cur" style="margin:-8px 0 0">${locTxt()}</p>
+  <div class="row"><input id="g-q" placeholder="市区町村名（例：さいたま市）" style="flex:1 1 12em"><button type="button" class="ghost" id="g-search">検索</button><button type="button" class="ghost" id="g-geo">現在地を使う</button></div>
+  <div class="locres" id="g-res"></div>
+  <div class="two"><label>横幅（m）<input id="g-w" type="number" min="1" max="50" step="0.1" name="w" value="${G.w/100}" required></label><label>奥行き（m）<input id="g-h" type="number" min="1" max="50" step="0.1" name="h" value="${G.h/100}" required></label></div>
+  <label>下絵にする写真<input id="g-bg" type="file" accept="image/*"></label>
+  <p class="hint">真上から撮った写真や、地図アプリの航空写真のスクリーンショットを敷くと、なぞって区画を描けます。写真の縦横比に合わせて大きさを調整してください。</p>
+  <img id="g-prev" alt="" style="max-height:140px;border-radius:10px;${bg?'':'display:none'}" src="${esc(bg)}">
+  <label>下絵の濃さ<input id="g-op" type="range" min="0.1" max="1" step="0.05" name="op" value="${G.op||.5}"></label>
+  <div class="row"><button type="button" class="ghost" id="g-ratio">写真の縦横比に合わせる</button><button type="button" class="ghost danger" id="g-rm">下絵を外す</button></div>`,
+ fd=>{const w=clamp(Math.round(+fd.get('w')*100),100,5000),h=clamp(Math.round(+fd.get('h')*100),100,5000);
+  mutate('菜園の設定を更新しました',()=>{Object.assign(S.garden,{w,h,bg,op:+fd.get('op')});if(REGIONS[fd.get('region')])S.region=fd.get('region');S.loc=loc})},
+ ()=>{const pv=frm.querySelector('#g-prev'),res=frm.querySelector('#g-res'),cur=frm.querySelector('#g-cur'),qi=frm.querySelector('#g-q');let ratio=0;
+  const pick=l=>{loc=l;cur.textContent=loc?'いまの設定：'+loc.name+'（保存で確定）':'';res.innerHTML=''};
+  const search=async()=>{const q=qi.value.trim();if(!q)return;res.innerHTML='<p class="hint">検索中…</p>';
+   try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=ja&format=json&name='+encodeURIComponent(q));const j=await r.json(),xs=(j.results||[]);
+    res.innerHTML=xs.length?xs.map((x,i)=>`<button type="button" class="ghost" data-i="${i}">${esc(x.name)}<small style="color:var(--mute)"> ${esc([x.admin1,x.country].filter(Boolean).join('、'))}</small></button>`).join(''):'<p class="hint">見つかりませんでした。市区町村名だけ、またはローマ字で試してください。</p>';
+    res.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const x=xs[+b.dataset.i];pick({name:x.name+(x.admin1?'（'+x.admin1+'）':''),lat:+x.latitude,lon:+x.longitude})});
+   }catch(e){res.innerHTML='<p class="warn">検索できませんでした。通信環境を確認してください。</p>'}};
+  frm.querySelector('#g-search').onclick=search;qi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search()}};
+  frm.querySelector('#g-geo').onclick=()=>{if(!navigator.geolocation)return toast('この端末では現在地を取得できません',false);res.innerHTML='<p class="hint">現在地を取得中…</p>';
+   navigator.geolocation.getCurrentPosition(p=>pick({name:'現在地（'+p.coords.latitude.toFixed(2)+', '+p.coords.longitude.toFixed(2)+'）',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)}),
+    ()=>{res.innerHTML='<p class="warn">現在地を取得できませんでした。市区町村名で検索してください。</p>'},{timeout:10000})};
+  if(bg){const im=new Image();im.onload=()=>ratio=im.height/im.width;im.src=bg}
+  frm.querySelector('#g-bg').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=await shrink(f,1200);bg=r.url;ratio=r.h/r.w;pv.src=bg;pv.style.display=''}catch(x){toast('写真を読み込めませんでした',false)}};
+  frm.querySelector('#g-ratio').onclick=()=>{if(!ratio)return toast('先に下絵の写真を選んでください',false);const w=+frm.querySelector('#g-w').value;frm.querySelector('#g-h').value=(w*ratio).toFixed(1)};
+  frm.querySelector('#g-rm').onclick=()=>{bg='';pv.style.display='none'}});
+}
+function aiForm(){
+ let res=null,files=[];
+ open(`<h3>写真から見取り図を作る</h3>
+  <p class="hint" style="margin:0">菜園全体が入るように、高い所や斜め上から撮った写真を1〜4枚選んでください。地図アプリの航空写真のスクリーンショットも使えます。</p>
+  <label>写真<input id="ai-f" type="file" accept="image/*" multiple></label>
+  <label>おおよその大きさ・メモ（任意）<input id="ai-n" name="note" placeholder="例：横5m×奥行き4m、畝は3本、写真の奥が北"></label>
+  <div id="ai-out"></div>`,
+ fd=>{
+  const out=frm.querySelector('#ai-out'),btn=frm.querySelector('.primary');
+  if(res){applyAI(res,[...out.querySelectorAll('select')].map(s=>s.value));return}
+  if(!files.length){toast('写真を選んでください',false);return false}
+  btn.disabled=true;out.innerHTML='<p class="hint">写真を解析しています…（30秒ほどかかることがあります）</p>';
+  (async()=>{try{
+   const imgs=[];for(const f of files.slice(0,4))imgs.push((await shrink(f,1280,.8)).blob);
+   const prompt=`You are helping a home gardener draw a top-down plan of their vegetable garden from ${imgs.length} photo(s).
+Estimate the garden's overall rectangle and every bed (畝, raised bed, plot) and planter/pot visible.
+Units: centimeters. Origin: top-left corner of the garden; x grows right, y grows down. Treat the top of the plan as north if the user says where north is; otherwise put the far side of the photo at the top.
+Typical sizes if you have no reference: ridge width 60-120cm, standard planter 65x25cm, path between ridges 40-60cm. Round to 10cm.
+User note (may be empty): ${JSON.stringify(fd.get('note')||'')}
+Name beds in short Japanese like "北の畝", "東の畝", "プランター1" based on position.
+Reply with JSON only: {"garden":{"w":number,"h":number},"beds":[{"name":string,"kind":"plot"|"pot","x":number,"y":number,"w":number,"h":number}],"note":string}
+"note" is one short Japanese sentence about what was uncertain.`;
+   const r=await AI.json(prompt,{images:imgs,modelTier:'complex'});
+   res=cleanAI(r);if(!res)throw{message:'区画を読み取れませんでした'};
+   const opts=b=>`<option value="">新しい区画として追加</option>`+S.beds.map(x=>`<option value="${x.id}"${x.name===b.name?' selected':''}>「${esc(x.name)}」の位置にする</option>`).join('');
+   out.innerHTML=`<div class="map"><svg viewBox="0 0 ${res.garden.w} ${res.garden.h}">${mapInner(res.garden,res.beds,{edit:true,noBg:true})}</svg></div>
+    <p class="hint">${(res.garden.w/100).toFixed(1)}m × ${(res.garden.h/100).toFixed(1)}m と推定。${esc(res.note)} あとから「配置を編集」で直せます。</p>
+    <div class="list">${res.beds.map(b=>`<div class="prop"><span>${esc(b.name)}（${b.w}×${b.h}）</span><select aria-label="${esc(b.name)}の扱い">${opts(b)}</select></div>`).join('')}</div>`;
+   btn.textContent='この配置を使う';
+  }catch(e){res=null;
+   if(e&&e.code==='not_granted'){AI=null;render()}
+   out.innerHTML=`<p class="warn">${e&&e.code==='rate_limited'?'混み合っています。少し時間をおいて試してください。':'うまく作れませんでした：'+esc(e&&e.message||'')}</p>`}
+  btn.disabled=false})();
+  return false},
+ ()=>{frm.querySelector('.primary').textContent='解析する';frm.querySelector('#ai-f').onchange=e=>files=[...e.target.files]});
+}
+function cleanAI(r){
+ const num=v=>Number.isFinite(+v)?Math.round(+v/10)*10:NaN;
+ if(!r||!r.garden||!Array.isArray(r.beds))return null;
+ const g={w:clamp(num(r.garden.w)||600,100,5000),h:clamp(num(r.garden.h)||500,100,5000)};
+ const beds=r.beds.slice(0,30).map((b,i)=>({name:String(b.name||'区画'+(i+1)).slice(0,20),kind:b.kind==='pot'?'pot':'plot',w:num(b.w),h:num(b.h),x:num(b.x),y:num(b.y)}))
+  .filter(b=>b.w>=20&&b.h>=20&&b.x>=0&&b.y>=0).map(b=>({...b,w:Math.min(b.w,g.w),h:Math.min(b.h,g.h),x:Math.min(b.x,g.w-Math.min(b.w,g.w)),y:Math.min(b.y,g.h-Math.min(b.h,g.h))}));
+ return beds.length?{garden:g,beds,note:String(r.note||'').slice(0,200)}:null;
+}
+function applyAI(res,map){
+ mutate('見取り図を作りました',()=>{
+  Object.assign(S.garden,{w:res.garden.w,h:res.garden.h});
+  res.beds.forEach((b,i)=>{const t=map[i]&&bedOf(map[i]),geo={x:b.x,y:b.y,w:b.w,h:b.h};if(t)Object.assign(t,geo);else S.beds.push({id:uid(),name:b.name,kind:b.kind,...geo,history:[]})});
+  selBed=null;
+ });
+}
+function logForm(l,p,type,date){
+ const isNew=!l;l=l||{date:date||todayS(),type:type||'note',crop:p?.crop||'',bed:p?.bed||S.beds[0]?.id,text:'',qty:''};
+ let photo=l.photo||'';
+ open(`<h3>${isNew?'記録を書く':'記録を編集'}</h3>
+  <div class="two"><label>種類<select id="l-type" name="type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}"${k===l.type?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>日付<input id="l-date" type="date" name="date" value="${l.date}" required></label></div>
+  <div class="two"><label>野菜<select id="l-crop" name="crop"><option value="">（全体）</option>${cropOpts(l.crop)}</select></label><label>場所<select id="l-bed" name="bed">${bedOpts(l.bed)}</select></label></div>
+  <label id="l-qw">収穫量（kg）<input id="l-qty" type="number" step="0.1" min="0" name="qty" value="${esc(l.qty)}"></label>
+  <label>メモ<textarea id="l-text" name="text" placeholder="様子や気づいたこと">${esc(l.text)}</textarea></label>
+  <label>写真<input id="l-photo" type="file" accept="image/*"></label><img id="l-prev" alt="" style="max-height:140px;border-radius:10px;${photo?'':'display:none'}" src="${esc(photo)}">
+  ${isNew?'':'<div class="row"><button type="button" class="ghost danger" id="l-del">この記録を削除</button></div>'}`,
+ fd=>{const o=Object.fromEntries(fd);o.qty=o.type==='harvest'&&o.qty?+o.qty:'';o.photo=photo;
+  mutate(isNew?'記録しました':'更新しました',()=>{if(isNew){S.logs.push({id:uid(),...o});
+   const pl=S.plants.find(x=>x.crop===o.crop&&x.bed===o.bed);if(pl&&o.type==='water')pl.lastWater=o.date;if(pl&&o.type==='fert')pl.lastFert=o.date}
+   else Object.assign(S.logs.find(x=>x.id===l.id),o)})},
+ ()=>{const ty=frm.querySelector('#l-type'),qw=frm.querySelector('#l-qw');const sh=()=>qw.style.display=ty.value==='harvest'?'':'none';sh();ty.onchange=sh;
+  frm.querySelector('#l-photo').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);photo=cv.toDataURL('image/jpeg',.7);const pv=frm.querySelector('#l-prev');pv.src=photo;pv.style.display='';URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};
+  if(!isNew)frm.querySelector('#l-del').onclick=()=>{dlg.close();mutate('記録を削除しました',()=>S.logs=S.logs.filter(x=>x.id!==l.id))}});
+}
+function taskForm(date){
+ open(`<h3>予定を追加</h3><label>やること<input id="k-title" name="title" required placeholder="例：支柱を立てる"></label><label>日付<input id="k-due" type="date" name="due" value="${date||todayS()}" required></label>`,
+ fd=>{const o=Object.fromEntries(fd);mutate('予定を追加しました',()=>S.tasks.push({id:uid(),...o}))});
+}
+function addMenu(){
+ const v=cur();
+ if(v==='beds')return S.beds.length?plantForm(null,S.beds[0].id):bedForm();
+ if(v==='log')return logForm();
+ open(`<h3>追加する</h3><div class="list"><button type="button" class="ghost" id="m-log">記録を書く（水やり・収穫・観察）</button><button type="button" class="ghost" id="m-task">予定を追加</button><button type="button" class="ghost" id="m-plant">野菜を植える</button></div>`,()=>{},
+ ()=>{frm.querySelector('.primary').style.display='none';
+  frm.querySelector('#m-log').onclick=()=>{dlg.close();logForm()};frm.querySelector('#m-task').onclick=()=>{dlg.close();taskForm()};
+  frm.querySelector('#m-plant').onclick=()=>{dlg.close();S.beds.length?plantForm(null,S.beds[0].id):bedForm()}});
+}
+function backupForm(){
+ open(`<h3>バックアップ・復元</h3><p style="margin:0;font-size:14px;color:var(--mute)">下の文字をコピーして保存しておけば、別の端末やブラウザに貼り付けて復元できます。</p>
+  <textarea id="bk" name="data" style="min-height:160px;font-size:13px">${esc(JSON.stringify(S))}</textarea><div class="row"><button type="button" class="ghost" id="bk-copy">コピー</button></div>`,
+ fd=>{try{const o=JSON.parse(fd.get('data'));if(!o.beds)throw 0;mutate('復元しました',()=>{S=o})}catch(e){toast('データの形式が正しくありません',false);return false}},
+ ()=>{frm.querySelector('.primary').textContent='貼り付けた内容で復元';frm.querySelector('#bk-copy').onclick=async()=>{try{await navigator.clipboard.writeText(frm.querySelector('#bk').value);toast('コピーしました',false)}catch(e){frm.querySelector('#bk').select();toast('選択しました。手動でコピーしてください',false)}}});
+}
+
+// ---- 操作
+document.getElementById('fab').onclick=addMenu;
+view.addEventListener('click',e=>{
+ const q=s=>e.target.closest(s),t=todayS();let el;
+ if(el=q('[data-do]')){const p=S.plants.find(x=>x.id===el.dataset.id),k=el.dataset.do;mutate(label(p)+'の'+TYPES[k][0]+'を記録',()=>{if(k==='water')p.lastWater=t;else p.lastFert=t;S.logs.push({id:uid(),date:t,type:k,crop:p.crop,bed:p.bed,text:''})})}
+ else if(el=q('[data-task]'))mutate('完了しました',()=>{const k=S.tasks.find(x=>x.id===el.dataset.task);S.tasks=S.tasks.filter(x=>x!==k);S.logs.push({id:uid(),date:t,type:'work',crop:'',bed:S.beds[0]?.id,text:k.title})});
+ else if(el=q('[data-deltask]'))mutate('予定を削除しました',()=>S.tasks=S.tasks.filter(x=>x.id!==el.dataset.deltask));
+ else if(el=q('#allw'))mutate('水やりをまとめて記録',()=>{for(const x of dueList())if(x.k==='water'){x.p.lastWater=t;S.logs.push({id:uid(),date:t,type:'water',crop:x.p.crop,bed:x.p.bed,text:''})}});
+ else if(el=q('[data-harvest]')){const p=S.plants.find(x=>x.id===el.dataset.harvest);logForm(null,p,'harvest')}
+ else if(el=q('#clr'))mutate('サンプルを消しました',()=>{S={garden:{w:600,h:400,bg:'',op:.5},beds:[{id:uid(),name:'わたしの畑',kind:'plot',x:50,y:50,w:300,h:90,history:[]}],plants:[],logs:[],tasks:[]};selBed=null});
+ else if(el=q('#edit')){editing=!editing;render()}
+ else if(el=q('#gset')||q('#setloc'))gardenForm();
+ else if(el=q('#ai'))aiForm();
+ else if(el=q('#allbeds')){selBed=null;render()}
+ else if(el=q('[data-bid]')){if(!editing&&el.dataset.bid){selBed=selBed===el.dataset.bid?null:el.dataset.bid;render()}}
+ else if(el=q('[data-plant]'))plantForm(S.plants.find(x=>x.id===el.dataset.plant));
+ else if(el=q('[data-addplant]'))plantForm(null,el.dataset.addplant);
+ else if(el=q('[data-editbed]'))bedForm(bedOf(el.dataset.editbed));
+ else if(el=q('#addbed'))bedForm();
+ else if(el=q('[data-f]')){filt=el.dataset.f;render()}
+ else if(el=q('[data-cal]')){calMine=el.dataset.cal==='1';render()}
+ else if(el=q('[data-day]')){selDay=el.dataset.day;const y=scrollY;render();scrollTo(0,y)}
+ else if(el=q('#mprev')||q('#mnext')){const d=new Date(mY,mM+(el.id==='mnext'?1:-1),1);mY=d.getFullYear();mM=d.getMonth();const y=scrollY;render();scrollTo(0,y)}
+ else if(el=q('#mtoday')){const d=new Date();mY=d.getFullYear();mM=d.getMonth();selDay=todayS();const y=scrollY;render();scrollTo(0,y)}
+ else if(el=q('#daylog'))logForm(null,null,null,selDay);
+ else if(el=q('#daytask'))taskForm(selDay); else if(el=q('[data-log]'))logForm(S.logs.find(x=>x.id===el.dataset.log));
+ else if(el=q('#backup'))backupForm();
+});
+render();
+// オフラインでも開けるようにする（自分のサイトで公開したときだけ動く）
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// 写真から自動作成（Claude に画像を渡せる環境でだけボタンを出す）
+(async()=>{try{const s=await window.claude?.use?.('sample');if(!s)return;const l=await s.limits?.();if(l&&!l.images)return;AI=s;if(cur()==='beds')render()}catch(e){}})();
+}
+</script>
+</body>
+</html>
