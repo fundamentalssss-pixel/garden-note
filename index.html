@@ -673,13 +673,12 @@ function vCal(){
   return `<td class="m${j%3===0?' j0':''}${j===nj?' now':''}">${ACT.filter(([k])=>sd[k].includes(j)).map(([k])=>`<u class="${k}"></u>`).join('')}${mk.length?`<span class="mk">${mk.map(([k,n])=>`<s class="${k}">${n[0]}</s>`).join('')}</span>`:''}${j===pj?'<i class="act"></i>':''}</td>`};
  const rg=region();
  return `<h2>作付け計画<small>${REGIONS[rg][0]}</small></h2>
- <div class="chips"><button class="chip" data-cal="1" aria-pressed="${!all}">計画・栽培中</button><button class="chip" data-cal="0" aria-pressed="${all}">すべての野菜</button></div>
+ <div class="row"><button class="ghost" id="addplan">＋ 作付け計画を追加</button></div>
  ${calMine&&!has?'<p class="hint">計画も栽培中の野菜もまだないので、すべての野菜の標準の目安を表示しています。</p>':''}
  <div class="key"><b style="color:var(--soil)">種 種まき</b><b style="color:var(--leaf)">植 植え付け</b><b style="color:var(--tomato)">収 収穫</b><b>▲ 実際に植えた時期</b><span><b>行をタップすると作付け計画を編集できます。</b>薄い帯は${REGIONS[rg][0]}（${REGIONS[rg][1]}）の標準の適期で、時期が重なる所は色が重なります。白抜きの印はまだ植えていない計画です。地域は設定タブで変えられます。</span></div>
  <div class="cal"><table><thead><tr><th>野菜</th>${Array.from({length:12},(_,i)=>`<th colspan="3" class="mo${i+1===m?' now':''}">${i+1}月</th>`).join('')}</tr>
  <tr><th></th>${Array.from({length:36},(_,j)=>`<th class="jn${j%3===0?' j0':''}${j===nj?' now':''}">${'上中下'[j%3]}</th>`).join('')}</tr></thead>
  <tbody>${rows.map(x=>{const sd=stdJ(CM[x.crop]),pj=x.plant?junOf(x.plant.planted):-1;return `<tr class="st-${x.st}${x.r?' own':''}" data-row="${esc(x.key)}"><td><b>${esc(x.label)}</b><small style="color:${ST[x.st][1]}">${ST[x.st][0]}</small></td>${Array.from({length:36},(_,j)=>cell(x,j,sd,pj)).join('')}</tr>`}).join('')}</tbody></table></div>
- <div class="row" style="margin-top:8px"><button class="ghost" id="addplan">＋ 作付け計画を追加</button></div>
  <p class="foot">計画は月ごとのカレンダーと、畑タブの「計画中でまだ植えていない野菜」にも表示されます。</p>
  ${vMonth()}`;
 }
