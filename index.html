@@ -17,7 +17,7 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fbfaf5,#131711);--card:light-dark(#ffffff,#1c2219);--ink:light-dark(#1d2418,#e9eee3);--mute:light-dark(#5f6a58,#a3ad9b);
---leaf:light-dark(#2f6b3a,#7fc08a);--leafdeep:light-dark(#1f4d29,#0f2414);--soil:light-dark(#7a5536,#a77b55);--soilbg:light-dark(#e9dccb,#33281d);
+--leaf:light-dark(#2f6b3a,#7fc08a);--leafdeep:light-dark(#1f4d29,#0f2414);--soil:light-dark(#7a5536,#a77b55);--slope:light-dark(#b08a66,#7d5d40);--soilbg:light-dark(#e9dccb,#33281d);
 --tomato:light-dark(#d9442b,#ff7a5c);--sky:light-dark(#2d7fb8,#6db6ea);--line:light-dark(#e3e0d4,#2c3427)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -419,13 +419,16 @@ function vToday(){
 let mode='',selBed=null,AI=null;// mode：''=見るだけ、'beds'=畝の配置、'crops'=作付けの配置
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sn=v=>Math.round(v/10)*10;
+const SLOPE=10;// 畝の法面の幅（cm）。プランターには付けない
+const slope=b=>b.kind==='pot'?0:SLOPE;
 function layoutFix(){
  plansFix();
  const G=S.garden||(S.garden={w:600,h:500,bg:'',op:.5});let i=0;
  for(const b of S.beds){
   if(!Number.isFinite(b.x)){const pot=b.kind==='pot';b.w=pot?60:Math.min(300,G.w-40);b.h=pot?25:90;b.x=20+(i%2)*Math.round(G.w/2);b.y=20+Math.floor(i/2)*130;i++;
    if(b.y+b.h>G.h)G.h=b.y+b.h+20;if(b.x+b.w>G.w)b.x=Math.max(0,G.w-b.w)}
-  b.w=clamp(b.w,20,G.w);b.h=clamp(b.h,20,G.h);b.x=clamp(b.x,0,G.w-b.w);b.y=clamp(b.y,0,G.h-b.h);
+  // w・h・x・y は天面。畝はその周りに法面（10cm）を取るので、法面まで菜園の中に収める
+  const sl=slope(b);b.w=clamp(b.w,20,G.w-2*sl);b.h=clamp(b.h,20,G.h-2*sl);b.x=clamp(b.x,sl,G.w-b.w-sl);b.y=clamp(b.y,sl,G.h-b.h-sl);
   // 作付けの範囲（区画の左上からのcm）。範囲のない古いデータは区画を等分して割り当てる
   const ps=S.plants.filter(p=>p.bed===b.id),none=ps.every(p=>!p.area),horiz=b.w>=b.h;
   ps.forEach((p,i)=>{
@@ -471,7 +474,10 @@ function mapInner(G,beds,o={}){
   const pot=b.kind==='pot',sel=b.id&&b.id===o.sel,vert=b.h>b.w*1.3,L=vert?b.h:b.w,Tk=vert?b.w:b.h;
   const ps=b.id&&o.mode!=='beds'?S.plants.filter(p=>p.bed===b.id&&p.area):[],n=ps.length;
   const lab=esc(b.name)+(o.mode==='beds'?` ${b.w}×${b.h}`:''),f=n?Math.min(fs*.55,Tk*.22):Math.min(fs,Tk*.34,L/Math.max(3,[...lab].length)*1.6);
-  s+=`<g data-bid="${esc(b.id||'')}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${pot?Math.min(b.w,b.h)/4:u/150}" fill="${pot?'var(--pot)':'var(--soil)'}" stroke="${sel?'var(--tomato)':'rgb(0 0 0/.3)'}" stroke-width="${sel?sw*5:sw}"/>
+  // 法面：天面の外側10cmを台形の斜面として描く
+  const sl=slope(b),X=b.x-sl,Y=b.y-sl,X2=b.x+b.w+sl,Y2=b.y+b.h+sl;
+  const sp=sl?`<rect x="${X}" y="${Y}" width="${b.w+2*sl}" height="${b.h+2*sl}" fill="var(--slope)" stroke="rgb(0 0 0/.18)" stroke-width="${sw}"/><path d="M${X} ${Y}L${b.x} ${b.y}M${X2} ${Y}L${b.x+b.w} ${b.y}M${X} ${Y2}L${b.x} ${b.y+b.h}M${X2} ${Y2}L${b.x+b.w} ${b.y+b.h}" stroke="rgb(0 0 0/.18)" stroke-width="${sw}"/>`:'';
+  s+=`<g data-bid="${esc(b.id||'')}">${sp}<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${pot?Math.min(b.w,b.h)/4:u/150}" fill="${pot?'var(--pot)':'var(--soil)'}" stroke="${sel?'var(--tomato)':'rgb(0 0 0/.3)'}" stroke-width="${sel?sw*5:sw}"/>
   <svg x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" overflow="hidden">${ps.map(p=>plantSvg(p,fs,sw,overlaps(b.id,p.area,p.id).length>0)).join('')}
   <g${vert?` transform="translate(${b.w} 0) rotate(90)"`:''}><text x="${n?f*.4:L/2}" y="${n?f*1.05:Tk*.5+f*.35}" font-size="${f}" text-anchor="${n?'start':'middle'}" fill="#fff8ee" font-weight="700"${n?` stroke="rgb(0 0 0/.5)" stroke-width="${f*.16}" paint-order="stroke"`:''}>${lab}</text></g></svg>
   ${o.mode==='beds'?`<circle data-h="${b.id}" cx="${b.x+b.w}" cy="${b.y+b.h}" r="${fs*1.1}" fill="transparent"/><circle data-h="${b.id}" cx="${b.x+b.w}" cy="${b.y+b.h}" r="${fs*.45}" fill="var(--tomato)" stroke="#fff" stroke-width="${sw*2}"/>`:''}
@@ -499,8 +505,8 @@ function bindMap(){
   d.moved=false;d.r=null;svg.setPointerCapture(e.pointerId);e.preventDefault()};
  svg.onpointermove=e=>{if(!d)return;const p=pt(e),dx=p.x-d.p.x,dy=p.y-d.p.y,G=S.garden;
   if(!d.moved&&near(dx,dy))return;d.moved=true;const b=d.b;
-  if(d.m==='m'){b.x=clamp(sn(d.o.x+dx),0,G.w-b.w);b.y=clamp(sn(d.o.y+dy),0,G.h-b.h)}
-  else if(d.m==='r'){b.w=clamp(sn(d.o.w+dx),20,G.w-b.x);b.h=clamp(sn(d.o.h+dy),20,G.h-b.y)}
+  if(d.m==='m'){const sl=slope(b);b.x=clamp(sn(d.o.x+dx),sl,G.w-b.w-sl);b.y=clamp(sn(d.o.y+dy),sl,G.h-b.h-sl)}
+  else if(d.m==='r'){const sl=slope(b);b.w=clamp(sn(d.o.w+dx),20,G.w-b.x-sl);b.h=clamp(sn(d.o.h+dy),20,G.h-b.y-sl)}
   else if(d.m==='n'){const x1=clamp(sn(Math.min(d.p.x,p.x)),0,G.w),y1=clamp(sn(Math.min(d.p.y,p.y)),0,G.h),x2=clamp(sn(Math.max(d.p.x,p.x)),0,G.w),y2=clamp(sn(Math.max(d.p.y,p.y)),0,G.h);d.r={x:x1,y:y1,w:x2-x1,h:y2-y1}}
   // 作付けの移動・範囲変更：ほかの作付けと重なる位置には動かさない（すでに重なっているものは、重なりが減る方向だけ動かせる）
   else if(d.m==='pm'||d.m==='pr'){const a=d.pl.area,c=d.m==='pm'?{...a,x:clamp(sn(d.o.x+dx),0,b.w-a.w),y:clamp(sn(d.o.y+dy),0,b.h-a.h)}:{...a,w:clamp(sn(d.o.w+dx),10,b.w-a.x),h:clamp(sn(d.o.h+dy),10,b.h-a.y)};
@@ -838,11 +844,23 @@ function bedForm(b,rect){
  open(`<h3>${isNew?'区画・プランターを追加':'場所を編集'}</h3>
   <label>名前<input id="b-name" name="name" value="${esc(b.name)}" required placeholder="例：東の畝、大きいプランター"></label>
   <label>種類<select id="b-kind" name="kind"><option value="plot"${b.kind==='plot'?' selected':''}>畑・畝・花壇</option><option value="pot"${b.kind==='pot'?' selected':''}>プランター・鉢</option></select></label>
-  <div class="two"><label>横（cm）<input id="b-w" type="number" min="20" step="10" name="w" value="${b.w}" required></label><label>縦（cm）<input id="b-h" type="number" min="20" step="10" name="h" value="${b.h}" required></label></div>
-  ${isNew?'':'<div class="row"><button type="button" class="ghost danger" id="b-del">この場所を削除</button></div>'}`,
+  <div class="two"><label><span class="tl" data-t="横（cm）"></span><input id="b-w" type="number" min="20" step="10" name="w" value="${b.w}" required></label><label><span class="tl" data-t="縦（cm）"></span><input id="b-h" type="number" min="20" step="10" name="h" value="${b.h}" required></label></div>
+  <p class="hint" id="b-sl" style="margin:-6px 0 0"></p>
+  ${isNew?'':'<div class="row" id="b-delrow"><button type="button" class="ghost danger" id="b-del">この場所を削除</button></div>'}`,
  fd=>{const o=Object.fromEntries(fd);o.w=clamp(+o.w||90,20,G.w);o.h=clamp(+o.h||90,20,G.h);
   mutate(isNew?'追加しました':'更新しました',()=>{if(isNew){const id=uid();S.beds.push({id,...o,x:b.x,y:b.y,history:[]});selBed=null}else Object.assign(bedOf(b.id),o)})},
- ()=>{if(!isNew)frm.querySelector('#b-del').onclick=()=>{dlg.close();mutate(b.name+'を削除しました',()=>{S.beds=S.beds.filter(x=>x.id!==b.id);S.plants=S.plants.filter(p=>p.bed!==b.id);if(selBed===b.id)selBed=null})}});
+ ()=>{// 天面と法面込みの大きさを案内する（プランターは法面なし）
+  const ks=frm.querySelector('#b-kind'),wi=frm.querySelector('#b-w'),hi=frm.querySelector('#b-h'),info=frm.querySelector('#b-sl');
+  const upd=()=>{const pot=ks.value==='pot';frm.querySelectorAll('.tl').forEach(e=>e.textContent=(pot?'':'天面の')+e.dataset.t);
+   info.textContent=pot?'':`植え付けに使う天面の大きさです。周りに${SLOPE}cmの法面を取るので、畝全体は ${(+wi.value||0)+2*SLOPE}×${(+hi.value||0)+2*SLOPE}cm になります。`};
+  ks.onchange=wi.oninput=hi.oninput=upd;upd();
+  if(isNew)return;
+  const del=()=>{dlg.close();mutate(b.name+'を削除しました',()=>{S.beds=S.beds.filter(x=>x.id!==b.id);S.plants=S.plants.filter(p=>p.bed!==b.id);if(selBed===b.id)selBed=null})};
+  // 収穫が終わっていない（栽培中の）野菜があるときは、削除の前に確かめる
+  frm.querySelector('#b-del').onclick=()=>{const ps=S.plants.filter(p=>p.bed===b.id);if(!ps.length)return del();
+   frm.querySelector('#b-delrow').outerHTML=`<div class="warn" id="b-delrow"><b>${esc(b.name)}では、まだ収穫が終わっていない野菜があります：${ps.map(p=>esc(label(p))).join('、')}</b><br>削除すると、これらの作付けと見取り図の範囲も消えます（日記の記録は残ります）。先に収穫を終えて「栽培終了」にすると、栽培の履歴を残せます。
+    <div class="row" style="margin-top:8px"><button type="button" class="ghost danger" id="b-del2">それでも削除する</button><button type="button" class="ghost" id="b-keep">やめる</button></div></div>`;
+   frm.querySelector('#b-del2').onclick=del;frm.querySelector('#b-keep').onclick=()=>dlg.close();frm.querySelector('#b-delrow').scrollIntoView({block:'center'})}});
  if(rect)dlg.addEventListener('close',()=>{if(cur()==='beds')render()},{once:true});
 }
 // 画像を縮小（長辺 max px の JPEG）
