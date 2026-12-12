@@ -125,11 +125,12 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pc .mk{position:absolute;inset:6px 1px 8px;display:flex;flex-direction:column;gap:1px;z-index:1}
 .pc .mk s{flex:1;border-radius:3px;background:var(--c);text-decoration:none;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:grab;min-height:0}
 .pc .mk s.grab{outline:2px solid var(--ink);cursor:grabbing}
-.pe-x,.pe-add{border:0;background:none;color:var(--mute);font-size:14px;padding:4px 6px;min-height:32px}
+.pe-add{border:0;background:none;font-size:14px;padding:4px 0;min-height:32px}
+.pe-sum>span{display:grid;grid-template-rows:auto 32px;align-items:center;justify-items:start;white-space:nowrap}
 .pe-add{color:var(--c);font-weight:700}
 .pe-msg .pe-ask{border:2px solid var(--tomato);background:color-mix(in srgb,var(--tomato) 8%,transparent)}
 .pe-ask .row{margin:0;flex-wrap:nowrap}.pe-ask .row button{min-height:40px;padding:0 16px}
-.pe-sum{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:14px}
+.pe-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px;margin:0;font-size:14px}
 .pe-sum b{color:var(--c)}
 .pe-msg{height:190px;display:grid}
 .pe-msg>div{border-radius:10px;padding:10px 12px;display:grid;gap:6px;align-content:center;overflow:auto;font-size:14px;line-height:1.6}
@@ -748,7 +749,7 @@ function planForm(o={}){
   <p class="pe-sum" id="pl-sum"></p>
   <p class="pe-tip" id="pl-tip">印を左右に動かして時期を決めます</p>
   <div class="pe-msg" id="pl-msg"></div>
-  <p class="hint" style="margin:0">種まきを動かすと植え付けと収穫が、植え付けを動かすと収穫が、標準の期間をあけて一緒に動きます。</p>
+  <p class="hint" style="margin:0">種まきを動かすと植え付けと収穫が、植え付けを動かすと収穫が、標準の期間をあけて一緒に動きます。印を動かさずにタップすると、その作業を外せます。</p>
   <p class="hint" style="margin:0" id="pl-std-d"></p>
   <p class="hint" style="margin:0">薄い帯は${REGIONS[region()][0]}の標準の適期（重なる時期は、先の作業が細く・後の作業が太くなっていきます）、灰色の細い線は同じ野菜のほかの計画です。</p>
   <p class="hint" style="margin:0">${pt?`<b style="color:var(--leaf)">畑で栽培中</b>：${esc(bedOf(pt.bed)?.name||'')}・${md(pt.planted)}に植えました（カレンダーの▲）。`:o.r?.done?'この計画は栽培を終えました。':'まだ植えていません。畑タブの「計画中でまだ植えていない野菜」から植えられます。'}</p>
@@ -759,7 +760,7 @@ function planForm(o={}){
    ed.innerHTML=`<div class="pe-m">${Array.from({length:12},(_,i)=>`<b class="${i===Math.floor(nj/3)?'now':''}">${i+1}</b>`).join('')}</div>
    <div class="pe-g">${Array.from({length:36},(_,j)=>{const mk=ACT.filter(([k])=>pl[k].includes(j));return `<div class="pc${j%3===0?' j0':''}${j===nj?' now':''}">${bandHtml(bd[j])}${mk.length?`<span class="mk">${mk.map(([k,nm])=>`<s class="${k}${drag?.k===k?' grab':''}">${nm[0]}</s>`).join('')}</span>`:''}${oth.length?`<i class="oth${oth.some(r=>r.s.includes(j)||r.p.includes(j)||r.h.includes(j))?' on':''}"></i>`:''}</div>`}).join('')}</div>
    <div class="pe-j">${Array.from({length:12},()=>'<span>上</span><span>中</span><span>下</span>').join('')}</div>`;
-   frm.querySelector('#pl-sum').innerHTML=ACT.map(([k,n,col])=>`<span style="--c:${col}"><b>${n}</b> ${pl[k].length?`${junName(pl[k][0])}<button type="button" class="pe-x" data-rm="${k}" aria-label="${n}を外す">×</button>`:`なし<button type="button" class="pe-add" data-add="${k}">＋ 置く</button>`}</span>`).join('');
+   frm.querySelector('#pl-sum').innerHTML=ACT.map(([k,n,col])=>`<span style="--c:${col}"><b>${n}</b>${pl[k].length?`<span>${junName(pl[k][0])}</span>`:`<span>なし <button type="button" class="pe-add" data-add="${k}">＋ 置く</button></span>`}</span>`).join('');
    const c=CM[crop],n=nurDays(c),w=planWarn(c,pl);
    frm.querySelector('#pl-std-d').textContent=`標準の期間：${n?`育苗 約${n}日・`:''}${sched(c).p.length&&n||!sched(c).s.length?'植え付け':'種まき'}から収穫まで 約${c.d}日（早生・晩生など品種で前後します）`;
    // 確認・注意・「標準どおり」のどれかを、高さの決まった枠に出す（出たり消えたりで画面が伸び縮みしないように）
@@ -782,11 +783,15 @@ function planForm(o={}){
    ask=null;drag={k,last:pl[k][0],from:pl[k][0]};draw();tip(pl[k][0]);ed.setPointerCapture(e.pointerId)};
   // 種まきは植え付け・収穫を、植え付けは収穫を連れて動く。収穫はそれだけが動く
   ed.onpointermove=e=>{if(!drag)return;const j=colAt(e);if(j===drag.last)return;
-   pl[drag.k]=[j];if(drag.k!=='h')autoPlan(CM[crop],pl,drag.k);drag.last=j;draw();tip(j)};
-  ed.onpointerup=ed.onpointercancel=()=>{if(!drag)return;const {k,last,from}=drag;drag=null;if(k!=='s'&&last!==from)offer(k);draw()};
+   drag.moved=true;pl[drag.k]=[j];if(drag.k!=='h')autoPlan(CM[crop],pl,drag.k);drag.last=j;draw();tip(j)};
+  // 動かさずに離したら（タップ）その作業を外す。外した作業は下の「＋ 置く」で戻せる
+  ed.onpointerup=()=>{if(!drag)return;const {k,last,from,moved}=drag;drag=null;
+   if(!moved){pl[k]=[];draw();tipEl.textContent=`${ACT.find(a=>a[0]===k)[1]}を外しました（＋置くで戻せます）`;return}
+   if(k!=='s'&&last!==from)offer(k);draw()};
+  ed.onpointercancel=()=>{drag=null;draw()};
   frm.querySelector('#pl-msg').onclick=e=>{if(e.target.id==='pl-fit'){pl=ask.q;ask=null;draw()}else if(e.target.id==='pl-keep'){ask=null;draw()}};
-  frm.querySelector('#pl-sum').onclick=e=>{const r=e.target.dataset.rm,a=e.target.dataset.add;if(!r&&!a)return;ask=null;
-   if(r)pl[r]=[];else addTask(CM[crop],pl,a);draw()};
+  frm.querySelector('#pl-sum').onclick=e=>{const a=e.target.dataset.add;if(!a)return;ask=null;
+   addTask(CM[crop],pl,a);draw()};
   cs.onchange=()=>{crop=cs.value;pl=stdPick(CM[crop]);ask=null;draw()};
   frm.querySelector('#pl-std').onclick=()=>{pl=stdPick(CM[crop]);ask=null;draw()};
   // 保存：新しい計画は行を足し、元にした作付けがあれば結びつける
