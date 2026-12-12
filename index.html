@@ -138,8 +138,16 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pe-ask .row{margin:0;flex-wrap:nowrap}.pe-ask .row button{min-height:40px;padding:0 16px}
 .pe-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px;margin:0;font-size:14px}
 .pe-sum b{color:var(--c)}
-.pe-msg{height:190px;display:grid}
-.pe-msg>div{border-radius:10px;padding:10px 12px;display:grid;gap:6px;align-content:center;overflow:auto;font-size:14px;line-height:1.6}
+.pe-msg{height:178px;display:grid;margin-top:-6px}
+.pe-hd{position:sticky;top:0;z-index:5;margin:-18px -18px 0;padding:12px 12px 8px 18px;background:var(--card);display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.pe-hd h3{flex:1;font-size:19px;white-space:nowrap}
+.pe-ibs{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+.pe-ib{display:grid;justify-items:center;gap:1px;min-width:44px;min-height:46px;padding:4px 2px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:10px;font-weight:700;line-height:1.1}
+.pe-ib svg{width:22px;height:22px}
+.pe-ib.danger{color:var(--tomato)}
+.pe-ib.primary{background:var(--leaf);color:#fff;min-width:48px}
+.pe-adds{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--mute);font-weight:400}
+.pe-msg>div{border-radius:10px;padding:8px 12px;display:grid;gap:4px;align-content:center;overflow:auto;font-size:14px;line-height:1.6}
 .pe-msg p{margin:0}
 .pe-warn{background:color-mix(in srgb,var(--tomato) 12%,transparent);color:var(--tomato);font-weight:700}
 .pe-ok{border:1px dashed var(--line);color:var(--mute)}
@@ -406,6 +414,14 @@ function vToday(){
 // ---- 見取り図（単位はcm、左上が原点、上が北）
 let mode='',selBed=null,AI=null;// mode：''=見るだけ、'beds'=畝の管理、'crops'=作付けの配置
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// 作付け計画の上の帯で使う線のアイコン
+const PIC=Object.fromEntries(Object.entries({
+ reset:'<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
+ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+ undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+ trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+ close:'<path d="M6 6l12 12M18 6 6 18"/>',
+ ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'}).map(([k,d])=>[k,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
 const sn=v=>Math.round(v/10)*10;
 const SLOPE=10;// 畝の法面の幅（cm）。プランターには付けない
 const slope=b=>b.kind==='pot'?0:SLOPE;
@@ -740,21 +756,22 @@ function vCal(){
 function planForm(o={}){
  const isNew=!o.r,L=links(),pt=o.r?L.byPlan[o.r.id]:o.link&&S.plants.find(p=>p.id===o.link);
  let crop=o.r?.crop||o.crop||'トマト',pl=o.r?{st:styleOf(CM[crop],o.r),s:[...o.r.s],p:[...o.r.p],h:[...o.r.h]}:stdPick(CM[crop]),drag=null,ask=null;
- open(`<h3>${isNew?'作付け計画を立てる':'作付け計画'}</h3>
+ // 上の帯：題名と、標準に戻す・コピー・削除・閉じる・保存のアイコン（下まで動かさなくても押せるように、画面の上に固定）
+ const ib=(id,ic,lab,cls='')=>`<button type="button" class="pe-ib${cls}" id="${id}" title="${lab}" aria-label="${lab}">${PIC[ic]}<span>${lab}</span></button>`;
+ open(`<div class="pe-hd"><h3>${isNew?'計画を立てる':'作付け計画'}</h3><div class="pe-ibs">${ib('pl-std','reset','標準')}${isNew?'':ib('pl-copy','copy','コピー')+(o.r.done?ib('pl-undone','undo','未着手'):'')+ib('pl-del','trash','削除',' danger')}
+   ${ib('cancel','close','閉じる')}<button class="pe-ib primary" value="ok" title="保存" aria-label="保存">${PIC.ok}<span>保存</span></button></div></div>
   <div class="pe-top"><label>野菜${cropPick('pl-crop',crop)}</label><div class="pft pe-st" id="pl-st" role="group" aria-label="育て方"></div></div>
-  <label>呼び名（任意）<input id="pl-name" value="${esc(o.r?.name||'')}" placeholder="例：春まき、2回目"></label>
   <div class="pe" id="pl-ed"></div>
-  <p class="pe-sum" id="pl-sum"></p>
-  <p class="pe-tip" id="pl-tip">印を左右に動かして時期を決めます</p>
   <div class="pe-msg" id="pl-msg"></div>
-  <p class="hint" style="margin:0">種まきを動かすと植え付けと収穫が、植え付けを動かすと収穫が、標準の期間をあけて一緒に動きます。印を動かさずにタップすると、その作業を外せます。</p>
+  <label>呼び名（任意）<input id="pl-name" value="${esc(o.r?.name||'')}" placeholder="例：春まき、2回目"></label>
+  <p class="hint" style="margin:0">印を左右に動かして時期を決めます。種まきを動かすと植え付けと収穫が、植え付けを動かすと収穫が、標準の期間をあけて一緒に動きます。前の作業より前（後の作業より後）には動かせず、押された作業も一緒に動きます。印を動かさずにタップすると、その作業を外せます。</p>
   <p class="hint" style="margin:0" id="pl-std-d"></p>
   <p class="hint pe-src" style="margin:0" id="pl-src"></p>
   <p class="hint" style="margin:0">薄い帯は${REGIONS[region()][0]}の標準の適期（重なる時期は、先の作業が細く・後の作業が太くなっていきます）、灰色の細い線は同じ野菜のほかの計画です。</p>
   <p class="hint" style="margin:0">${pt?`<b style="color:var(--leaf)">畑で栽培中</b>：${esc(bedOf(pt.bed)?.name||'')}・${md(pt.planted)}に植えました（カレンダーの▲）。`:o.r?.done?'この計画は栽培を終えました。':'まだ植えていません。畑タブの「計画中でまだ植えていない野菜」から植えられます。'}</p>
-  <div class="row"><button type="button" class="ghost" id="pl-std">標準の目安に戻す</button>${isNew?'':`<button type="button" class="ghost" id="pl-copy">コピーして別の行に</button>${o.r.done?'<button type="button" class="ghost" id="pl-undone">未着手に戻す</button>':''}<button type="button" class="ghost danger" id="pl-del">この計画を削除</button>`}</div>`,
+  <p class="hint" style="margin:0">上のアイコン：標準＝標準の目安に戻す、コピー＝コピーして別の行に${isNew?'':o.r.done?'、未着手＝未着手に戻す':''}、削除＝この計画を削除。</p>`,
  ()=>{commit()},
- ()=>{const ed=frm.querySelector('#pl-ed'),cs=frm.querySelector('#pl-crop'),ni=frm.querySelector('#pl-name'),tipEl=frm.querySelector('#pl-tip');
+ ()=>{const ed=frm.querySelector('#pl-ed'),cs=frm.querySelector('#pl-crop'),ni=frm.querySelector('#pl-name');
   const draw=()=>{const bd=bands(stdJ(CM[crop])),nj=junOf(todayS()),oth=S.plans.filter(r=>r.crop===crop&&r.id!==o.r?.id);
    ed.innerHTML=`<div class="pe-m">${Array.from({length:12},(_,i)=>`<b class="${i===Math.floor(nj/3)?'now':''}">${i+1}</b>`).join('')}</div>
    <div class="pe-g">${Array.from({length:36},(_,j)=>{const mk=ACT.filter(([k])=>pl[k].includes(j));return `<div class="pc${j%3===0?' j0':''}${j===nj?' now':''}">${bandHtml(bd[j])}${mk.length?`<span class="mk">${mk.map(([k,nm])=>`<s class="${k}${drag?.k===k?' grab':''}">${nm[0]}</s>`).join('')}</span>`:''}${oth.length?`<i class="oth${oth.some(r=>r.s.includes(j)||r.p.includes(j)||r.h.includes(j))?' on':''}"></i>`:''}</div>`}).join('')}</div>
@@ -763,17 +780,18 @@ function planForm(o={}){
    const c=CM[crop],sg=gapFor(c,pl),w=planWarn(c,pl),off=offOf(pl.st),odd=rareStyle(c,pl.st),oddP=odd&&(pl.st==='direct'?pl.s.length:pl.p.length)>0;
    const noStd=pl.st==='direct'?sg.H==null:pl.st==='nursery'?sg.P==null||sg.G==null:sg.G==null;
    frm.querySelector('#pl-st').innerHTML=STYLES.map(([k,n])=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${pl.st===k}"${okStyle(c,k)?'':' disabled'}>${n}</button>`).join('');
-   frm.querySelector('#pl-sum').innerHTML=ACT.map(([k,n,col])=>`<span style="--c:${col}"><b>${n}</b>${k===off?'<span class="pe-off">使わない</span>':pl[k].length?`<span>${junName(pl[k][0])}</span>`:`<span>なし <button type="button" class="pe-add" data-add="${k}">＋ 置く</button></span>`}</span>`).join('');
    const dd=[pl.st==='nursery'?(sg.nD?`育苗 約${sg.nD}日`:'育苗の標準日数はありません'):'',
     pl.st==='direct'?(sg.hD?`種まきから収穫まで 約${sg.hD}日`:'種まきから収穫までの標準日数はありません'):(sg.gD?`植え付けから収穫まで 約${sg.gD}日`:pl.st==='seedling'||sg.nD?'植え付けから収穫までの標準日数はありません':'')].filter(Boolean);
    frm.querySelector('#pl-std-d').textContent=`標準の期間：${dd.join('・')}（品種や年の天候で前後します${c.de?'。収穫までの日数は栽培暦からの見積もり':''}）`;
    frm.querySelector('#pl-src').innerHTML=`${c.sn?`${esc(c.sn)}<br>`:''}出典：${(CSRC[c.b]||[]).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i).map(([p,t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(t)}">${esc(p)}</a>`).join('・')||'なし'}（目安の確かさ：${{h:'高',m:'中',l:'低'}[c.q]||'—'}）`;
    // 確認・注意・「標準どおり」のどれかを、高さの決まった枠に出す（出たり消えたりで画面が伸び縮みしないように）
    const oddMsg=`${esc(c.b)}は${stName(pl.st)}が一般的ではありません。${noStd?'標準日数がないため、時期の自動連動と修正の提案はしません。':''}`;
-   frm.querySelector('#pl-msg').innerHTML=ask?`<div class="pe-ask"><p>⚠ ${ask.warn}<br>${ask.q2}</p><div class="row"><button type="button" class="primary" id="pl-fit">合わせる</button><button type="button" class="ghost" id="pl-keep">このままにする</button></div></div>`
-    :oddP||w.length?`<div class="pe-warn">${[oddP?oddMsg:'',...w].filter(Boolean).map(x=>`<p>⚠ ${x}</p>`).join('')}</div>`
-    :`<div class="pe-ok"><p>✓ 標準の期間どおりの計画です。</p></div>`};
-  const tip=j=>tipEl.textContent=`${junName(j)}：${ACT.filter(([k])=>pl[k].includes(j)).map(x=>x[1]).join('・')||'作業なし'}`;
+   // 外した作業（育て方で使わない作業は除く）は、枠の上の「＋」で戻せる
+   const miss=ACT.filter(([k])=>k!==off&&!pl[k].length);
+   const addRow=miss.length?`<p class="pe-adds">外した作業：${miss.map(([k,n,col])=>`<button type="button" class="pe-add" style="--c:${col}" data-add="${k}">＋ ${n}</button>`).join('')}</p>`:'';
+   frm.querySelector('#pl-msg').innerHTML=(ask?`<div class="pe-ask"><p>⚠ ${ask.warn}<br>${ask.q2}</p><div class="row"><button type="button" class="primary" id="pl-fit">合わせる</button><button type="button" class="ghost" id="pl-keep">このままにする</button></div></div>`
+    :oddP||w.length?`<div class="pe-warn">${addRow}${[oddP?oddMsg:'',...w].filter(Boolean).map(x=>`<p>⚠ ${x}</p>`).join('')}</div>`
+    :`<div class="pe-ok">${addRow}<p>✓ 標準の期間どおりの計画です。</p></div>`)};
   const colAt=e=>{const g=ed.querySelector('.pe-g').getBoundingClientRect();return clamp(Math.floor((e.clientX-g.left)/g.width*36),0,35)};
   // つかむ印を決める：押した旬（なければ左右1旬以内）の印。同じ旬に2つ以上あれば、押した高さで選ぶ
   const grabAt=e=>{const j=colAt(e);for(const d of[0,-1,1]){const c=j+d,ks=ACT.map(a=>a[0]).filter(k=>pl[k][0]===c);if(!ks.length)continue;
@@ -784,23 +802,32 @@ function planForm(o={}){
    if(!g||!diff.length){ask=null;return}
    const names=diff.map(a=>a[1]).join('と');
    ask={q,warn:g,q2:`${names}の時期を標準日数に合わせて設定しますか？<br>→ ${diff.map(([x,n])=>`${n} <b>${junName(q[x][0])}</b>`).join('・')}`}};
-  ed.onpointerdown=e=>{if(!e.target.closest('.pe-g'))return;const k=grabAt(e);e.preventDefault();
-   if(!k){tipEl.textContent='印のある所を押したまま動かしてください';return}
-   ask=null;drag={k,last:pl[k][0],from:pl[k][0]};draw();tip(pl[k][0]);ed.setPointerCapture(e.pointerId)};
-  // 種まきは植え付け・収穫を、植え付けは収穫を連れて動く。収穫はそれだけが動く
-  ed.onpointermove=e=>{if(!drag)return;const j=colAt(e);if(j===drag.last)return;
-   drag.moved=true;pl[drag.k]=[j];if(drag.k!=='h')autoPlan(CM[crop],pl,drag.k);drag.last=j;draw();tip(j)};
-  // 動かさずに離したら（タップ）その作業を外す。外した作業は下の「＋ 置く」で戻せる
-  ed.onpointerup=()=>{if(!drag)return;const {k,last,from,moved}=drag;drag=null;
-   if(!moved){pl[k]=[];draw();tipEl.textContent=`${ACT.find(a=>a[0]===k)[1]}を外しました（＋置くで戻せます）`;return}
-   if(k!=='s'&&last!==from)offer(k);draw()};
+  // つかんだ時に、置いてある作業を年をまたいでも順に並ぶ数（旬の通し番号）に直しておく：種まき ≦ 植え付け ≦ 収穫、端から端まで1年以内
+  ed.onpointerdown=e=>{if(!e.target.closest('.pe-g'))return;const k=grabAt(e);e.preventDefault();if(!k)return;
+   const ord=ACT.map(a=>a[0]).filter(x=>pl[x].length),u={};ord.forEach((x,i)=>u[x]=i?u[ord[i-1]]+jd(pl[ord[i-1]][0],pl[x][0]):pl[x][0]);
+   ask=null;drag={k,ord,u,last:u[k],from:pl[k][0]};draw();ed.setPointerCapture(e.pointerId)};
+  // 動かした印の位置 v（通し番号）に合わせて、ほかの作業を動かす
+  // 1) 標準の連動：種まきは植え付け・収穫を、植え付けは収穫を、標準の間隔で連れて動く
+  // 2) 順番を守る：前の作業を追い越しそうになったら前の作業を、後の作業を追い越しそうになったら後の作業を押して一緒に動かす
+  // 3) 1年を超えないように、離れすぎた端の作業も引き寄せる
+  const moveTo=v=>{const {k,ord,u}=drag,{P,G,H}=gapFor(CM[crop],pl);u[k]=v;
+   if(k==='s'){if(u.p!=null){if(P!=null){u.p=u.s+P;if(G!=null&&u.h!=null)u.h=u.p+G}}else if(H!=null&&u.h!=null)u.h=u.s+H}
+   if(k==='p'&&G!=null&&u.h!=null)u.h=u.p+G;
+   const i=ord.indexOf(k),fix=()=>{for(let a=i+1;a<ord.length;a++)u[ord[a]]=Math.max(u[ord[a]],u[ord[a-1]]);for(let b=i-1;b>=0;b--)u[ord[b]]=Math.min(u[ord[b]],u[ord[b+1]])};
+   fix();const f=ord[0],l=ord.at(-1);
+   if(u[l]-u[f]>35){if(k===l)u[f]=u[l]-35;else u[l]=u[f]+35;for(const x of ord)u[x]=clamp(u[x],u[f],u[l]);fix()}
+   for(const x of ord)pl[x]=[jm(u[x])]};
+  ed.onpointermove=e=>{if(!drag)return;const j=colAt(e),d=jm(j-drag.last+18)-18;if(!d)return;// いちばん近い向きに動かす（12月下旬→1月上旬も1旬）
+   drag.moved=true;drag.last+=d;moveTo(drag.last);draw()};
+  // 動かさずに離したら（タップ）その作業を外す。外した作業は下の枠の「＋」で戻せる
+  ed.onpointerup=()=>{if(!drag)return;const {k,from,moved}=drag;drag=null;
+   if(!moved){pl[k]=[];draw();return}
+   if(k!=='s'&&pl[k][0]!==from)offer(k);draw()};
   ed.onpointercancel=()=>{drag=null;draw()};
-  frm.querySelector('#pl-msg').onclick=e=>{if(e.target.id==='pl-fit'){pl=ask.q;ask=null;draw()}else if(e.target.id==='pl-keep'){ask=null;draw()}};
-  frm.querySelector('#pl-sum').onclick=e=>{const a=e.target.dataset.add;if(!a)return;ask=null;
-   addTask(CM[crop],pl,a);draw()};
-  const TIP0='印を左右に動かして時期を決めます';
-  cs.onchange=()=>{crop=cs.value;pl=stdPick(CM[crop]);ask=null;tipEl.textContent=TIP0;draw()};
-  frm.querySelector('#pl-st').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||b.disabled||b.dataset.st===pl.st)return;setStyle(CM[crop],pl,b.dataset.st);ask=null;tipEl.textContent=TIP0;draw()};
+  frm.querySelector('#pl-msg').onclick=e=>{if(e.target.id==='pl-fit'){pl=ask.q;ask=null;draw()}else if(e.target.id==='pl-keep'){ask=null;draw()}
+   else{const a=e.target.closest('[data-add]')?.dataset.add;if(a){ask=null;addTask(CM[crop],pl,a);draw()}}};
+  cs.onchange=()=>{crop=cs.value;pl=stdPick(CM[crop]);ask=null;draw()};
+  frm.querySelector('#pl-st').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||b.disabled||b.dataset.st===pl.st)return;setStyle(CM[crop],pl,b.dataset.st);ask=null;draw()};
   frm.querySelector('#pl-std').onclick=()=>{pl=stdPick(CM[crop],pl.st);ask=null;draw()};
   // 保存：新しい計画は行を足し、元にした作付けがあれば結びつける
   commit=(msg)=>{const v={crop,st:pl.st,name:ni.value.trim(),s:sortJ(pl.s),p:sortJ(pl.p),h:sortJ(pl.h)};let id=o.r?.id;
@@ -934,7 +961,8 @@ view.addEventListener('change',e=>{if(e.target.id==='pf-note'){prof().note=e.tar
 // ---- ダイアログ
 const dlg=document.getElementById('dlg'),frm=document.getElementById('frm');
 function open(html,onSave,bind){
- frm.innerHTML=html+`<div class="acts">${frm.dataset.del?'':''}<button type="button" class="ghost" id="cancel">キャンセル</button><button class="primary" value="ok">保存</button></div>`;
+// 画面が自分で閉じる・保存ボタン（id="cancel"）を持っていれば、下のボタンは付けない
+ frm.innerHTML=html+(html.includes('id="cancel"')?'':`<div class="acts"><button type="button" class="ghost" id="cancel">キャンセル</button><button class="primary" value="ok">保存</button></div>`);
  frm.onsubmit=e=>{e.preventDefault();if(onSave(new FormData(frm))!==false)dlg.close()};
  frm.querySelector('#cancel').onclick=()=>dlg.close();
  bind&&bind();
