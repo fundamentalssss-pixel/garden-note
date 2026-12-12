@@ -781,7 +781,7 @@ function planForm(o={}){
    ed.innerHTML=`<div class="pe-m">${Array.from({length:12},(_,i)=>`<b class="${i===Math.floor(nj/3)?'now':''}">${i+1}</b>`).join('')}</div>
    <div class="pe-g">${Array.from({length:36},(_,j)=>{const mk=ACT.filter(([k])=>pl[k].includes(j));return `<div class="pc${j%3===0?' j0':''}${j===nj?' now':''}">${bandHtml(bd[j])}${mk.length?`<span class="mk">${mk.map(([k,nm])=>`<s class="${k}${drag?.k===k?' grab':''}">${nm[0]}</s>`).join('')}</span>`:''}${oth.length?`<i class="oth${oth.some(r=>r.s.includes(j)||r.p.includes(j)||r.h.includes(j))?' on':''}"></i>`:''}</div>`}).join('')}</div>
    <div class="pe-j">${Array.from({length:12},()=>'<span>上</span><span>中</span><span>下</span>').join('')}</div>`;
-   const c=CM[crop],sg=stdGap(c),w=planWarn(c,pl),off=offOf(pl.st),odd=directCrop(c)&&pl.st!=='direct';
+   const c=CM[crop],sg=stdGap(c),w=planWarn(c,pl),off=offOf(pl.st),odd=directCrop(c)&&pl.st!=='direct',oddP=odd&&pl.p.length>0;
    frm.querySelector('#pl-st').innerHTML=STYLES.map(([k,n])=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${pl.st===k}"${okStyle(c,k)?'':' disabled'}>${n}</button>`).join('');
    frm.querySelector('#pl-sum').innerHTML=ACT.map(([k,n,col])=>`<span style="--c:${col}"><b>${n}</b>${k===off?'<span class="pe-off">使わない</span>':pl[k].length?`<span>${junName(pl[k][0])}</span>`:`<span>なし <button type="button" class="pe-add" data-add="${k}">＋ 置く</button></span>`}</span>`).join('');
    frm.querySelector('#pl-std-d').textContent=`標準の期間：${pl.st==='direct'?(sg.hD?`種まきから収穫まで 約${sg.hD}日`:'標準の日数はありません')
@@ -789,7 +789,7 @@ function planForm(o={}){
    // 確認・注意・「標準どおり」のどれかを、高さの決まった枠に出す（出たり消えたりで画面が伸び縮みしないように）
    const oddMsg=`${esc(c.n)}は直播きが一般的な野菜です。植え付けの標準日数がないため、時期の自動連動と修正の提案はしません。`;
    frm.querySelector('#pl-msg').innerHTML=ask?`<div class="pe-ask"><p>⚠ ${ask.warn}<br>${ask.q2}</p><div class="row"><button type="button" class="primary" id="pl-fit">合わせる</button><button type="button" class="ghost" id="pl-keep">このままにする</button></div></div>`
-    :odd||w.length?`<div class="pe-warn">${[odd?oddMsg:'',...w].filter(Boolean).map(x=>`<p>⚠ ${x}</p>`).join('')}</div>`
+    :oddP||w.length?`<div class="pe-warn">${[oddP?oddMsg:'',...w].filter(Boolean).map(x=>`<p>⚠ ${x}</p>`).join('')}</div>`
     :`<div class="pe-ok"><p>✓ 標準の期間どおりの計画です。</p></div>`};
   const tip=j=>tipEl.textContent=`${junName(j)}：${ACT.filter(([k])=>pl[k].includes(j)).map(x=>x[1]).join('・')||'作業なし'}`;
   const colAt=e=>{const g=ed.querySelector('.pe-g').getBoundingClientRect();return clamp(Math.floor((e.clientX-g.left)/g.width*36),0,35)};
