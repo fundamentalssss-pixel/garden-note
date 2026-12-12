@@ -143,8 +143,13 @@ textarea{min-height:90px;resize:vertical}
 .day i{width:8px;height:8px;border-radius:50%;display:block}
 .day i.sq{border-radius:2px;background:var(--leaf)}
 .day i.ring{background:none;border:2px solid var(--tomato)}
-.day em{display:block;width:22px;height:22px}.day em svg{width:100%;height:100%;display:block}
+:root{--w-sun:light-dark(#ffe27a,#6e5c12);--w-cloud:light-dark(#cfd4d9,#474d53);--w-rain:light-dark(#a8dcf5,#1e5470);--w-snow:light-dark(#f4f7fc,#8a95a6);--w-none:var(--bg)}
 .day small{font-size:13px;line-height:1.1;font-weight:700}
+.day.wxd{box-shadow:inset 0 0 0 1px rgb(0 0 0/.08)}
+.wxd .hi{color:light-dark(#b3261e,#ffb4a6)}.wxd .lo{color:light-dark(#0b4f8a,#bfe3ff)}
+.wkey{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.wkey i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:3px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.12)}
+.wkey .half{width:22px;height:22px;background:linear-gradient(to bottom right,var(--w-sun) 50%,var(--w-rain) 50%)}
 .hi{color:var(--tomato)}.lo{color:var(--sky)}
 .task .ic.wx svg{width:30px;height:30px}
 .locres{display:grid;gap:6px}.locres:empty{display:none}
@@ -445,22 +450,24 @@ function vCal(){
 }
 
 // ---- 天気（Open-Meteo：登録不要の無料API。CC BY 4.0）
-const WXK='kitchen-garden-wx';
+const WXK='kitchen-garden-wx2';
+try{localStorage.removeItem('kitchen-garden-wx')}catch(e){}
 let WX={loc:'',days:{},got:{}},wxBusy={},wxFail={},wxErr='';
 try{const w=JSON.parse(localStorage.getItem(WXK));if(w&&w.days)WX=w}catch(e){}
 const wxSave=()=>{try{localStorage.setItem(WXK,JSON.stringify(WX))}catch(e){}};
-const WMO=c=>c==null?null:c<=1?['sun',c?'晴れ':'快晴']:c===2?['part','晴れ時々曇り']:c===3?['cloud','曇り']:c<50?['cloud','霧']:c<70?['rain',c<60?'霧雨':'雨']:c<80?['snow','雪']:c<85?['rain','にわか雨']:c<90?['snow','にわか雪']:['thunder','雷雨'];
-const WXI={sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#f2a516"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" stroke="#f2a516" stroke-width="2"/></svg>',
- part:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4.5" fill="#f2a516"/><path d="M8 20h10a4 4 0 0 0 0-8 5 5 0 0 0-9.5 1.5A3.3 3.3 0 0 0 8 20z" fill="#a9b4bd"/></svg>',
- cloud:'<svg viewBox="0 0 24 24"><path d="M6 19h12a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.4 1.6A3.8 3.8 0 0 0 6 19z" fill="#98a3ad"/></svg>',
- rain:'<svg viewBox="0 0 24 24"><path d="M6 14h12a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.4A3.4 3.4 0 0 0 6 14z" fill="#98a3ad"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" stroke="#2d7fb8" stroke-width="2" stroke-linecap="round"/></svg>',
- snow:'<svg viewBox="0 0 24 24"><path d="M6 14h12a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.4A3.4 3.4 0 0 0 6 14z" fill="#98a3ad"/><g fill="#6db6ea"><circle cx="8" cy="18" r="1.6"/><circle cx="12" cy="20" r="1.6"/><circle cx="16" cy="18" r="1.6"/></g></svg>',
- thunder:'<svg viewBox="0 0 24 24"><path d="M6 13h12a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.4A3.4 3.4 0 0 0 6 13z" fill="#7f8a94"/><path d="M13 13l-3 5h3l-2 4" stroke="#f2a516" stroke-width="2" fill="none"/></svg>'};
 const locKey=()=>S.loc?S.loc.lat.toFixed(3)+','+S.loc.lon.toFixed(3):'';
+// 天気コード（WMO）を 晴れ・曇り・雨・雪 の4つに分ける
+const WLAB={sun:'晴れ',cloud:'曇り',rain:'雨',snow:'雪'};
+const isSnow=c=>(c>=71&&c<=77)||c===85||c===86,isWet=c=>c>=51;
+// 午前（6〜12時）・午後（12〜18時）の1時間ごとのコードから代表の天気を決める：降水が2時間以上なら雨か雪、そうでなければ晴れの時間が半分以上で晴れ
+function half(cs){cs=cs.filter(c=>c!=null);if(!cs.length)return null;
+ const wet=cs.filter(isWet);if(wet.length>=2)return wet.filter(isSnow).length*2>wet.length?'snow':'rain';
+ const sun=cs.reduce((s,c)=>s+(c<=1?1:c===2?.5:0),0);return sun>=cs.length/2?'sun':'cloud'}
 async function wxGet(host,from,to){
- const L=S.loc,u=`https://${host}/v1/${host.startsWith('archive')?'archive':'forecast'}?latitude=${L.lat}&longitude=${L.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&start_date=${from}&end_date=${to}`;
- const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),d=j.daily||{};
- (d.time||[]).forEach((t,i)=>{if(d.temperature_2m_max[i]!=null)WX.days[t]={c:d.weather_code[i],max:d.temperature_2m_max[i],min:d.temperature_2m_min[i],p:d.precipitation_sum[i]}});
+ const L=S.loc,u=`https://${host}/v1/${host.startsWith('archive')?'archive':'forecast'}?latitude=${L.lat}&longitude=${L.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&hourly=weather_code&timezone=auto&start_date=${from}&end_date=${to}`;
+ const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),d=j.daily||{},h=j.hourly||{},hr={};
+ (h.time||[]).forEach((t,i)=>{const day=t.slice(0,10),H=+t.slice(11,13);if(H>=6&&H<18)((hr[day]??={am:[],pm:[]})[H<12?'am':'pm']).push(h.weather_code[i])});
+ (d.time||[]).forEach((t,i)=>{if(d.temperature_2m_max[i]!=null)WX.days[t]={am:half(hr[t]?.am||[]),pm:half(hr[t]?.pm||[]),max:d.temperature_2m_max[i],min:d.temperature_2m_min[i],p:d.precipitation_sum[i]}});
 }
 async function loadWx(y,m){
  if(!S.loc)return;
@@ -493,15 +500,17 @@ function vMonth(){
  const cells=[];for(let i=0;i<off;i++)cells.push('<div></div>');
  for(let d=1;d<=n;d++){const ds=ymd(new Date(mY,mM,d)),e=ev[ds],w=(off+d-1)%7;
   const dots=e?[...new Set(e.logs.map(l=>l.type))].map(k=>`<i style="background:${TYPES[k][1]}"></i>`).join('')+(e.tasks.length?'<i class="sq"></i>':'')+(e.harv.length?'<i class="ring"></i>':''):'';
-  const x=S.loc&&WX.loc===locKey()?WX.days[ds]:null,wm=x&&WMO(x.c);
-  const wx=x?`<em>${WXI[wm[0]]}</em><small class="hi">${Math.round(x.max)}°</small><small class="lo">${Math.round(x.min)}°</small>`:'';
-  cells.push(`<button class="day${ds===t?' today':''}${ds===selDay?' sel':''}${w===0?' sun':w===6?' sat':''}" data-day="${ds}" aria-label="${mM+1}月${d}日${x?'、'+wm[1]+'、最高'+Math.round(x.max)+'度、最低'+Math.round(x.min)+'度':''}${e?'、予定や記録あり':''}"><b>${d}</b>${wx}<span>${dots}</span></button>`)}
+  const x=S.loc&&WX.loc===locKey()?WX.days[ds]:null;
+  const wx=x?`<small class="hi">${Math.round(x.max)}°</small><small class="lo">${Math.round(x.min)}°</small>`:'';
+  const bg=x?` style="background:linear-gradient(to bottom right,var(--w-${x.am||'none'}) 50%,var(--w-${x.pm||'none'}) 50%)"`:'';
+  cells.push(`<button class="day${x?' wxd':''}${ds===t?' today':''}${ds===selDay?' sel':''}${w===0?' sun':w===6?' sat':''}" data-day="${ds}"${bg} aria-label="${mM+1}月${d}日${x?'、午前'+(WLAB[x.am]||'不明')+'、午後'+(WLAB[x.pm]||'不明')+'、最高'+Math.round(x.max)+'度、最低'+Math.round(x.min)+'度':''}${e?'、予定や記録あり':''}"><b>${d}</b>${wx}<span>${dots}</span></button>`)}
  const e=ev[selDay]||{logs:[],tasks:[],harv:[]},sd=parse(selDay),wk='日月火水木金土'[sd.getDay()];
  loadWx(mY,mM);
- const sx=S.loc&&WX.loc===locKey()?WX.days[selDay]:null,swm=sx&&WMO(sx.c);
+ const sx=S.loc&&WX.loc===locKey()?WX.days[selDay]:null;
  const wxLine=!S.loc?'<div class="wxbar">所在地を設定すると、毎日の天気と最高・最低気温が表示されます。<button class="ghost" id="setloc">所在地を設定</button></div>'
-  :`<div class="wxbar">${esc(S.loc.name)}の天気${wxErr?` · <span class="late">${wxErr}</span>`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></div>`;
- const items=[...(sx?[`<div class="task"><div class="ic wx">${WXI[swm[0]]}</div><div class="t"><b>${swm[1]}　<span class="hi">最高 ${sx.max.toFixed(1)}℃</span>　<span class="lo">最低 ${sx.min.toFixed(1)}℃</span></b><span>降水量 ${sx.p!=null?sx.p.toFixed(1)+'mm':'—'}${selDay>todayS()?'（予報）':''}</span></div></div>`]:[]),...e.tasks.map(k=>`<div class="task"><div class="ic" style="color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(k.title)}</b><span>予定</span></div></div>`),
+  :`<div class="wxbar">${esc(S.loc.name)}の天気${wxErr?` · <span class="late">${wxErr}</span>`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></div>
+  <div class="wxbar wkey"><span><i style="background:var(--w-sun)"></i>晴れ</span><span><i style="background:var(--w-cloud)"></i>曇り</span><span><i style="background:var(--w-rain)"></i>雨</span><span><i style="background:var(--w-snow)"></i>雪</span><span><i class="half"></i>左上が午前（6〜12時）・右下が午後（12〜18時）</span></div>`;
+ const items=[...(sx?[`<div class="task"><div class="ic wx" style="background:linear-gradient(to bottom right,var(--w-${sx.am||'none'}) 50%,var(--w-${sx.pm||'none'}) 50%)"></div><div class="t"><b>午前 ${WLAB[sx.am]||'—'}・午後 ${WLAB[sx.pm]||'—'}　<span class="hi">最高 ${sx.max.toFixed(1)}℃</span>　<span class="lo">最低 ${sx.min.toFixed(1)}℃</span></b><span>降水量 ${sx.p!=null?sx.p.toFixed(1)+'mm':'—'}${selDay>todayS()?'（予報）':''}</span></div></div>`]:[]),...e.tasks.map(k=>`<div class="task"><div class="ic" style="color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(k.title)}</b><span>予定</span></div></div>`),
   ...e.harv.map(p=>`<div class="task"><div class="ic" style="background:${CM[p.crop].c}"></div><div class="t"><b>${esc(label(p))}の収穫目安</b><span>${esc(bedOf(p.bed)?.name)} · ${md(p.planted)}に植えた株</span></div></div>`),
   ...e.logs.map(l=>`<div class="entry" data-log="${l.id}"><div><div class="meta"><span class="tag" style="background:${TYPES[l.type][1]}">${TYPES[l.type][0]}</span>${esc(bedOf(l.bed)?.name||'')}</div><b>${esc(l.crop||'')}${l.qty?' '+esc(l.qty)+'kg':''}</b><p>${esc(l.text)}</p></div>${l.photo?`<img src="${esc(l.photo)}" alt="">`:''}</div>`)];
  return `<h2>月ごとのカレンダー</h2>
