@@ -594,7 +594,12 @@ function gardenForm(){
  ()=>{const pv=frm.querySelector('#g-prev'),res=frm.querySelector('#g-res'),cur=frm.querySelector('#g-cur'),qi=frm.querySelector('#g-q');let ratio=0;
   const pick=l=>{loc=l;cur.textContent=loc?'いまの設定：'+loc.name+'（保存で確定）':'';res.innerHTML=''};
   const search=async()=>{const q=qi.value.trim();if(!q)return;res.innerHTML='<p class="hint">検索中…</p>';
-   try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=ja&format=json&name='+encodeURIComponent(q));const j=await r.json(),xs=(j.results||[]);
+   try{
+    // 地名の書き方の揺れ（「さいたま市」と「さいたま」など）に合わせて、市区町村を付けた形と外した形も試す
+    const base=q.replace(/[都道府県市区町村]$/,''),names=[...new Set([q,base,base+'市',base+'町',base+'村'])].filter(Boolean),xs=[],seen=new Set();
+    for(const n of names){const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=ja&format=json&name='+encodeURIComponent(n));const j=await r.json();
+     for(const x of j.results||[]){const k=x.latitude.toFixed(2)+','+x.longitude.toFixed(2);if(!seen.has(k)){seen.add(k);xs.push(x)}}
+     if(xs.length>=6)break}
     res.innerHTML=xs.length?xs.map((x,i)=>`<button type="button" class="ghost" data-i="${i}">${esc(x.name)}<small style="color:var(--mute)"> ${esc([x.admin1,x.country].filter(Boolean).join('、'))}</small></button>`).join(''):'<p class="hint">見つかりませんでした。市区町村名だけ、またはローマ字で試してください。</p>';
     res.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const x=xs[+b.dataset.i];pick({name:x.name+(x.admin1?'（'+x.admin1+'）':''),lat:+x.latitude,lon:+x.longitude})});
    }catch(e){res.innerHTML='<p class="warn">検索できませんでした。通信環境を確認してください。</p>'}};
