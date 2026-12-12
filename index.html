@@ -653,12 +653,16 @@ function planWarn(c,pl){const n=nurDays(c),g=c.d,w=[];
 // 標準の計画：種まき適期の真ん中に種をまき、後は標準の期間で並べる（苗から育てる野菜は植え付け適期の真ん中から）
 const stdPick=c=>{const s=stdJ(c),pl={s:pick(s.s),p:[],h:[]};
  if(pl.s.length)return autoPlan(c,pl,'s');pl.p=pick(s.p);if(pl.p.length)return autoPlan(c,pl,'p');pl.h=pick(s.h);return pl};
-// 標準の適期の帯：重なる旬では、先の作業が少しずつ細く、後の作業が少しずつ太くなるよう割合を決める
-function bands(sd){const set=j=>ACT.map(a=>a[0]).filter(k=>sd[k].includes(j)),key=j=>set(j).join('');
+// 標準の適期の帯：重なる旬では、終わりに向かう作業が少しずつ細く、始まった作業が少しずつ太くなるよう割合を決める
+// 重なりの前から続いていて後で終わる＝細くなる、重なりから始まって後も続く＝太くなる、それ以外は一定（3つ重なっても、年をまたいでも同じ考え方）
+function bands(sd){const has=(k,j)=>sd[k].includes((j+36)%36),set=j=>ACT.map(a=>a[0]).filter(k=>has(k,j)),key=j=>set(j).join('');
  return Array.from({length:36},(_,j)=>{const C=set(j);if(C.length<2)return C.map(k=>[k,1]);
-  const K=key(j);let b=0,f=0;while(b<35&&key((j-b+35)%36)===K)b++;while(b+f<35&&key((j+f+1)%36)===K)f++;
-  const n=b+f+1;if(C.length===3)return C.map(k=>[k,1]);
-  return[[C[0],n-b],[C[1],b+1]]})}
+  const K=key(j);let b=0,f=0;while(b<35&&key(j-b-1)===K)b++;while(b+f<35&&key(j+f+1)===K)f++;
+  // -1＝細くなる、1＝太くなる、2＝前後どちらにも続く（いったん細くなってまた太く）、0＝重なりの中だけ
+  const n=b+f+1,dir=k=>{const pre=has(k,j-b-1),post=has(k,j+f+1);return pre&&!post?-1:!pre&&post?1:pre&&post?2:0},D=C.map(dir);
+  // 重なりの中だけにある作業は、ほかが細くなるなら太く、ほかが太くなるなら細く、どちらでもなければ真ん中で太く
+  return C.map((k,i)=>{const d=D[i]||(D.includes(-1)?1:D.includes(1)?-1:3);
+   return[k,d===-1?n-b:d===1?b+1:d===2?Math.max(n-b,b+1):Math.min(n-b,b+1)]})})}
 const bandHtml=bs=>bs.length?`<span class="bd">${bs.map(([k,w])=>`<u class="${k}" style="flex:${w}"></u>`).join('')}</span>`:'';
 // 作付け計画は「行」の並び：S.plans=[{id,crop,name,s,p,h,done}]。同じ野菜でも時期をずらして何行でも持てる
 // s・p・h（種まき・植え付け・収穫）はそれぞれ旬1つ（[j]）か未設定（[]）
