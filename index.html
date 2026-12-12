@@ -513,14 +513,15 @@ function vLog(){
 }
 
 // ---- 画面：カレンダー
-let calMine=false;
+let calMine=true;// 初期表示は栽培中の野菜だけ（何も植えていなければ全部）
 function vCal(){
- const m=new Date().getMonth()+1,mine=new Set(S.plants.map(p=>p.crop));
- const rows=CROPS.filter(c=>!calMine||mine.has(c.n));
+ const m=new Date().getMonth()+1,mine=new Set(S.plants.map(p=>p.crop)),only=calMine&&mine.size>0;
+ const rows=CROPS.filter(c=>!only||mine.has(c.n));
  const cell=(c,i)=>`<td class="m${i===m?' now':''}">${c.s.includes(i)?'<u class="s"></u>':''}${c.p.includes(i)?'<u class="p"></u>':''}${c.h.includes(i)?'<u class="h"></u>':''}</td>`;
  const rg=region();
  return `<h2>種まき・収穫カレンダー<small>${REGIONS[rg][0]}</small></h2>
- <div class="chips"><button class="chip" data-cal="0" aria-pressed="${!calMine}">すべての野菜</button><button class="chip" data-cal="1" aria-pressed="${calMine}">栽培中の野菜</button></div>
+ <div class="chips"><button class="chip" data-cal="1" aria-pressed="${only}">栽培中の野菜</button><button class="chip" data-cal="0" aria-pressed="${!only}">すべての野菜</button></div>
+ ${calMine&&!only?'<p class="hint">栽培中の野菜がないので、すべての野菜を表示しています。</p>':''}
  <div class="key"><b style="color:var(--soil)">━ 種まき</b><b style="color:var(--leaf)">━ 植え付け</b><b style="color:var(--tomato)">━ 収穫</b><span>${REGIONS[rg][0]}（${REGIONS[rg][1]}）の一般的な目安。標高や品種、その年の天候で前後します。地域は畑タブの「菜園の基本情報」で変えられます。</span></div>
  <div class="cal"><table><thead><tr><th>野菜</th>${Array.from({length:12},(_,i)=>`<th class="${i+1===m?'now':''}">${i+1}</th>`).join('')}</tr></thead>
  <tbody>${rows.length?rows.map(c=>`<tr class="${mine.has(c.n)?'mine':''}"><td>${c.n}</td>${Array.from({length:12},(_,i)=>cell(sched(c),i+1)).join('')}</tr>`).join(''):'<tr><td colspan="13">栽培中の野菜がありません</td></tr>'}</tbody></table></div>
