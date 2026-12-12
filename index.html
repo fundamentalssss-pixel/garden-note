@@ -429,7 +429,7 @@ function layoutFix(){
   // 作付けの範囲（区画の左上からのcm）。範囲のない古いデータは区画を等分して割り当てる
   const ps=S.plants.filter(p=>p.bed===b.id),none=ps.every(p=>!p.area),horiz=b.w>=b.h;
   ps.forEach((p,i)=>{
-   if(!p.area){if(none){const L=horiz?b.w:b.h,s=sn(L/ps.length),a0=i*s,len=i===ps.length-1?L-a0:s;p.area=horiz?{x:a0,y:0,w:len,h:b.h}:{x:0,y:a0,w:b.w,h:len}}else p.area=freeArea(b,p.id)}
+   if(!p.area){if(none){const L=horiz?b.w:b.h,s=sn(L/ps.length),a0=i*s,len=i===ps.length-1?L-a0:s;p.area=horiz?{x:a0,y:0,w:len,h:b.h}:{x:0,y:a0,w:b.w,h:len}}else p.area=freeArea(b,p.id)||{x:0,y:0,w:b.w,h:b.h}}
    const a=p.area;a.w=clamp(a.w,10,b.w);a.h=clamp(a.h,10,b.h);a.x=clamp(a.x,0,b.w-a.w);a.y=clamp(a.y,0,b.h-a.h);
    if(!p.k){const s=spOf(p.crop);p.k=s.k;p.j=s.j;p.row=s.row}
    p.count=arrange(a.w,a.h,p.k,p.j,p.row)[p.row?'rows':'total'];
@@ -440,11 +440,16 @@ function layoutFix(){
 function freeArea(b,except){
  const horiz=b.w>=b.h,L=horiz?b.w:b.h,iv=S.plants.filter(p=>p.bed===b.id&&p.id!==except&&p.area).map(p=>horiz?[p.area.x,p.area.x+p.area.w]:[p.area.y,p.area.y+p.area.h]).sort((a,c)=>a[0]-c[0]);
  let best=[0,0],pos=0;for(const[s,e]of[...iv,[L,L]]){if(s-pos>best[1]-best[0])best=[pos,s];pos=Math.max(pos,e)}
- const len=best[1]-best[0];if(len<20)return{x:0,y:0,w:b.w,h:b.h};
+ const len=best[1]-best[0];if(len<20)return null;// 空きがない（20cm未満）
  return horiz?{x:best[0],y:0,w:len,h:b.h}:{x:0,y:best[0],w:b.w,h:len};
 }
+// 作付けの範囲どうしの重なり（同じ区画の中だけを見る）
+const hit=(a,c)=>a.x<c.x+c.w&&c.x<a.x+a.w&&a.y<c.y+c.h&&c.y<a.y+a.h;
+const overlaps=(bed,a,except)=>S.plants.filter(q=>q.bed===bed&&q.id!==except&&q.area&&hit(a,q.area));
+const ovArea=(bed,a,except)=>overlaps(bed,a,except).reduce((s,q)=>{const c=q.area;return s+Math.max(0,Math.min(a.x+a.w,c.x+c.w)-Math.max(a.x,c.x))*Math.max(0,Math.min(a.y+a.h,c.y+c.h)-Math.max(a.y,c.y))},0);
+const NOSPACE='この区画には空きがありません。ほかの作付けを狭めるか、別の区画を選んでください。';
 // 1つの作付けを区画内の座標で描く：色付きの範囲＋株の位置（すじまきは条の線）
-function plantSvg(p,fs,sw){
+function plantSvg(p,fs,sw,bad){
  const a=p.area,c=CM[p.crop]?.c||'#888',ar=arrange(a.w,a.h,p.k,p.j,p.row),vert=a.h>a.w*1.3,L=vert?a.h:a.w,T=vert?a.w:a.h;
  const raw=p.crop+' '+(p.row?ar.rows+'条':ar.total+'株'),em=[...raw].reduce((s,ch)=>s+(/[　-鿿＀-￯]/.test(ch)?1:.6),0);
  const lab=esc(raw),f=Math.min(fs*.75,T*.32,L*.92/em);
@@ -453,7 +458,7 @@ function plantSvg(p,fs,sw){
  return `<g data-pid="${p.id}"><svg x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" overflow="hidden"><rect width="${a.w}" height="${a.h}" fill="${c}" fill-opacity=".32" stroke="${c}" stroke-width="${sw*3}"/>
  ${ar.pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fff8ee" stroke-width="${sw*.6}"/>`).join('')}
  ${ar.lines.map(([x1,y1,x2,y2])=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${lw}" stroke-linecap="round"/>`).join('')}
- <text transform="translate(${a.w/2} ${a.h/2})${vert?' rotate(90)':''}" y="${f*.35}" font-size="${f}" text-anchor="middle" fill="#fff" stroke="rgb(0 0 0/.6)" stroke-width="${f*.18}" paint-order="stroke" font-weight="700">${lab}</text></svg></g>`;
+ <text transform="translate(${a.w/2} ${a.h/2})${vert?' rotate(90)':''}" y="${f*.35}" font-size="${f}" text-anchor="middle" fill="#fff" stroke="rgb(0 0 0/.6)" stroke-width="${f*.18}" paint-order="stroke" font-weight="700">${lab}</text></svg>${bad?`<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" fill="none" stroke="var(--tomato)" stroke-width="${sw*4}" stroke-dasharray="${sw*10} ${sw*6}"/>`:''}</g>`;
 }
 function mapInner(G,beds,o={}){
  const W=G.w,H=G.h,u=Math.max(W,H),fs=u/24,sw=u/400;
@@ -467,7 +472,7 @@ function mapInner(G,beds,o={}){
   const ps=b.id&&o.mode!=='beds'?S.plants.filter(p=>p.bed===b.id&&p.area):[],n=ps.length;
   const lab=esc(b.name)+(o.mode==='beds'?` ${b.w}×${b.h}`:''),f=n?Math.min(fs*.55,Tk*.22):Math.min(fs,Tk*.34,L/Math.max(3,[...lab].length)*1.6);
   s+=`<g data-bid="${esc(b.id||'')}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${pot?Math.min(b.w,b.h)/4:u/150}" fill="${pot?'var(--pot)':'var(--soil)'}" stroke="${sel?'var(--tomato)':'rgb(0 0 0/.3)'}" stroke-width="${sel?sw*5:sw}"/>
-  <svg x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" overflow="hidden">${ps.map(p=>plantSvg(p,fs,sw)).join('')}
+  <svg x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" overflow="hidden">${ps.map(p=>plantSvg(p,fs,sw,overlaps(b.id,p.area,p.id).length>0)).join('')}
   <g${vert?` transform="translate(${b.w} 0) rotate(90)"`:''}><text x="${n?f*.4:L/2}" y="${n?f*1.05:Tk*.5+f*.35}" font-size="${f}" text-anchor="${n?'start':'middle'}" fill="#fff8ee" font-weight="700"${n?` stroke="rgb(0 0 0/.5)" stroke-width="${f*.16}" paint-order="stroke"`:''}>${lab}</text></g></svg>
   ${o.mode==='beds'?`<circle data-h="${b.id}" cx="${b.x+b.w}" cy="${b.y+b.h}" r="${fs*1.1}" fill="transparent"/><circle data-h="${b.id}" cx="${b.x+b.w}" cy="${b.y+b.h}" r="${fs*.45}" fill="var(--tomato)" stroke="#fff" stroke-width="${sw*2}"/>`:''}
   ${o.mode==='crops'?ps.map(p=>{const X=b.x+p.area.x+p.area.w,Y=b.y+p.area.y+p.area.h;return `<circle data-ph="${p.id}" cx="${X}" cy="${Y}" r="${fs*.8}" fill="transparent"/><circle data-ph="${p.id}" cx="${X}" cy="${Y}" r="${fs*.32}" fill="var(--tomato)" stroke="#fff" stroke-width="${sw*2}"/>`}).join(''):''}</g>`;
@@ -497,18 +502,20 @@ function bindMap(){
   if(d.m==='m'){b.x=clamp(sn(d.o.x+dx),0,G.w-b.w);b.y=clamp(sn(d.o.y+dy),0,G.h-b.h)}
   else if(d.m==='r'){b.w=clamp(sn(d.o.w+dx),20,G.w-b.x);b.h=clamp(sn(d.o.h+dy),20,G.h-b.y)}
   else if(d.m==='n'){const x1=clamp(sn(Math.min(d.p.x,p.x)),0,G.w),y1=clamp(sn(Math.min(d.p.y,p.y)),0,G.h),x2=clamp(sn(Math.max(d.p.x,p.x)),0,G.w),y2=clamp(sn(Math.max(d.p.y,p.y)),0,G.h);d.r={x:x1,y:y1,w:x2-x1,h:y2-y1}}
-  else if(d.m==='pm'){const a=d.pl.area;a.x=clamp(sn(d.o.x+dx),0,b.w-a.w);a.y=clamp(sn(d.o.y+dy),0,b.h-a.h)}
-  else if(d.m==='pr'){const a=d.pl.area;a.w=clamp(sn(d.o.w+dx),10,b.w-a.x);a.h=clamp(sn(d.o.h+dy),10,b.h-a.y)}
+  // 作付けの移動・範囲変更：ほかの作付けと重なる位置には動かさない（すでに重なっているものは、重なりが減る方向だけ動かせる）
+  else if(d.m==='pm'||d.m==='pr'){const a=d.pl.area,c=d.m==='pm'?{...a,x:clamp(sn(d.o.x+dx),0,b.w-a.w),y:clamp(sn(d.o.y+dy),0,b.h-a.h)}:{...a,w:clamp(sn(d.o.w+dx),10,b.w-a.x),h:clamp(sn(d.o.h+dy),10,b.h-a.y)};
+   if(ovArea(b.id,c,d.pl.id)<=ovArea(b.id,a,d.pl.id))Object.assign(a,c);else d.blocked=true}
   else{// 区画の中だけで範囲を取る（区画の外へ出た分は区画の端にそろえる）
    const lx=v=>clamp(sn(v-b.x),0,b.w),ly=v=>clamp(sn(v-b.y),0,b.h),x1=Math.min(lx(d.p.x),lx(p.x)),x2=Math.max(lx(d.p.x),lx(p.x)),y1=Math.min(ly(d.p.y),ly(p.y)),y2=Math.max(ly(d.p.y),ly(p.y));
    d.a={x:x1,y:y1,w:x2-x1,h:y2-y1};d.r={x:b.x+x1,y:b.y+y1,w:x2-x1,h:y2-y1}}
   if(d.pl)d.pl.count=arrange(d.pl.area.w,d.pl.area.h,d.pl.k,d.pl.j,d.pl.row)[d.pl.row?'rows':'total'];
   draw(d.r)};
  svg.onpointerup=()=>{if(!d)return;const x=d;d=null;
-  if(!x.moved){if(x.m==='pm'||x.m==='pr')plantForm(x.pl);else if(x.m==='pn')plantForm(null,x.b.id,freeArea(x.b));else if(x.b)bedForm(x.b);return}
+  if(!x.moved){if(x.m==='pm'||x.m==='pr')plantForm(x.pl);else if(x.m==='pn'){const fa=freeArea(x.b);if(fa)plantForm(null,x.b.id,fa);else toast(NOSPACE,false)}else if(x.b)bedForm(x.b);return}
   if(x.m==='n'){if(x.r&&x.r.w>=20&&x.r.h>=20)bedForm(null,x.r);else draw()}
-  else if(x.m==='pn'){if(x.a&&x.a.w>=10&&x.a.h>=10)plantForm(null,x.b.id,x.a);else draw()}
-  else{undoSnap=x.snap;save();render();toast(x.m==='m'||x.m==='pm'?'移動しました':'大きさを変えました')}};
+  else if(x.m==='pn'){if(!(x.a&&x.a.w>=10&&x.a.h>=10))draw();else if(overlaps(x.b.id,x.a).length){draw();toast('ほかの作付けと重なる範囲には植えられません。空いている所をなぞってください。',false)}else plantForm(null,x.b.id,x.a)}
+  else if(x.pl&&['x','y','w','h'].every(k=>x.pl.area[k]===x.o[k])){draw();if(x.blocked)toast('ほかの作付けと重なる所へは動かせません',false)}
+  else{undoSnap=x.snap;save();render();toast((x.m==='m'||x.m==='pm'?'移動しました':'大きさを変えました')+(x.blocked?'（ほかの作付けと重なる所へは動かせません）':''))}};
  svg.onpointercancel=()=>{if(d){if(d.m==='m'||d.m==='r')Object.assign(d.b,d.o);if(d.pl)Object.assign(d.pl.area,d.o)}d=null;draw()};
 }
 
@@ -520,6 +527,7 @@ function vBeds(){
  <p class="hint">${mode==='beds'?'空いている所を指でなぞると畝やプランターを追加。ドラッグで移動、赤い丸で大きさ変更、タップで名前や寸法を編集できます（10cm単位）。'
   :mode==='crops'?'畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、赤い丸で範囲の変更、タップで野菜や株間を編集できます。'
   :'区画をタップすると、そこで育てている野菜が下に出ます。'}</p>
+ ${S.plants.some(p=>p.area&&overlaps(p.bed,p.area,p.id).length)?'<p class="warn">範囲が重なっている作付けがあります（赤い点線）。「作付けの配置」で空いている所へ動かすか、赤い丸で範囲を狭めてください。</p>':''}
  <div class="map${mode?' editing':''}"><svg id="map" viewBox="0 0 ${G.w} ${G.h}" role="img" aria-label="菜園の見取り図">${mapInner(G,S.beds,{mode,sel:selBed})}</svg></div>
  ${(()=>{const todo=calRows(false).filter(x=>x.st==='todo');return todo.length?`<h2>計画中でまだ植えていない野菜<small>${todo.length}件</small></h2>
  <div class="list">${todo.map(x=>{const w=whenText(x.pl);return `<div class="task"><div class="ic" style="background:${CM[x.crop].c}"></div><div class="t"><b>${esc(x.label)}${w.tag?` <span class="late">${w.tag}</span>`:''}</b><span>${esc(w.text)}</span></div><button class="ghost" data-plantplan="${x.r.id}">植える</button></div>`}).join('')}</div>
@@ -783,7 +791,8 @@ function plantForm(p,bedId,area,pre={}){
  p=p||{crop:c0.n,name:'',planted:todayS(),water:b?.kind==='pot'?1:3,fert:c0.fe,bed:bedId};
  const L0=links(),firstPlan=c=>S.plans.find(r=>r.crop===c&&!r.done&&!L0.byPlan[r.id])?.id||'-';
  const plan0=isNew?(pre.plan||firstPlan(p.crop)):(p.plan||L0.byPlant[p.id]||'-');
- let A={...(area||p.area||(b?freeArea(b,p.id):{x:0,y:0,w:100,h:100}))},sp=p.k?{k:p.k,j:p.j,row:p.row}:spOf(p.crop);
+ // A＝植える範囲。新しく植える区画に空きがなければ null（保存できない）
+ let A=area?{...area}:p.area?{...p.area}:b?freeArea(b,p.id):null,areaMoved=isNew,sp=p.k?{k:p.k,j:p.j,row:p.row}:spOf(p.crop);
  open(`<h3>${isNew?'野菜を植える':esc(label(p))}</h3>
   <div class="two"><label>野菜<select id="f-crop" name="crop">${cropOpts(p.crop)}</select></label><label>品種・メモ<input id="f-name" name="name" value="${esc(p.name)}" placeholder="例：桃太郎"></label></div>
   <label>作付け計画<select id="f-plan" name="plan">${planOpts(p.crop,plan0,p.id)}</select></label>
@@ -794,11 +803,19 @@ function plantForm(p,bedId,area,pre={}){
   <div class="two"><label>水やり（何日ごと）<input id="f-water" type="number" min="0" name="water" value="${p.water}"></label><label>追肥（何日ごと・0で無し）<input id="f-fert" type="number" min="0" name="fert" value="${p.fert}"></label></div>
   <div class="warn" id="rw"></div>
   ${isNew?'':`<div class="row"><button type="button" class="ghost" id="f-log">記録を書く</button><button type="button" class="ghost danger" id="f-end">栽培終了（片付け）</button></div>`}`,
- fd=>{const o=Object.fromEntries(fd);o.water=+o.water;o.fert=+o.fert;Object.assign(o,{area:A,k:sp.k,j:sp.j,row:sp.row,count:arrange(A.w,A.h,sp.k,sp.j,sp.row)[sp.row?'rows':'total']});
+ fd=>{const rw=frm.querySelector('#rw');
+  if(!A){rw.textContent=NOSPACE;rw.scrollIntoView({block:'center'});return false}
+  const ov=overlaps(fd.get('bed'),A,p.id);
+  if(ov.length&&areaMoved){rw.textContent=`この範囲は ${ov.map(q=>q.crop).join('、')} の作付けと重なるため植えられません。${NOSPACE}`;rw.scrollIntoView({block:'center'});return false}
+  const o=Object.fromEntries(fd);o.water=+o.water;o.fert=+o.fert;Object.assign(o,{area:A,k:sp.k,j:sp.j,row:sp.row,count:arrange(A.w,A.h,sp.k,sp.j,sp.row)[sp.row?'rows':'total']});
   mutate(isNew?o.crop+'を植えました':'更新しました',()=>{if(isNew)S.plants.push({id:uid(),...o,lastWater:o.planted,lastFert:o.planted});else Object.assign(S.plants.find(x=>x.id===p.id),o)})},
  ()=>{const cs=frm.querySelector('#f-crop'),bs=frm.querySelector('#f-bed'),rw=frm.querySelector('#rw'),ki=frm.querySelector('#f-k'),ji=frm.querySelector('#f-j');
   // 範囲・候補・プレビューを描き直す
-  const plan=()=>{const bd=bedOf(bs.value),cd=candidates(cs.value,A.w,A.h),ar=arrange(A.w,A.h,sp.k,sp.j,sp.row),u=Math.max(A.w,A.h);
+  const pz=frm.querySelector('.plan');
+  const plan=()=>{const bd=bedOf(bs.value);
+   pz.querySelectorAll(':scope>:not(#f-area)').forEach(e=>e.hidden=!A);
+   if(!A){frm.querySelector('#f-area').textContent=`植える範囲：${bd?.name||''}には空きがありません`;rw.textContent=[rotationWarn(bs.value,cs.value),NOSPACE].filter(Boolean).join(' ');return}
+   const cd=candidates(cs.value,A.w,A.h),ar=arrange(A.w,A.h,sp.k,sp.j,sp.row),u=Math.max(A.w,A.h);
    frm.querySelector('#f-area').textContent=`植える範囲：${bd?.name||''}の ${A.w}×${A.h}cm`;
    frm.querySelector('#f-kl').firstChild.textContent=sp.row?'間引き後の株間（cm）':'株間（cm）';ki.value=sp.k;ji.value=sp.j;
    frm.querySelector('#f-cands').innerHTML=cd.map((c,i)=>`<button type="button" class="ghost cand" data-c="${i}" aria-pressed="${c.k===sp.k&&c.j===sp.j}"><b>${c.n}</b><span>${c.row?`条間${c.j}cm`:`株間${c.k}×条間${c.j}cm`}</span><strong>${c.row?c.rows+'条':c.total+'株'}</strong></button>`).join('');
@@ -806,12 +823,12 @@ function plantForm(p,bedId,area,pre={}){
    const pv=frm.querySelector('#f-pv');pv.setAttribute('viewBox',`0 0 ${A.w} ${A.h}`);
    pv.innerHTML=`<rect width="${A.w}" height="${A.h}" fill="var(--soil)"/>`+plantSvg({id:'pv',crop:cs.value,area:{x:0,y:0,w:A.w,h:A.h},...sp},u/7,u/220);
    frm.querySelector('#f-sum').textContent=sp.row?`すじまき ${ar.rows}条（条間${sp.j}cm）。間引き後は1条あたり約${ar.per}株（株間${sp.k}cm）。`:`${ar.rows}条 × ${ar.per}株 ＝ ${ar.total}株（株間${sp.k}cm・条間${sp.j}cm）。`;
-   const ov=S.plants.filter(q=>q.id!==p.id&&q.bed===bs.value&&q.area&&q.area.x<A.x+A.w&&A.x<q.area.x+q.area.w&&q.area.y<A.y+A.h&&A.y<q.area.y+q.area.h).map(q=>q.crop);
-   rw.textContent=[rotationWarn(bs.value,cs.value),ov.length?`この範囲は ${ov.join('、')} の作付けと重なっています。`:''].filter(Boolean).join(' ')};
+   const ov=overlaps(bs.value,A,p.id).map(q=>q.crop);
+   rw.textContent=[rotationWarn(bs.value,cs.value),ov.length?`この範囲は ${ov.join('、')} の作付けと重なっています。${areaMoved?'このままでは保存できません。':'作付けの配置で動かすか、範囲を狭めてください。'}`:''].filter(Boolean).join(' ')};
   plan();
   ki.onchange=()=>{sp.k=clamp(+ki.value||sp.k,3,500);plan()};ji.onchange=()=>{sp.j=clamp(+ji.value||sp.j,5,500);plan()};
   cs.onchange=()=>{sp=spOf(cs.value);if(isNew)frm.querySelector('#f-fert').value=CM[cs.value].fe;frm.querySelector('#f-plan').innerHTML=planOpts(cs.value,firstPlan(cs.value),p.id);plan()};
-  bs.onchange=()=>{const nb=bedOf(bs.value);if(nb)A=freeArea(nb,p.id);if(isNew)frm.querySelector('#f-water').value=nb?.kind==='pot'?1:3;plan()};
+  bs.onchange=()=>{const nb=bedOf(bs.value);A=nb?freeArea(nb,p.id):null;areaMoved=true;if(isNew)frm.querySelector('#f-water').value=nb?.kind==='pot'?1:3;plan()};
   if(area)dlg.addEventListener('close',()=>{if(cur()==='beds')render()},{once:true});
   if(!isNew){frm.querySelector('#f-end').onclick=()=>{dlg.close();mutate(p.crop+'の栽培を終了しました',()=>{const x=S.plants.find(q=>q.id===p.id),rid=links().byPlant[p.id],r=S.plans.find(y=>y.id===rid);if(r)r.done=true;bedOf(x.bed)?.history.push({crop:x.crop,from:x.planted,to:todayS()});S.plants=S.plants.filter(q=>q.id!==p.id)})};
    frm.querySelector('#f-log').onclick=()=>{dlg.close();logForm(null,p)}}});
@@ -1020,7 +1037,7 @@ view.addEventListener('click',e=>{
  else if(el=q('[data-row]')){const k=el.dataset.row,r=S.plans.find(x=>x.id===k);
   if(r)planForm({r});else if(k.startsWith('plant:')){const p=S.plants.find(x=>x.id===k.slice(6));if(p)planForm({crop:p.crop,link:p.id})}else if(k.startsWith('crop:'))planForm({crop:k.slice(5)})}
  else if(el=q('#addplan'))planForm({});
- else if(el=q('[data-plantplan]')){const r=S.plans.find(x=>x.id===el.dataset.plantplan);if(!S.beds.length)toast('先に畝やプランターを追加してください',false);else if(r)plantForm(null,S.beds[0].id,null,{crop:r.crop,plan:r.id})}
+ else if(el=q('[data-plantplan]')){const r=S.plans.find(x=>x.id===el.dataset.plantplan);if(!S.beds.length)toast('先に畝やプランターを追加してください',false);else if(r)plantForm(null,(S.beds.find(b=>freeArea(b))||S.beds[0]).id,null,{crop:r.crop,plan:r.id})}
  else if(el=q('[data-day]')){selDay=el.dataset.day;const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('#mprev')||q('#mnext')){const d=new Date(mY,mM+(el.id==='mnext'?1:-1),1);mY=d.getFullYear();mM=d.getMonth();const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('#mtoday')){const d=new Date();mY=d.getFullYear();mM=d.getMonth();selDay=todayS();const y=scrollY;render();scrollTo(0,y)}
