@@ -120,6 +120,9 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pe-top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}.pe-top>label{flex:1 1 150px}
 .pe-st{flex:none;flex-wrap:nowrap}.pe-st .chip{--c:var(--leaf);padding:0 12px}.pe-st .chip:disabled{opacity:.35;cursor:not-allowed}
 .pe-off{color:var(--mute)}
+.cp{position:relative;display:block}.cp-in{width:100%}
+.cp-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:grid}.cp-list[hidden]{display:none}
+.cp-o{padding:10px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer;font-weight:400}.cp-o small{color:var(--mute);font-size:12px}.cp-o.on{background:color-mix(in srgb,var(--leaf) 14%,transparent)}.cp-none{padding:10px 12px;color:var(--mute)}
 .pe{display:grid;gap:2px;user-select:none;-webkit-user-select:none}
 .pe-m{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:13px;color:var(--mute);text-align:center}
 .pe-m b.now{color:var(--tomato)}
@@ -764,7 +767,7 @@ function planForm(o={}){
  const isNew=!o.r,L=links(),pt=o.r?L.byPlan[o.r.id]:o.link&&S.plants.find(p=>p.id===o.link);
  let crop=o.r?.crop||o.crop||'トマト',pl=o.r?{st:styleOf(CM[crop],o.r),s:[...o.r.s],p:[...o.r.p],h:[...o.r.h]}:stdPick(CM[crop]),drag=null,ask=null;
  open(`<h3>${isNew?'作付け計画を立てる':'作付け計画'}</h3>
-  <div class="pe-top"><label>野菜<select id="pl-crop">${cropOpts(crop)}</select></label><div class="pft pe-st" id="pl-st" role="group" aria-label="育て方"></div></div>
+  <div class="pe-top"><label>野菜${cropPick('pl-crop',crop)}</label><div class="pft pe-st" id="pl-st" role="group" aria-label="育て方"></div></div>
   <label>呼び名（任意）<input id="pl-name" value="${esc(o.r?.name||'')}" placeholder="例：春まき、2回目"></label>
   <div class="pe" id="pl-ed"></div>
   <p class="pe-sum" id="pl-sum"></p>
@@ -960,6 +963,37 @@ function open(html,onSave,bind){
 }
 const bedOpts=sel=>S.beds.map(b=>`<option value="${b.id}"${b.id===sel?' selected':''}>${esc(b.name)}</option>`).join('');
 const cropOpts=sel=>CROPS.map(c=>`<option${c.n===sel?' selected':''}>${c.n}</option>`).join('');
+// ---- 野菜を検索して選ぶ欄（選択肢が多くなっても、名前の一部を打てば候補が絞れる）
+// 入力欄の value がそのまま野菜名。選び終えた時だけ change を出すので、select と同じように使える。empty＝空を許す時の表示（例「（全体）」）
+const kanaKey=s=>String(s||'').replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).replace(/[\s　（）()・]/g,'').toLowerCase();
+const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id}"${name?` name="${name}"`:''} class="cp-in" value="${esc(sel||'')}" data-empty="${esc(empty)}" placeholder="${esc(empty||'野菜名で検索')}" autocomplete="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false"><span class="cp-list" role="listbox" hidden></span></span>`;
+{const okV=(inp,v)=>v===''?!!inp.dataset.empty:!!CM[v];
+ const list=inp=>inp.parentNode.querySelector('.cp-list');
+ const draw=(inp,q)=>{const k=kanaKey(q),L=list(inp);
+  const items=[...(inp.dataset.empty&&!k?[['',inp.dataset.empty,'']]:[]),...CROPS.filter(c=>!k||kanaKey(c.n).includes(k)||kanaKey(c.f).includes(k)).map(c=>[c.n,c.n,c.f])];
+  inp._items=items;inp._act=Math.max(0,items.findIndex(x=>x[0]===inp.value));if(k)inp._act=0;
+  L.innerHTML=items.length?items.map(([v,n,f],i)=>`<span class="cp-o${i===inp._act?' on':''}" role="option" data-v="${esc(v)}" aria-selected="${i===inp._act}">${esc(n)}${f?`<small>${esc(f)}</small>`:''}</span>`).join(''):'<span class="cp-none">見つかりません</span>';
+  L.hidden=false;inp.setAttribute('aria-expanded','true');L.querySelector('.on')?.scrollIntoView({block:'nearest'})};
+ const hide=inp=>{list(inp).hidden=true;inp.setAttribute('aria-expanded','false')};
+ const pick=(inp,v)=>{inp.value=v;hide(inp);const ch=v!==inp.dataset.prev;inp.dataset.prev=v;if(ch)inp.dispatchEvent(new Event('change',{bubbles:true}));inp.blur()};
+ // 打っている途中のブラウザ自身の change は止める（選び終えた時だけ知らせる）
+ document.addEventListener('change',e=>{if(e.isTrusted&&e.target.classList?.contains('cp-in'))e.stopImmediatePropagation()},true);
+ // 画面を開いた時の自動フォーカスでは一覧を出さない。押した時（またはキー操作の時）に全体を選んで一覧を出す
+ document.addEventListener('focusin',e=>{const t=e.target;if(t.classList?.contains('cp-in'))t.dataset.prev=t.value});
+ document.addEventListener('click',e=>{const t=e.target;if(!t.classList?.contains('cp-in')||!list(t).hidden)return;t.select();draw(t,'')});
+ document.addEventListener('input',e=>{const t=e.target;if(t.classList?.contains('cp-in'))draw(t,t.value)});
+ document.addEventListener('keydown',e=>{const t=e.target;if(!t.classList?.contains('cp-in'))return;if(list(t).hidden&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();draw(t,'');return}const n=(t._items||[]).length;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!n)return;t._act=(t._act+(e.key==='ArrowDown'?1:n-1))%n;
+   list(t).querySelectorAll('.cp-o').forEach((o,i)=>{o.classList.toggle('on',i===t._act);o.setAttribute('aria-selected',i===t._act)});list(t).querySelector('.on')?.scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){e.preventDefault();if(n&&!list(t).hidden)pick(t,t._items[t._act][0])}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();t.value=t.dataset.prev;hide(t);t.blur()}});
+ document.addEventListener('pointerdown',e=>{const o=e.target.closest?.('.cp-o');if(!o)return;e.preventDefault();pick(o.closest('.cp').querySelector('.cp-in'),o.dataset.v)});
+ document.addEventListener('click',e=>{if(e.target.closest?.('.cp-list'))e.preventDefault()},true);// label の中なので、候補を押した後に入力欄へ戻らないように
+ // 候補を選ばずに離れたら：ちょうど野菜名なら決定、それ以外は元に戻す
+ document.addEventListener('focusout',e=>{const t=e.target;if(!t.classList?.contains('cp-in'))return;hide(t);
+  const v=t.value.trim(),m=CROPS.find(c=>kanaKey(c.n)===kanaKey(v));const w=v===''&&t.dataset.empty?'':m?m.n:null;
+  if(w===null||!okV(t,w)){t.value=t.dataset.prev||'';return}t.value=w;if(w!==t.dataset.prev){t.dataset.prev=w;t.dispatchEvent(new Event('change',{bubbles:true}))}});
+}
 
 // 作付け計画の選択肢（同じ野菜の計画。ほかの作付けで使っている計画には印を付ける）
 function planOpts(crop,sel,self){const L=links();
@@ -973,7 +1007,7 @@ function plantForm(p,bedId,area,pre={}){
  // A＝植える範囲。新しく植える区画に空きがなければ null（保存できない）
  let A=area?{...area}:p.area?{...p.area}:b?freeArea(b,p.id):null,areaMoved=isNew,sp=p.k?{k:p.k,j:p.j,row:p.row}:spOf(p.crop);
  open(`<h3>${isNew?'野菜を植える':esc(label(p))}</h3>
-  <div class="two"><label>野菜<select id="f-crop" name="crop">${cropOpts(p.crop)}</select></label><label>品種・メモ<input id="f-name" name="name" value="${esc(p.name)}" placeholder="例：桃太郎"></label></div>
+  <div class="two"><label>野菜${cropPick('f-crop',p.crop,{name:'crop'})}</label><label>品種・メモ<input id="f-name" name="name" value="${esc(p.name)}" placeholder="例：桃太郎"></label></div>
   <label>作付け計画<select id="f-plan" name="plan">${planOpts(p.crop,plan0,p.id)}</select></label>
   <div class="two"><label>場所<select id="f-bed" name="bed">${bedOpts(p.bed)}</select></label><label>植えた日<input id="f-planted" type="date" name="planted" value="${p.planted}" required></label></div>
   <div class="plan"><b id="f-area"></b><div class="cands" id="f-cands"></div>
@@ -1240,7 +1274,7 @@ function logForm(l,p,type,date){
  let photo=l.photo||'';
  open(`<h3>${isNew?'記録を書く':'記録を編集'}</h3>
   <div class="two"><label>種類<select id="l-type" name="type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}"${k===l.type?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>日付<input id="l-date" type="date" name="date" value="${l.date}" required></label></div>
-  <div class="two"><label>野菜<select id="l-crop" name="crop"><option value="">（全体）</option>${cropOpts(l.crop)}</select></label><label>場所<select id="l-bed" name="bed">${bedOpts(l.bed)}</select></label></div>
+  <div class="two"><label>野菜${cropPick('l-crop',l.crop,{name:'crop',empty:'（全体）'})}</label><label>場所<select id="l-bed" name="bed">${bedOpts(l.bed)}</select></label></div>
   <label id="l-qw">収穫量（kg）<input id="l-qty" type="number" step="0.1" min="0" name="qty" value="${esc(l.qty)}"></label>
   <label>メモ<textarea id="l-text" name="text" placeholder="様子や気づいたこと">${esc(l.text)}</textarea></label>
   <label>写真<input id="l-photo" type="file" accept="image/*"></label><img id="l-prev" alt="" style="max-height:140px;border-radius:10px;${photo?'':'display:none'}" src="${esc(photo)}">
