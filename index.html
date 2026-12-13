@@ -587,9 +587,11 @@ const overlaps=(bed,a,except)=>S.plants.filter(q=>q.bed===bed&&q.id!==except&&q.
 const ovArea=(bed,a,except)=>overlaps(bed,a,except).reduce((s,q)=>{const c=q.area;return s+Math.max(0,Math.min(a.x+a.w,c.x+c.w)-Math.max(a.x,c.x))*Math.max(0,Math.min(a.y+a.h,c.y+c.h)-Math.max(a.y,c.y))},0);
 const NOSPACE='この区画には空きがありません。ほかの作付けを狭めるか、別の区画を選んでください。';
 // 1つの作付けを区画内の座標で描く：色付きの範囲＋株の位置（すじまきは条の線）
+// 見取り図に出す名前：結びついた作付け計画に呼び名があれば呼び名、なければ野菜の種類・栽培方法
+const mapName=p=>(p.id&&S.plans.find(r=>r.id===links().byPlant[p.id])?.name)||p.crop;
 function plantSvg(p,fs,sw,bad){
  const a=p.area,c=CM[p.crop]?.c||'#888',ar=arrange(a.w,a.h,p.k,p.j,p.row),vert=a.h>a.w*1.3,L=vert?a.h:a.w,T=vert?a.w:a.h;
- const raw=p.crop+' '+(p.row?ar.rows+'条':ar.total+'株'),em=[...raw].reduce((s,ch)=>s+(/[　-鿿＀-￯]/.test(ch)?1:.6),0);
+ const raw=mapName(p)+' '+(p.row?ar.rows+'条':ar.total+'株'),em=[...raw].reduce((s,ch)=>s+(/[　-鿿＀-￯]/.test(ch)?1:.6),0);
  const lab=esc(raw),f=Math.min(fs*.75,T*.32,L*.92/em);
  const r=clamp(Math.min(p.k,p.j)*.22,sw*1.6,fs*.4),lw=clamp(p.j*.25,sw*2,fs*.3);
  // 範囲ごとに切り抜いて、文字や株が隣の作付けにはみ出さないようにする
