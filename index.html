@@ -197,6 +197,7 @@ nav a[aria-current=page]{color:var(--leaf);font-weight:900}
 .fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--tomato);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 16px rgb(0 0 0/.25);z-index:6}
 dialog{border:0;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--card);color:var(--ink);max-height:92%}
 dialog::backdrop{background:rgb(0 0 0/.45)}
+.askbox{border-radius:16px;margin:auto;width:calc(100% - 40px);max-width:360px}.askbox form{gap:14px}.askbox p{margin:0;line-height:1.7}.askbox textarea{width:100%;box-sizing:border-box;font:inherit}.askbox .row{justify-content:flex-end}.askbox .primary.dng{background:var(--tomato)}.askbox .primary{background:var(--leaf)}
 @media(min-width:600px){dialog{border-radius:20px;margin:auto}}
 dialog form{padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
 dialog h3{margin:0;font-size:22px;font-weight:900}
@@ -880,7 +881,7 @@ function plansFix(){
 // 計画と畑の作付けを結ぶ：作付けで計画を選んでいればそれ、選んでいなければ同じ野菜でまだ空いている計画（'-' は「計画なし」）
 // 栽培の中止（病害虫などで断念した）：記録は残す。計画は終了（quit に日付と理由）、作付けは畑から外して畝の履歴へ（quit）、日記に作業として残す
 // 削除（記録ごと消す）とは別。p＝作付け（なければ育苗だけの計画）、r＝計画（なければ計画のない作付け）
-function quitCrop(p,r){const why=prompt('栽培を中止して記録に残します。理由をメモできます（空欄でもかまいません）。','');if(why==null)return false;const t=todayS(),w=why.trim(),c=p?.crop||r.crop;
+async function quitCrop(p,r){const why=await askBox('栽培を中止して記録に残します。理由をメモできます（空欄でもかまいません）。',{input:'',ok:'中止する'});if(why==null)return false;const t=todayS(),w=why.trim(),c=p?.crop||r.crop;
  mutate(CM[c].b+'の栽培を中止しました',()=>{const R=r&&S.plans.find(x=>x.id===r.id);if(R){R.done=true;R.quit={d:t,why:w}}
   const x=p&&S.plants.find(q=>q.id===p.id);if(x){bedOf(x.bed)?.history.push({id:uid(),crop:x.crop,from:x.planted,to:t,area:x.area?{...x.area}:undefined,quit:true,why:w});S.plants=S.plants.filter(q=>q.id!==x.id)}
   S.logs.push({id:uid(),date:t,type:'work',crop:c,bed:x?.bed||'',text:'栽培を中止'+(w?'：'+w:'')})});return true}
@@ -1098,9 +1099,9 @@ function planForm(o={}){
    mutate('コピーしました。時期をずらして保存してください',()=>S.plans.push(c));planForm({r:S.plans.find(x=>x.id===c.id)})};
   // 削除：保存前の新しい計画は、保存せずに閉じるだけ
   // 畑で栽培中の作物（計画と結びついた作付け、または計画のない作付けの行から開いたとき）は、確認してから計画と作付けの両方を消す
-  {const qb=frm.querySelector('#pl-quit');if(qb)qb.onclick=()=>{if(quitCrop(pt,isNew?null:o.r))dlg.close()}}
-  frm.querySelector('#pl-del').onclick=()=>{
-   if(pt){if(!confirm('現在栽培中の作物です。計画を削除しますか？（畑の作付けの配置からも削除します）'))return;dlg.close();
+  {const qb=frm.querySelector('#pl-quit');if(qb)qb.onclick=async()=>{if(await quitCrop(pt,isNew?null:o.r))dlg.close()}}
+  frm.querySelector('#pl-del').onclick=async()=>{
+   if(pt){if(!await askBox('現在栽培中の作物です。計画を削除しますか？（畑の作付けの配置からも削除します）',{ok:'削除する',danger:true}))return;dlg.close();
     return mutate(isNew?label(pt)+'を畑から削除しました':'計画と畑の作付けを削除しました',()=>{if(!isNew)S.plans=S.plans.filter(x=>x.id!==o.r.id);S.plants=S.plants.filter(p=>p.id!==pt.id)})}
    dlg.close();if(isNew)return toast('計画を保存せずに閉じました');mutate('計画を削除しました',()=>{S.plans=S.plans.filter(x=>x.id!==o.r.id);S.plants.forEach(p=>{if(p.plan===o.r.id)delete p.plan})})};
   if(!isNew){
@@ -1245,6 +1246,15 @@ document.getElementById('today').textContent=new Date().toLocaleDateString('ja-J
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 // 設定の自由記入は、入力欄を離れたときに保存する
 view.addEventListener('change',e=>{if(e.target.id==='pf-note'){prof().note=e.target.value.trim();save();toast('保存しました',false)}});
+
+// ---- 確認の小窓（ブラウザ標準の confirm・prompt の代わり。アプリ内のブラウザなど、標準の確認を出せない環境でも使えるように）
+// 選んだ結果を Promise で返す：入力なしなら true / false、入力あり（input に初期値）なら文字列 / null（キャンセル）。ほかのダイアログの上に重ねて出せる
+function askBox(msg,{ok='OK',cancel='キャンセル',input=null,danger=false}={}){return new Promise(res=>{
+ const d=document.createElement('dialog');d.className='askbox';
+ d.innerHTML=`<form method="dialog"><p>${esc(msg)}</p>${input!=null?'<textarea rows="2"></textarea>':''}<div class="row"><button value="no" class="ghost">${esc(cancel)}</button><button value="ok" class="primary${danger?' dng':''}">${esc(ok)}</button></div></form>`;
+ const ta=d.querySelector('textarea');if(ta)ta.value=input;
+ d.addEventListener('close',()=>{const yes=d.returnValue==='ok';d.remove();res(ta?(yes?ta.value:null):yes)},{once:true});
+ document.body.appendChild(d);d.showModal();(ta||d.querySelector('[value=ok]')).focus()})}
 
 // ---- ダイアログ
 const dlg=document.getElementById('dlg'),frm=document.getElementById('frm');
@@ -1400,7 +1410,7 @@ function plantForm(p,bedId,area,pre={}){
   bs.onchange=()=>{const nb=bedOf(bs.value);A=nb?freeArea(nb,p.id):null;areaMoved=true;if(isNew)frm.querySelector('#f-water').value=nb?.kind==='pot'?1:3;plan()};
   if(area)dlg.addEventListener('close',()=>{if(cur()==='beds')render()},{once:true});
   if(!isNew){frm.querySelector('#f-end').onclick=()=>{dlg.close();mutate(p.crop+'の栽培を終了しました',()=>{const x=S.plants.find(q=>q.id===p.id),rid=links().byPlant[p.id],r=S.plans.find(y=>y.id===rid);if(r)r.done=true;bedOf(x.bed)?.history.push({id:uid(),crop:x.crop,from:x.planted,to:todayS(),area:x.area?{...x.area}:undefined});S.plants=S.plants.filter(q=>q.id!==p.id)})};
-   frm.querySelector('#f-quit').onclick=()=>{const rid=links().byPlant[p.id];if(quitCrop(p,S.plans.find(y=>y.id===rid)))dlg.close()};
+   frm.querySelector('#f-quit').onclick=async()=>{const rid=links().byPlant[p.id];if(await quitCrop(p,S.plans.find(y=>y.id===rid)))dlg.close()};
    frm.querySelector('#f-log').onclick=()=>{dlg.close();logForm(null,p)}}});
 }
 // ---- 畝を置く・動かす・大きさを変えたときの確認：重なる所には置かない。そろっていれば連結・拡張を提案する
@@ -1577,7 +1587,7 @@ function gardenForm(isNew){
   else mutate('見取り図を更新しました',()=>{Object.assign(S.garden,{name,w,h,bg,op:+fd.get('op')})})},
  ()=>{const pv=frm.querySelector('#g-prev');let ratio=0;
   // 削除：中の畝・プランターと、そこに植えている作付けも消える（「元に戻す」で取り消せる）
-  const del=frm.querySelector('#g-del');if(del)del.onclick=()=>{if(!confirm(`「${G.name}」を削除します。${nb?`中の畝・プランター${nb}件と、そこに植えている野菜の記録も消えます。`:''}よろしいですか？`))return;
+  const del=frm.querySelector('#g-del');if(del)del.onclick=async()=>{if(!await askBox(`「${G.name}」を削除します。${nb?`中の畝・プランター${nb}件と、そこに植えている野菜の記録も消えます。`:''}よろしいですか？`,{ok:削除する,danger:true}))return;
    dlg.close();mutate(G.name+'を削除しました',()=>{const ids=new Set(gBeds().map(b=>b.id));S.beds=S.beds.filter(b=>!ids.has(b.id));S.plants=S.plants.filter(p=>!ids.has(p.bed));S.gardens=S.gardens.filter(g=>g.id!==S.gid);S.gid=S.gardens[0].id;selBed=null})};
   if(bg){const im=new Image();im.onload=()=>ratio=im.height/im.width;im.src=bg}
   frm.querySelector('#g-bg').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=await shrink(f,1200);bg=r.url;ratio=r.h/r.w;pv.src=bg;pv.style.display=''}catch(x){toast('写真を読み込めませんでした',false)}};
