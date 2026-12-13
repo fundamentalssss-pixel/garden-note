@@ -139,7 +139,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pe-ask .row{margin:0;flex-wrap:nowrap}.pe-ask .row button{min-height:40px;padding:0 16px}
 .pe-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px;margin:0;font-size:14px}
 .pe-sum b{color:var(--c)}
-.pe-msg{height:178px;display:grid;margin-top:-6px}
+.pe-msg{display:grid;margin-top:-4px}.pe-msg:empty{display:none}
 .pe-hd{position:sticky;top:0;z-index:5;margin:-18px -18px 0;padding:12px 12px 8px 18px;background:var(--card);display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
 .pe-hd h3{flex:1;font-size:16px;white-space:nowrap}
 .pe-ibs{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
@@ -148,8 +148,9 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pe-ib.danger{color:var(--tomato)}
 .pe-ib.primary{background:var(--leaf);color:#fff;min-width:48px}
 .pe-adds{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--mute);font-weight:400}
-.pe-msg>div{border-radius:10px;padding:8px 12px;display:grid;gap:4px;align-content:center;overflow:auto;font-size:14px;line-height:1.6}
+.pe-msg>div{border-radius:10px;padding:5px 10px;display:grid;gap:0;align-content:start;overflow:auto;max-height:4.9em;font-size:13px;line-height:1.6}
 .pe-msg p{margin:0}
+.pe-pop{position:fixed;left:max(10px,calc(50% - 260px));right:max(10px,calc(50% - 260px));bottom:14px;z-index:60;background:var(--card);border:2px solid var(--tomato);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgb(0 0 0/.28);max-height:45vh;overflow:auto;font-size:14px;line-height:1.6}.pe-pop[hidden]{display:none}.pe-pop .pe-ask{display:grid;gap:6px}.pe-pop p{margin:0}
 .pe-warn{background:color-mix(in srgb,var(--tomato) 12%,transparent);color:var(--tomato);font-weight:700}
 .pe-ok{border:1px dashed var(--line);color:var(--mute)}
 .pc.j0{border-left:1px solid var(--line)}.pc:first-child{border-left:0}
@@ -746,10 +747,10 @@ function addTask(c,pl,k){const{P,G,H}=gapFor(c,pl),sd=stdJ(c),f=(a,d)=>a.length&
   const cand=b.length?[b[0],b[0]+36,b[0]-36]:[nowAbs(pl)];j=cand.find(x=>x>=lo&&x<=hi)??(lo>-Infinity?lo:hi<Infinity?hi:cand[0])}
  pl[k]=[j];return normPl(pl)}
 // 標準の間隔とずれている所の注意（p＝種まき→植え付け、h＝植え付け（植え付けがなければ種まき）→収穫）
-function planGaps(c,pl){const{nD,gD,hD,P,G,H}=gapFor(c,pl),w={},lg=(a,b)=>a<b?'短く':'長く';
- if(pl.s.length&&pl.p.length&&P!=null){const d=pl.p[0]-pl.s[0];if(d!==P)w.p=`種まき→植え付けが、標準の育苗期間（約${nD}日）より${lg(d,P)}なっています。`}
- if(pl.h.length&&pl.p.length){if(G!=null){const d=pl.h[0]-pl.p[0];if(d!==G)w.h=`植え付け→収穫が、標準の栽培期間（約${gD}日）より${lg(d,G)}なっています。`}}
- else if(pl.h.length&&pl.s.length&&H!=null){const d=pl.h[0]-pl.s[0];if(d!==H)w.h=`種まき→収穫が、標準の期間（約${hD}日）より${lg(d,H)}なっています。`}
+function planGaps(c,pl){const{nD,gD,hD,P,G,H}=gapFor(c,pl),w={},lg=(a,b)=>a<b?'短め':'長め';
+ if(pl.s.length&&pl.p.length&&P!=null){const d=pl.p[0]-pl.s[0];if(d!==P)w.p=`育苗期間が標準（約${nD}日）より${lg(d,P)}です。`}
+ if(pl.h.length&&pl.p.length){if(G!=null){const d=pl.h[0]-pl.p[0];if(d!==G)w.h=`栽培期間が標準（約${gD}日）より${lg(d,G)}です。`}}
+ else if(pl.h.length&&pl.s.length&&H!=null){const d=pl.h[0]-pl.s[0];if(d!==H)w.h=`収穫までが標準（約${hD}日）より${lg(d,H)}です。`}
  return w}
 const planWarn=(c,pl)=>Object.values(planGaps(c,pl));
 // 標準の適期から外れている作業（その地域に適期のない作業は比べない）。ack＝「確認しました」を押した時の位置で、同じ位置なら聞かない
@@ -887,6 +888,7 @@ function planForm(o={}){
   <div class="pe-top"><label>野菜の種類・栽培方法${cropPick('pl-crop',crop)}</label><div class="pft pe-st" id="pl-st" role="group" aria-label="育て方"></div></div>
   <div class="pe" id="pl-ed"></div>
   <div class="pe-msg" id="pl-msg"></div>
+  <div class="pe-pop" id="pl-pop" hidden></div>
   <div class="pe-tk" id="pl-tk"></div>`,
  ()=>{commit()},
  ()=>{const ed=frm.querySelector('#pl-ed'),cs=frm.querySelector('#pl-crop'),ni=frm.querySelector('#pl-name');
@@ -923,7 +925,7 @@ function planForm(o={}){
    // スライダーの説明（年の横の？で開く）：動かし方・標準の期間・帯の見方・この野菜の注意と出典
    const hg=ed.querySelector("#pl-hg");if(hg)hg.innerHTML=`<p>印を左右に動かして時期を決めます。${two?"冬を越す作業は下の段（次の年）へ動かします。":"この野菜は冬越しをしないので、下の段（次の年）は使いません。"}種まきを動かすと植え付けと収穫が、植え付けを動かすと収穫が、標準の期間をあけて一緒に動きます。前の作業より前（後の作業より後）には動かせず、押された作業も一緒に動きます。種まき・植え付けの印を動かさずにタップすると、その作業を外せます（収穫は外せません）。年の ‹ › で計画全体を1年ずらせます。</p><p>${esc(stdD)}</p><p>薄い帯は${REGIONS[region()][0]}の標準の適期（重なる時期は、先の作業が細く・後の作業が太くなっていきます）、灰色の細い線は同じ野菜のほかの計画です。</p><p class="pe-src">${srcH}</p>`;
    // 確認・注意・「標準どおり」のどれかを、高さの決まった枠に出す（出たり消えたりで画面が伸び縮みしないように）
-   const oddMsg=`${esc(c.b)}は${stName(pl.st)}が一般的ではありません。${noStd?'標準日数がないため、時期の自動連動と修正の提案はしません。':''}`;
+   const oddMsg=`${stName(pl.st)}は一般的ではありません${noStd?'（時期の連動なし）':''}`;
    // 外した作業（育て方で使わない作業は除く）は、枠の上の「＋」で戻せる
    const miss=ACT.filter(([k])=>k!==off&&!pl[k].length);
    const addRow=miss.length?`<p class="pe-adds">外した作業：${miss.map(([k,n,col])=>`<button type="button" class="pe-add" style="--c:${col}" data-add="${k}">＋ ${n}</button>`).join('')}</p>`:'';
@@ -936,10 +938,14 @@ function planForm(o={}){
     const has=x=>list.includes(((x%36)+36)%36);let lo=ref,hi=ref;while(has(lo-1)&&ref-lo<35)lo--;while(has(hi+1)&&hi-ref<35)hi++;
     const d=a<lo?lo-a:a-hi;return (d<=2?'やや':'')+(a<lo?'早い':'遅い')};
    tkDraw();
-   frm.querySelector('#pl-msg').innerHTML=(chg?`<div class="pe-ask"><p>植え付けを外すと、苗を植えずに畑へ直接まく育て方になります。栽培方法を直播きに変更しますか？</p><div class="row"><button type="button" class="primary" id="pl-chg-y">直播きにする</button><button type="button" class="ghost" id="pl-chg-n">やめる</button></div></div>`:ask?`<div class="pe-ask"><p>⚠ ${ask.warn}<br>${ask.q2}</p><div class="row"><button type="button" class="primary" id="pl-fit">合わせる</button><button type="button" class="ghost" id="pl-keep">このままにする</button></div></div>`
-    :ow.length?`<div class="pe-ask pe-win">${ow.map(k=>{const n=ACT.find(a=>a[0]===k)[1];return `<p>⚠ 標準的な${n}期より${early(k,pl[k][0])}ようです。</p>`}).join('')}<div class="row"><button type="button" class="primary" id="pl-ack">確認しました</button></div></div>`
-    :oddP||w.length?`<div class="pe-warn">${addRow}${[oddP?oddMsg:'',...w].filter(Boolean).map(x=>`<p>⚠ ${x}</p>`).join('')}</div>`
-    :`<div class="pe-ok">${addRow}</div>`)};// 問題がないときは何も言わない（外した作業の「＋」だけ）
+   // 選んでもらう必要がある確認（栽培方法の切り替え・標準日数に合わせるか・適期外の確認）は、画面の下に浮かぶポップアップで出す
+   const pop=chg?`<div class="pe-ask"><p>植え付けを外すと直播きになります。栽培方法を直播きに変更しますか？</p><div class="row"><button type="button" class="primary" id="pl-chg-y">直播きにする</button><button type="button" class="ghost" id="pl-chg-n">やめる</button></div></div>`
+    :ask?`<div class="pe-ask"><p>⚠ ${ask.warn}</p><p>${ask.q2}</p><div class="row"><button type="button" class="primary" id="pl-fit">合わせる</button><button type="button" class="ghost" id="pl-keep">このままにする</button></div></div>`
+    :ow.length?`<div class="pe-ask">${ow.map(k=>{const n=ACT.find(a=>a[0]===k)[1];return `<p>⚠ 標準的な${n}期より${early(k,pl[k][0])}ようです。</p>`}).join('')}<div class="row"><button type="button" class="primary" id="pl-ack">確認しました</button></div></div>`:'';
+   const pe=frm.querySelector('#pl-pop');pe.innerHTML=pop;pe.hidden=!pop;
+   // あえて標準から外した計画で残り続ける注意（育苗期間・栽培期間の長短、一般的でない栽培方法）だけを、1行ずつの細い枠に出す。何もなければ枠ごと出さない
+   const ws=[oddP?oddMsg:'',...w.filter(x=>x!==ask?.warn)].filter(Boolean);
+   frm.querySelector('#pl-msg').innerHTML=ws.length||addRow?`<div class="pe-warn">${ws.map(x=>`<p>⚠ ${x}</p>`).join('')}${addRow}</div>`:''};
   // 押した所を通しの旬にする：横の位置で旬、上下どちらの段かで年（段の外へ出ても近い方の段）
   const absAt=e=>{const gs=ed.querySelectorAll('.pe-g'),r0=gs[0].getBoundingClientRect(),r1=gs[1].getBoundingClientRect(),yi=two&&e.clientY>(r0.bottom+r1.top)/2?1:0;
    return yi*36+clamp(Math.floor((e.clientX-r0.left)/r0.width*36),0,35)};
@@ -951,7 +957,7 @@ function planForm(o={}){
   const offer=k=>{const c=CM[crop],g=planGaps(c,pl)[k],q=realign(c,pl,k),qa=x=>q[x][0]+36*(q.y-pl.y),diff=ACT.filter(([x])=>x!==k&&q[x].length&&qa(x)!==pl[x][0]);
    if(!g||!diff.length){ask=null;return}
    const names=diff.map(a=>a[1]).join('と');
-   ask={q,warn:g,q2:`${names}の時期を標準日数に合わせて設定しますか？<br>→ ${diff.map(([x,n])=>`${n} <b>${absName(q,q[x][0])}</b>`).join('・')}`}};
+   ask={q,warn:g,q2:`${names}を標準日数に合わせますか？<br>→ ${diff.map(([x,n])=>`${n} <b>${absName(q,q[x][0])}</b>`).join('・')}`}};
   ed.onpointerdown=e=>{if(e.target.closest('#pl-hgb')){helpG=!helpG;draw();return}const yb=e.target.closest('[data-ys]');if(yb){pl.y+=+yb.dataset.ys;ask=null;draw();return}
    if(!e.target.closest('.pe-g'))return;const k=grabAt(e);e.preventDefault();if(!k)return;
    ask=null;chg=null;drag={k,last:pl[k][0],from:pl[k][0]};draw();ed.setPointerCapture(e.pointerId)};
@@ -976,7 +982,7 @@ function planForm(o={}){
     toast(`${stName(pl.st)}では${k==='s'?'種まき':'植え付け'}は外せません`,false);draw();return}
    const before=pl.y;normPl(pl);if(k!=='s'&&pl[k][0]+36*(pl.y-before)!==from)offer(k);draw()};
   ed.onpointercancel=()=>{drag=null;draw()};
-  frm.querySelector('#pl-msg').onclick=e=>{if(e.target.id==='pl-chg-y'){setStyle(CM[crop],pl,'direct');chg=null;draw()}else if(e.target.id==='pl-chg-n'){chg=null;draw()}else if(e.target.id==='pl-fit'){pl={...ask.q,ack:pl.ack};ask=null;draw()}else if(e.target.id==='pl-keep'){ask=null;draw()}
+  frm.querySelector('#pl-msg').onclick=frm.querySelector('#pl-pop').onclick=e=>{if(e.target.id==='pl-chg-y'){setStyle(CM[crop],pl,'direct');chg=null;draw()}else if(e.target.id==='pl-chg-n'){chg=null;draw()}else if(e.target.id==='pl-fit'){pl={...ask.q,ack:pl.ack};ask=null;draw()}else if(e.target.id==='pl-keep'){ask=null;draw()}
    else if(e.target.id==='pl-ack'){ackAll(CM[crop],pl);draw()}
    else{const a=e.target.closest('[data-add]')?.dataset.add;if(a){ask=null;addTask(CM[crop],pl,a);draw()}}};
   cs.onchange=()=>{crop=cs.value;pl=stdPick(CM[crop],undefined,pl.y);twoSet();ask=null;chg=null;draw()};
