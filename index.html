@@ -99,7 +99,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pc .bd{top:12px;bottom:12px}
 .cal td.m .bd u,.pc .bd u{display:block;text-decoration:none;opacity:.42}
 .pc .bd u{opacity:.3}
-.my-l{display:grid;gap:6px;margin:6px 0}.my-k{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:grid;gap:4px}.my-k h3{margin:0;font-size:15px}.my-k .hint{margin:0}.my-k>button{justify-self:start}.my-row{display:flex;gap:6px;align-items:stretch}.my-row .my-i{flex:1}.my-rv{font-size:12px;padding:0 10px;white-space:nowrap}.my-i{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.my-i small{color:var(--mute);font-size:12px}.my-h{margin:12px 0 2px;font-size:14px}.my-h small{color:var(--mute);font-weight:400;font-size:11px;margin-left:8px}.my-r{display:flex;align-items:center;gap:3px}.my-r select{min-height:32px;padding:0 2px;font-size:13px;width:auto}.my-x{width:28px;min-height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:none}
+.my-l{display:grid;gap:6px;margin:6px 0}.my-k{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:grid;gap:4px}.my-k h3{margin:0;font-size:15px}.my-k .hint{margin:0}.my-k>button{justify-self:start}.my-row{display:flex;gap:6px;align-items:stretch}.my-row .my-i{flex:1}.my-rv{font-size:12px;padding:0 10px;white-space:nowrap}.my-i{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.my-i small{color:var(--mute);font-size:12px}.my-h{margin:12px 0 2px;font-size:14px}.my-h small{color:var(--mute);font-weight:400;font-size:11px;margin-left:8px}.my-r{display:flex;align-items:center;gap:3px}.my-cd{flex-wrap:wrap;row-gap:4px}.my-cd>span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.my-cd input{width:3.4em;min-height:32px;padding:0 4px;text-align:right}.my-r select{min-height:32px;padding:0 2px;font-size:13px;width:auto}.my-x{width:28px;min-height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:none}
 .pc .bdc u{flex:1;opacity:.55;-webkit-mask:repeating-linear-gradient(135deg,#000 0 2px,transparent 2px 5px);mask:repeating-linear-gradient(135deg,#000 0 2px,transparent 2px 5px)}
 .cal u.s,.pc u.s,.cal s.s,.pc s.s{--c:var(--soil)}.cal u.p,.pc u.p,.cal s.p,.pc s.p{--c:var(--leaf)}.cal u.h,.pc u.h,.cal s.h,.pc s.h{--c:var(--tomato)}
 .cal td.m u,.pc u{background:var(--c)}
@@ -331,7 +331,9 @@ const CM=Object.fromEntries(CROPS.map(c=>[c.n,c]));
 const SP={'トマト':[50,60],'ミニトマト':[50,60],'ナス':[60,80],'ピーマン':[45,60],'ジャガイモ':[30,60],'キュウリ':[45,60],'カボチャ':[90,150],'ゴーヤ':[90,100],
  'エダマメ':[25,45],'インゲン':[30,50],'ダイコン':[30,45],'キャベツ':[40,45],'ハクサイ':[45,60],'ブロッコリー':[40,50],'コマツナ':[5,15,'row'],'ニンジン':[10,20,'row'],
  'タマネギ':[12,15],'ネギ':[10,30],'レタス':[30,30],'ホウレンソウ':[5,15,'row'],'サツマイモ':[35,75],'イチゴ':[30,40],'バジル':[30,40],'シソ':[30,40]};
-const spOf=crop=>{const s=SP[crop]||SP[CM[crop]?.b]||[30,40];return{k:s[0],j:s[1],row:s[2]==='row'}};
+// 株間・条間の標準。自分の標準（S.my[].sp={k,j}）があればそちら
+const spStd=crop=>SP[crop]||SP[CM[crop]?.b]||[30,40];
+const spOf=crop=>{const s=spStd(crop),m=S.my?.[crop]?.sp;return{k:m?.k??s[0],j:m?.j??s[1],row:s[2]==='row'}};
 // 範囲（横w×縦h）に、株間k・条間jで並べたときの配置。条は範囲の長い辺に沿って走らせる
 function arrange(w,h,k,j,row){
  const horiz=w>=h,L=horiz?w:h,T=horiz?h:w,rows=Math.max(1,Math.floor(T/j)),per=Math.max(1,Math.floor(L/k));
@@ -828,13 +830,15 @@ function winters(c){const key=c.n+'|'+region();if(key in WIN)return WIN[key];
 const CW={'スイカ（大玉）':{p:[2,0,'ホットキャップやトンネル']},'スイカ（小玉）':{p:[2,0,'ホットキャップやトンネル']},'メロン':{p:[2,0,'ホットキャップやトンネル']},'ズッキーニ':{p:[2,0,'トンネルなどの保温']},
  'ダイコン（初夏まき・夏どり）':{s:[6,0,'マルチとトンネル']},'カブ（小カブ・春まき）':{s:[6,0,'トンネル',['mid','warm']]},'チンゲンサイ':{s:[0,4,'トンネル',['mid','warm']]},
  'レタス（夏秋まき）':{s:[0,3,'トンネル',['mid','warm']]},'ホウレンソウ（秋まき）':{s:[0,6,'トンネル',['mid','warm']]}};
-function condJ(c){const sd=stdJ(c),o={s:[],p:[],h:[]},cw=CW[c.n]||{};
+// その野菜の条件つきの時期：自分の標準（S.my[].cw、地域の指定なし）があればそれ、なければ標準（オリジナルの作型は元の野菜の標準）
+const cwOf=c=>S.my?.[c.n]?.cw??CW[c.n]??(c.cus?CW[c.from]:null)??{};
+function condJ(c){const sd=stdJ(c),o={s:[],p:[],h:[]},cw=cwOf(c);
  for(const k of KS){const e=cw[k];if(!e||!sd[k].length||e[3]&&!e[3].includes(region()))continue;const has=j=>sd[k].includes((j+36)%36);
   for(const j0 of sd[k]){if(!has(j0-1))for(let i=1;i<=e[0];i++){const j=(j0-i+36)%36;if(has(j))break;o[k].push(j)}
    if(!has(j0+1))for(let i=1;i<=e[1];i++){const j=(j0+i)%36;if(has(j))break;o[k].push(j)}}
   o[k]=[...new Set(o[k])]}
  return o}
-const condOf=(c,k,a)=>condJ(c)[k].includes(((a%36)+36)%36)?CW[c.n][k][2]:'';
+const condOf=(c,k,a)=>condJ(c)[k].includes(((a%36)+36)%36)?cwOf(c)[k][2]:'';
 // 自分の標準（設定タブで編集）：S.my={野菜名:{w:{s:[[始め,終わり]],p:[…],h:[…]}, t:'f:p:21,42;…'}}
 // w＝作業適期（スライダーの背景の帯。地域の設定よりこちらを使う）、t＝作業の予定の初期値（''＝何もしない）。どちらも標準と同じなら持たない
 const stdClear=()=>{for(const k in SCH)delete SCH[k];for(const k in WIN)delete WIN[k]};
@@ -1061,7 +1065,7 @@ function planForm(o={}){
    const stdD=`標準の期間：${dd.join('・')}（品種や年の天候で前後します${c.de?'。収穫までの日数は栽培暦からの見積もり':''}）`;
    const srcH=`${c.sn?`${esc(c.sn)}<br>`:''}出典：${(CSRC[c.b]||[]).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i).map(([p,t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(t)}">${esc(p)}</a>`).join('・')||'なし'}（目安の確かさ：${{h:'高',m:'中',l:'低'}[c.q]||'—'}）`;
    // スライダーの説明（年の横の？で開く）：動かし方・標準の期間・帯の見方・この野菜の注意と出典
-   const cwl=KS.filter(k=>cj[k].length).map(k=>`${ACT.find(a=>a[0]===k)[1]}（${CW[c.n][k][2]}）`),mine=S.my?.[c.n]?.w;
+   const cwl=KS.filter(k=>cj[k].length).map(k=>`${ACT.find(a=>a[0]===k)[1]}（${cwOf(c)[k][2]}）`),mine=S.my?.[c.n]?.w;
    const hg=ed.querySelector("#pl-hg");if(hg)hg.innerHTML=`<p>印を左右に動かして時期を決めます。${two?"冬を越す作業は下の段（次の年）へ動かします。":"この野菜は冬越しをしないので、下の段（次の年）は使いません。"}種まきを動かすと植え付けと収穫が、植え付けを動かすと収穫が、標準の期間をあけて一緒に動きます。前の作業より前（後の作業より後）には動かせず、押された作業も一緒に動きます。種まき・植え付けの印を動かさずにタップすると、その作業を外せます（収穫は外せません）。年の ‹ › で計画全体を1年ずらせます。</p><p>${esc(stdD)}</p><p>薄い帯は${mine?"あなたが設定タブで決めた適期":REGIONS[region()][0]+"の標準の適期"}（重なる時期は、先の作業が細く・後の作業が太くなっていきます）、灰色の細い線は同じ野菜のほかの計画です。${cwl.length?`斜線の帯は、条件つきでできる時期です：${cwl.join("、")}。`:""}</p><p class="pe-src">${srcH}</p>`;
    // 確認・注意・「標準どおり」のどれかを、高さの決まった枠に出す（出たり消えたりで画面が伸び縮みしないように）
    const oddMsg=`${stName(pl.st)}は一般的ではありません${noStd?'（時期の連動なし）':''}`;
@@ -1327,19 +1331,34 @@ function cusForm(){let from='';
    setTimeout(()=>myForm(n),0)},
   ()=>frm.querySelector('#cus-from').addEventListener('change',e=>{from=e.target.value}))}
 // ---- 自分の標準を編集する画面（設定タブ）。地域の標準から始めて、作業適期と作業の予定の初期値を変える
-function myForm(name){let crop=CM[name]?name:'',w,t,dd;
+// 条件つきの時期で選べる条件（自分の標準）。標準の条件の書き方がこれと違っても、そのまま選べるようにする
+const CONDS=['マルチ','トンネル','マルチとトンネル','ホットキャップ','べたがけ（不織布）','ハウス'];
+// 標準の条件つきの時期を、自分の標準と同じ形 {作業:[前へ何旬, 後へ何旬, 条件]} で（いまの地域に当てはまるものだけ）
+const cwStd=c=>{const o={},src=CW[c.n]??(c.cus?CW[c.from]:null)??{};for(const k of KS){const e=src[k];if(e&&!(e[3]&&!e[3].includes(region())))o[k]=[e[0],e[1],e[2]]}return o};
+function myForm(name){let crop=CM[name]?name:'',w,t,dd,cw,sp;
  const base=c=>c.w[region()]||c.w.mid,cl=x=>JSON.parse(JSON.stringify(x));
- const load=()=>{const c=CM[crop];if(!c)return;dd={nd:cND(c)??'',d:cDD(c)??''};w=cl(S.my?.[crop]?.w||base(c));t=tDefault(c,null)};load();
+ const load=()=>{const c=CM[crop];if(!c)return;dd={nd:cND(c)??'',d:cDD(c)??''};w=cl(S.my?.[crop]?.w||base(c));t=tDefault(c,null);
+  cw=cl(S.my?.[crop]?.cw??cwStd(c));const s=spOf(crop);sp={k:s.k,j:s.j,row:s.row}};load();
+ const cOpts=sel=>[...(sel&&!CONDS.includes(sel)?[sel]:[]),...CONDS].map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('');
+ // 条件つきの時期の欄：条件と、適期の前・後に何旬広げるか
+ const condRow=(k,n)=>{const e=cw[k];if(!w[k].length)return '';
+  return e?`<span class="my-r my-cd"><span><select data-cc="${k}" aria-label="${n}の条件">${cOpts(e[2])}</select>なら</span><span>適期の前<input type="number" inputmode="numeric" min="0" max="12" value="${e[0]}" data-cn="${k}" data-i="0" aria-label="${n}：適期の前に何旬">旬</span><span>後<input type="number" inputmode="numeric" min="0" max="12" value="${e[1]}" data-cn="${k}" data-i="1" aria-label="${n}：適期の後に何旬">旬</span><button type="button" class="my-x" data-cdel="${k}" aria-label="${n}の条件つきの時期を消す">×</button></span>`
+   :`<button type="button" class="pe-tz" data-cadd="${k}">＋ 条件つき（マルチ・トンネルなど）</button>`};
  const jOpts=sel=>Array.from({length:36},(_,j)=>`<option value="${j}"${j===sel?' selected':''}>${junName(j)}</option>`).join('');
  const body=()=>{const c=CM[crop];if(!c)return '<p class="hint">編集する野菜を選んでください。</p>';
-  return `<h4 class="my-h">作業適期<small>${S.my?.[crop]?.w?'あなたの設定':REGIONS[region()][0]+'の標準'}から変えます</small></h4>`+ACT.map(([k,n,col])=>`<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv">${w[k].map(([a,b],i)=>`<span class="my-r"><select data-wk="${k}" data-i="${i}" data-e="0" aria-label="${n}の始め">${jOpts(a)}</select>〜<select data-wk="${k}" data-i="${i}" data-e="1" aria-label="${n}の終わり">${jOpts(b)}</select><button type="button" class="my-x" data-wdel="${k}" data-i="${i}" aria-label="${n}のこの期間を消す">×</button></span>`).join('')}<button type="button" class="pe-tz" data-wadd="${k}">${w[k].length?'＋ 期間':'なし（＋ 期間）'}</button></div></div>`).join('')
+  return `<h4 class="my-h">作業適期<small>${S.my?.[crop]?.w?'あなたの設定':REGIONS[region()][0]+'の標準'}から変えます</small></h4>`+ACT.map(([k,n,col])=>`<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv">${w[k].map(([a,b],i)=>`<span class="my-r"><select data-wk="${k}" data-i="${i}" data-e="0" aria-label="${n}の始め">${jOpts(a)}</select>〜<select data-wk="${k}" data-i="${i}" data-e="1" aria-label="${n}の終わり">${jOpts(b)}</select><button type="button" class="my-x" data-wdel="${k}" data-i="${i}" aria-label="${n}のこの期間を消す">×</button></span>`).join('')}<button type="button" class="pe-tz" data-wadd="${k}">${w[k].length?'＋ 期間':'なし（＋ 期間）'}</button>${condRow(k,n)}</div></div>`).join('')
+  +`<p class="hint" style="margin:0 0 4px">条件つき：マルチやトンネルなどを使えば、適期の少し前（後）でもできる時期です。計画の画面に斜線で出し、その時期に置いたときは条件を案内します。</p>`
+  +`<h4 class="my-h">株間・条間<small>植えるときに最初に入る間隔</small></h4><div class="pe-tr"><div class="pe-tn"><b>間隔</b></div><div class="pe-tv"><label>${sp.row?'間引き後の株間':'株間'}<input type="number" inputmode="numeric" min="3" max="500" value="${sp.k}" data-sp="k" aria-label="株間（cm）">cm</label><label>条間<input type="number" inputmode="numeric" min="5" max="500" value="${sp.j}" data-sp="j" aria-label="条間（cm）">cm</label></div></div>`
   +`<h4 class="my-h">標準の日数<small>時期を自動で並べるときの間隔</small></h4>${okStyle(c,"nursery")||dd.nd!==""?`<div class="pe-tr"><div class="pe-tn"><b>育苗</b></div><div class="pe-tv"><label>種まきから植え付けまで<input type="number" inputmode="numeric" min="1" max="400" value="${dd.nd}" data-dd="nd" aria-label="育苗日数">日</label></div></div>`:""}<div class="pe-tr"><div class="pe-tn"><b>収穫まで</b></div><div class="pe-tv"><label>${c.hf==="s"?"種まき":"植え付け"}から<input type="number" inputmode="numeric" min="1" max="400" value="${dd.d}" data-dd="d" aria-label="収穫までの日数">日</label></div></div>`
   +`<h4 class="my-h">作業の予定<small>計画に最初に入る回数と日数</small></h4>`+TASKS.map(([k,n,col])=>{const v=t[k]||{b:'p',d:[]};
    return `<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす"${v.d.length?'':' disabled'}>−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`<select data-tb="${k}" aria-label="${n}の基準"><option value="s"${v.b==='s'?' selected':''}>種まき</option><option value="p"${v.b==='p'?' selected':''}>植え付け</option></select>から${tInputs(k,n,v.d,v.b==='s'?'種まき':'植え付け')}`:'<span class="mute">行わない</span>'}</div></div>`}).join('')
   +(c.cus?`<p class="hint">${esc(c.from)}を元にしたオリジナルの作型です。</p>`:'')};
  open(`<div class="pe-hd"><h3 id="my-ttl">標準の書き換え</h3><div class="pe-ibs">${IB('my-reset','reset','元に戻す')}${IB('cus-del','trash','削除',' danger')}${IB('cancel','close','閉じる')}<button class="pe-ib primary" value="ok" title="保存" aria-label="保存">${PIC.ok}<span>保存</span></button></div></div><label>野菜${cropPick('my-crop',crop)}</label><div id="my-b" class="pe-tk"></div>`,()=>{const c=CM[crop];if(!c){toast('野菜を選んでください',false);return false}
-   const W={};for(const k of KS)W[k]=w[k].filter(r=>r.length===2);const T=tEnc(t),same=JSON.stringify(W)===JSON.stringify(base(c)),sameT=T===(TDB_RAW[c.b]??''),ND=dd.nd===''?null:dd.nd,DD=dd.d===''?null:dd.d,sameN=ND===(c.nd??null),sameDD=DD===(c.d??null);
-   mutate('自分の標準を保存しました',()=>{S.my=S.my||{};const N={...(sameN?{}:{nd:ND}),...(sameDD?{}:{d:DD})};if(c.cus)S.my[crop]={w:W,t:T,...N};else if(same&&sameT&&sameN&&sameDD)delete S.my[crop];else S.my[crop]={...(same?{}:{w:W}),...(sameT?{}:{t:T}),...N};stdClear()})},
+   const W={};for(const k of KS)W[k]=w[k].filter(r=>r.length===2);
+   // 条件つきの時期（適期のない作業と、前後とも0旬のものは持たない）・株間・条間。どちらも標準と同じなら持たない
+   const CWS={};for(const k of KS)if(cw[k]&&W[k].length&&(cw[k][0]>0||cw[k][1]>0))CWS[k]=cw[k];const sameCW=JSON.stringify(CWS)===JSON.stringify(cwStd(c)),ss=spStd(crop),sameSP=sp.k===ss[0]&&sp.j===ss[1],X={...(sameCW?{}:{cw:CWS}),...(sameSP?{}:{sp:{k:sp.k,j:sp.j}})};
+   const T=tEnc(t),same=JSON.stringify(W)===JSON.stringify(base(c)),sameT=T===(TDB_RAW[c.b]??''),ND=dd.nd===''?null:dd.nd,DD=dd.d===''?null:dd.d,sameN=ND===(c.nd??null),sameDD=DD===(c.d??null);
+   mutate('自分の標準を保存しました',()=>{S.my=S.my||{};const N={...(sameN?{}:{nd:ND}),...(sameDD?{}:{d:DD})};if(c.cus)S.my[crop]={w:W,t:T,...N,...X};else if(same&&sameT&&sameN&&sameDD&&sameCW&&sameSP)delete S.my[crop];else S.my[crop]={...(same?{}:{w:W}),...(sameT?{}:{t:T}),...N,...X};stdClear()})},
   ()=>{const b=frm.querySelector('#my-b'),rb=frm.querySelector('#my-reset'),db=frm.querySelector('#cus-del');
    // 上の「標準に戻す」は自分の標準を持つふつうの野菜だけ、「削除」はオリジナルの作型だけに出す
    const redraw=()=>{b.innerHTML=body();const c=CM[crop];rb.hidden=!(c&&!c.cus&&S.my?.[crop]);db.hidden=!c?.cus;frm.querySelector("#my-ttl").textContent=c?.cus?"オリジナルの作型":"標準の書き換え"};redraw();
@@ -1348,12 +1367,17 @@ function myForm(name){let crop=CM[name]?name:'',w,t,dd;
    b.onclick=e=>{const g=x=>e.target.closest(x);let el;
     if(el=g('[data-wadd]')){const k=el.dataset.wadd,l=w[k][w[k].length-1],j=l?(l[1]+2)%36:0;w[k].push([j,j]);redraw()}
     else if(el=g('[data-wdel]')){w[el.dataset.wdel].splice(+el.dataset.i,1);redraw()}
+    else if(el=g('[data-cadd]')){cw[el.dataset.cadd]=[2,0,'トンネル'];redraw()}
+    else if(el=g('[data-cdel]')){delete cw[el.dataset.cdel];redraw()}
     else if(el=g('[data-tn]')){const k=el.dataset.tn,v=t[k]||(t[k]={b:'p',d:[]});if(+el.dataset.v>0){const l=v.d[v.d.length-1];v.d.push(l==null?14:l+14)}else v.d.pop();redraw()}
     };
    db.onclick=()=>{if(S.plans.some(r=>r.crop===crop)||S.plants.some(p=>p.crop===crop)){toast('この作型を使っている計画や作物があるため消せません',false);return}
     mutate('オリジナルの作型を消しました',()=>{S.custom=(S.custom||[]).filter(x=>x.n!==crop);delete S.my[crop];S.favs=(S.favs||[]).filter(x=>x!==crop);cusSync();stdClear()});dlg.close()};
    b.onchange=e=>{const s=e.target;
-    if(s.dataset.dd){const v=Math.round(+s.value);dd[s.dataset.dd]=s.value===''||!(v>0)?'':clamp(v,1,400)}
+    if(s.dataset.cc)cw[s.dataset.cc][2]=s.value;
+    else if(s.dataset.cn){cw[s.dataset.cn][+s.dataset.i]=clamp(Math.round(+s.value)||0,0,12);s.value=cw[s.dataset.cn][+s.dataset.i]}
+    else if(s.dataset.sp){const v=Math.round(+s.value),k=s.dataset.sp;if(v>0)sp[k]=clamp(v,k==='k'?3:5,500);s.value=sp[k]}
+    else if(s.dataset.dd){const v=Math.round(+s.value);dd[s.dataset.dd]=s.value===''||!(v>0)?'':clamp(v,1,400)}
     else if(s.dataset.wk){w[s.dataset.wk][+s.dataset.i][+s.dataset.e]=+s.value}
     else if(s.dataset.tb){t[s.dataset.tb].b=s.value;redraw()}
     else if(s.dataset.td){tSetGap(t[s.dataset.td].d,+s.dataset.i,s.value);redraw()}}})}
@@ -1362,7 +1386,7 @@ const bedOpts=sel=>S.beds.map(b=>`<option value="${b.id}"${b.id===sel?' selected
 const cropOpts=sel=>CROPS.map(c=>`<option${c.n===sel?' selected':''}>${c.n}</option>`).join('');
 // ---- 野菜を検索して選ぶ欄（選択肢が多くなっても、名前の一部を打てば候補が絞れる）
 // 入力欄の value がそのまま野菜名。選び終えた時だけ change を出すので、select と同じように使える。empty＝空を許す時の表示（例「（全体）」）
-const kanaKey=s=>String(s||'').replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).replace(/[\s　（）()・]/g,'').toLowerCase();
+const kanaKey=s=>String(s||'').replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).replace(/[\s　（${cwOf(c)[k][2]}）()・]/g,'').toLowerCase();
 const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id}"${name?` name="${name}"`:''} class="cp-in" value="${esc(sel||'')}" data-empty="${esc(empty)}" placeholder="${esc(empty||'野菜名で検索')}" autocomplete="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false"><span class="cp-list" role="listbox" hidden></span></span>`;
 {const okV=(inp,v)=>v===''?!!inp.dataset.empty:!!CM[v];
  const list=inp=>inp.parentNode.querySelector('.cp-list');
