@@ -168,7 +168,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pe-tk{display:grid;gap:6px}.pe-tkh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}.pe-tkh small{color:var(--mute);font-size:11px;flex:1}.pe-tkh button{min-height:32px;padding:0 10px;font-size:12px}
 .pe-tr{display:grid;grid-template-columns:5.4em 1fr;align-items:start;gap:6px;border-top:1px solid var(--line);padding-top:6px}.pe-tn b{font-size:12px;line-height:1.3;color:var(--c)}
 .pe-tv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px}.pe-tv select{min-height:32px;padding:0 4px;font-size:13px;width:auto}.pe-tv label{display:flex;align-items:center;gap:2px;margin:0;font-size:13px}.pe-tv input{width:2.9em;min-height:32px;padding:0 3px;text-align:right;font-size:14px}.pe-tv .mute{color:var(--mute)}
-.pe-tn{display:grid;gap:4px}.pe-tb{display:flex;gap:4px}.pe-tb button{width:30px;min-height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px;line-height:1}.pe-tb button:disabled{opacity:.35}.pe-tw{flex-basis:100%;color:var(--mute);font-size:11px}
+.pe-tn{display:grid;gap:4px}.pe-t0{align-items:center;padding-top:2px}.pe-t0 .pe-tn b{padding:0}.pe-tz{min-height:28px;padding:0 10px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--mute);font-size:12px}.pe-tb{display:flex;gap:4px}.pe-tb button{width:30px;min-height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px;line-height:1}.pe-tb button:disabled{opacity:.35}.pe-tw{flex-basis:100%;color:var(--mute);font-size:11px}
 .pe-win{border-color:var(--soil)!important;background:color-mix(in srgb,var(--soil) 10%,transparent)!important}
 .yrnav{display:flex;align-items:center;gap:6px}.yrnav b{font-size:17px}.yrnav .ghost{min-width:40px;padding:0 10px}
 .cal td:first-child,.cal th:first-child{width:6.2em;max-width:6.2em;overflow:hidden}
@@ -678,19 +678,23 @@ const JUN=['上旬','中旬','下旬'],ACT=[['s','種まき','var(--soil)'],['p'
 // 並びはおおよその作業の順。成長に合わせて前後する「予定」なので、旬ではなく基準の作業からの日数で持つ
 const TASKS=[['thin','間引き','#8a9a3b'],['fert','追肥','#7a5536'],['hill','土寄せ','#a0703c'],['stake','支柱・誘引','#4f7f9e'],['prune','剪定・芽かき','#5b8a4a'],['pest','病害虫対策','#b0463c']];
 const tCopy=t=>JSON.parse(JSON.stringify(t||{}));
-// 野菜（基本の名前）ごとの標準の日数。t＝間引き f＝追肥 h＝土寄せ k＝支柱・誘引 r＝剪定・芽かき（摘心・つる返しなど） x＝病害虫対策。
-// 一般的な家庭菜園の栽培手順をもとにした目安（出典ごとの確認はまだ）。s＝種まきから、p＝植え付けから
-const TDB_RAW={'トマト':'f:p:21,42,63;k:p:0,21,42;r:p:14,28,42;x:p:10','ミニトマト':'f:p:21,42,63;k:p:0,21,42;r:p:14,28,42;x:p:10',
-'ナス':'f:p:21,42,63;k:p:0,30;r:p:21,60;x:p:10','ピーマン':'f:p:21,42,63;k:p:0,30;r:p:14;x:p:10','シシトウ':'f:p:21,42,63;k:p:0,30;r:p:14;x:p:10','トウガラシ':'f:p:21,42,63;k:p:0,30;r:p:14;x:p:10',
-'キュウリ':'f:p:14,28,42;k:p:0,14,28;r:p:14,28;x:p:7','ゴーヤ':'f:p:21,42;k:p:0,21;r:p:21;x:p:14','カボチャ':'f:p:30;r:p:30;x:p:14','スイカ':'f:p:30;r:p:21;x:p:14','メロン':'f:p:30;r:p:21;x:p:14','ズッキーニ':'f:p:21,42;k:p:14;x:p:10',
-'オクラ':'t:s:14,28;f:p:21,42;x:p:14','トウモロコシ':'t:s:14;f:s:30,50;h:s:30,50;x:s:50','エダマメ':'t:s:14;h:s:21,35;x:s:40','インゲン':'t:s:14;f:s:30;k:s:14;x:s:30','エンドウ':'f:s:120;k:s:100;x:s:150','ソラマメ':'f:s:120;h:s:120;r:s:150;x:s:150','ラッカセイ':'f:s:30;h:s:50',
-'ジャガイモ':'f:p:28,50;h:p:28,50;r:p:30;x:p:40','サツマイモ':'r:p:60,90;x:p:30','サトイモ':'f:p:40,70;h:p:40,70;r:p:60','ショウガ':'f:p:60,90;h:p:60,90',
-'ダイコン':'t:s:7,14,25;f:s:14,25;h:s:14,25;x:s:7','カブ':'t:s:7,14,21;f:s:21','ニンジン':'t:s:20,40;f:s:40;h:s:40','ゴボウ':'t:s:14,30;f:s:30,60;h:s:60',
-'キャベツ':'f:p:21,42;h:p:21,42;x:p:7','ブロッコリー':'f:p:21,42;h:p:21;x:p:7','カリフラワー':'f:p:21,42;h:p:21;x:p:7','ハクサイ':'f:p:14,30;h:p:14;x:p:7','レタス':'f:p:21;x:p:14','リーフレタス':'t:s:14,21;f:p:14',
+// 野菜（基本の名前）ごとの標準の日数。t＝間引き f＝追肥 h＝土寄せ k＝支柱・誘引 r＝剪定・芽かき（摘心・整枝・つる返しなど） x＝病害虫対策。s＝種まきから、p＝植え付けから
+// 2026年12月に公開の栽培資料（県の栽培指針・種苗/資材メーカーや農機メーカーの家庭菜園ページ）と突き合わせた目安。
+// 資料の多くは「本葉3〜4枚」「開花したら」「結球始め」のように生育の段階で書いているので、その段階に届くおおよその日数に直した。
+// TCHK にない野菜は、資料で日数を確かめられていない（一般的なやり方からの目安のまま）
+const TDB_RAW={'トマト':'f:p:25,45,65;k:p:0,21,42;r:p:14,28,42;x:p:10','ミニトマト':'f:p:25,45,65;k:p:0,21,42;r:p:14,28,42;x:p:10',
+'ナス':'f:p:14,28,42,56;k:p:0,14;r:p:14,100;x:p:10','ピーマン':'f:p:35,49,63;k:p:0,14;r:p:14;x:p:10','シシトウ':'f:p:35,49,63;k:p:0,14;r:p:14;x:p:10','トウガラシ':'f:p:35,49,63;k:p:0,14;r:p:14;x:p:10',
+'キュウリ':'f:p:14,28,42,56;k:p:0,7,14,21;r:p:14,28;x:p:7','ゴーヤ':'f:p:21,42;k:p:0,21;r:p:21;x:p:14','カボチャ':'f:p:40;r:p:12,30;x:p:14','スイカ':'f:p:40;r:p:12,30;x:p:14','メロン':'f:p:40;r:p:12,30;x:p:14','ズッキーニ':'f:p:21,42;k:p:14;x:p:10',
+'オクラ':'t:s:14,25;f:s:55,69,83;x:s:40','トウモロコシ':'t:s:20;f:s:30,55;h:s:30,55;x:s:60','エダマメ':'t:s:14;f:s:25;h:s:25,40;x:s:45','インゲン':'t:s:14;f:s:55;k:s:14;x:s:30','エンドウ':'f:s:30,150;k:s:110;x:s:150','ソラマメ':'f:s:20,40,60,80;h:s:120;r:s:150;x:s:160','ラッカセイ':'h:s:40',
+'ジャガイモ':'f:p:30,55;h:p:30,55;r:p:30;x:p:40','サツマイモ':'r:p:45,75','サトイモ':'f:p:45,75;h:p:45,75;r:p:60','ショウガ':'f:p:60,90;h:p:60,90',
+'ダイコン':'t:s:10,20,30;f:s:20,30;h:s:20,30;x:s:7','カブ':'t:s:10,20,28;f:s:20','ニンジン':'t:s:25,45;f:s:40,60;h:s:40,60','ゴボウ':'t:s:15,30;f:s:30,60;h:s:60',
+'キャベツ':'f:p:14,28;h:p:14,28;x:p:7','ブロッコリー':'f:p:15,35;h:p:35;x:p:7','カリフラワー':'f:p:15,35;h:p:35;x:p:7','ハクサイ':'f:p:14,30;h:p:30;x:p:7','レタス':'f:p:21;x:p:14','リーフレタス':'t:s:14,21;f:p:14',
 'チンゲンサイ':'t:s:7,14,21;f:s:21','コマツナ':'t:s:7,14;f:s:20','ホウレンソウ':'t:s:7,14,21;f:s:21','ミズナ':'t:s:7,14,21;f:s:21','シュンギク':'t:s:7,14,21;f:s:30','ルッコラ':'t:s:7,14','ミツバ':'t:s:14;f:s:30',
-'セロリ':'f:p:21,42,63;h:p:60;x:p:14','パセリ':'f:p:30,60;x:p:14','シソ':'t:s:14;f:p:30,60;r:p:30','バジル':'f:p:30,60;r:p:30','モロヘイヤ':'f:p:30,60;r:p:20',
-'タマネギ':'f:p:30,100,130;x:p:150','ネギ':'f:p:30,60,90;h:p:30,60,90,110','ニラ':'f:p:30,60;h:p:30','ニンニク':'f:p:30,150;r:p:200','ラッキョウ':'f:p:30,150','ワケギ':'f:p:30',
-'アスパラガス':'f:p:60,120;k:p:60','イチゴ':'f:p:30,120;r:p:150;x:p:150'};
+'セロリ':'f:p:21,42,63;h:p:60;x:p:14','パセリ':'f:p:30,60;x:p:14','シソ':'t:s:14;f:p:30,60;r:p:30','バジル':'f:p:30,60;r:p:20','モロヘイヤ':'f:p:30,60;r:p:20',
+'タマネギ':'f:p:30,80,110;x:p:150','ネギ':'f:p:30,60,90,120;h:p:30,60,90,120','ニラ':'f:p:30,60;h:p:30','ニンニク':'f:p:60,150;r:p:30,210','ラッキョウ':'f:p:30;h:p:190','ワケギ':'f:p:30;h:p:30',
+'アスパラガス':'f:p:60,120;k:p:60','イチゴ':'f:p:25,120;r:p:150;x:p:150'};
+// 資料で時期を確かめた野菜
+const TCHK=new Set(['トマト','ミニトマト','ナス','ピーマン','シシトウ','トウガラシ','キュウリ','カボチャ','スイカ','メロン','オクラ','トウモロコシ','エダマメ','インゲン','エンドウ','ソラマメ','ラッカセイ','ジャガイモ','サツマイモ','サトイモ','ショウガ','ダイコン','カブ','ニンジン','ゴボウ','キャベツ','ブロッコリー','カリフラワー','コマツナ','タマネギ','ネギ','ニンニク','ラッキョウ','ワケギ','イチゴ','バジル']);
 const TK={t:'thin',f:'fert',h:'hill',k:'stake',r:'prune',x:'pest'};
 // その野菜の標準の作業予定（基準の作業がない栽培方法なら、もう一方の作業から数える）
 function tDefault(c,pl){const t={},raw=TDB_RAW[c.b]||'';
@@ -922,15 +926,16 @@ function planForm(o={}){
   let helpG=false;// 時期の決め方の説明を開いているか
   const hb=frm.querySelector('#pl-help'),hf=frm.querySelector('#pl-hf');hb.onclick=()=>{hf.hidden=!hf.hidden;hb.setAttribute('aria-pressed',!hf.hidden)};
   // 細かい作業の予定：作業ごとに「種まき／植え付けから」「何日後」を回数分だけ入れる（＋−で回数を変える）。初めは野菜ごとの標準の日数
-  const tk=frm.querySelector('#pl-tk');
+  const tk=frm.querySelector('#pl-tk'),tOpen=new Set();// 行わない作業は1行にたたみ、「行わない」をタップした作業だけ回数の設定を出す
   const tkDraw=()=>{if(!tValid(pl.t))pl.t=tDefault(CM[crop],pl);
    const has=b=>pl[b]?.length>0;for(const v of Object.values(pl.t))if(!has(v.b)&&has(v.b==='s'?'p':'s'))v.b=v.b==='s'?'p':'s';// 栽培方法を変えて基準の作業がなくなったら、もう一方から数える
    const tj=tJuns(pl),bs=['s','p'].filter(has);
-   tk.innerHTML=`<div class="pe-tkh"><b>作業の予定</b><small>日数は目安。成長に合わせて前後します</small><button type="button" class="ghost" id="pl-tstd">標準の日数</button></div>`+TASKS.map(([k,n,col])=>{const v=pl.t[k]||{b:bs.includes('p')?'p':bs[0]||'s',d:[]};
+   tk.innerHTML=`<div class="pe-tkh"><b>作業の予定</b><small>日数は目安。成長に合わせて前後します${TCHK.has(CM[crop].b)?"":"（この野菜の標準の日数は資料で未確認）"}</small><button type="button" class="ghost" id="pl-tstd">標準の日数</button></div>`+TASKS.map(([k,n,col])=>{const v=pl.t[k]||{b:bs.includes('p')?'p':bs[0]||'s',d:[]};
     const base=bs.length>1?`<select data-tb="${k}" aria-label="${n}の基準">${bs.map(b=>`<option value="${b}"${v.b===b?' selected':''}>${b==='s'?'種まき':'植え付け'}</option>`).join('')}</select>`:`<span>${v.b==='s'?'種まき':'植え付け'}</span>`;
+    if(!v.d.length&&!tOpen.has(k))return `<div class="pe-tr pe-t0" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv"><button type="button" class="pe-tz" data-tz="${k}" aria-label="${n}の予定を入れる">行わない</button></div></div>`;
     return `<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす"${v.d.length?"":" disabled"}>−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`${base}から${v.d.map((x,i)=>`<label><input type="number" inputmode="numeric" min="0" max="400" value="${x}" data-td="${k}" data-i="${i}" aria-label="${n} ${i+1}回目（日後）">日</label>`).join('')}`:'<span class="mute">行わない</span>'}
      ${tj[k]?.length?`<small class="pe-tw">→ ${tj[k].map(a=>absName(pl,a)).join('・')}</small>`:''}</div></div>`}).join('')};
-  tk.onclick=e=>{const b=e.target.closest('[data-tn]');if(e.target.id==='pl-tstd'){pl.t=tDefault(CM[crop],pl);tkDraw();return}if(!b)return;
+  tk.onclick=e=>{const z=e.target.closest('[data-tz]');if(z){tOpen.add(z.dataset.tz);tkDraw();return}const b=e.target.closest('[data-tn]');if(e.target.id==='pl-tstd'){pl.t=tDefault(CM[crop],pl);tkDraw();return}if(!b)return;
    const k=b.dataset.tn,v=pl.t[k]||(pl.t[k]={b:pl.p.length?'p':'s',d:[]});
    if(+b.dataset.v>0){const last=v.d[v.d.length-1];v.d.push(last==null?14:last+14)}else v.d.pop();tkDraw()};// 増やした回は前の回の2週間後
   tk.onchange=e=>{const s=e.target.closest('[data-tb]'),i=e.target.closest('[data-td]');
