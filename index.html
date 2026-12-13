@@ -327,6 +327,8 @@ const SCH={};
 const sched=c=>{const key=region()+'|'+c.n;return SCH[key]||(SCH[key]=(r=>({s:jRange(r.s),p:jRange(r.p),h:jRange(r.h)}))(S.my?.[c.n]?.w||c.w[region()]||c.w.mid))};
 const inRegion=c=>{const x=sched(c);return x.s.length+x.p.length+x.h.length>0};// この地域で育てる時期があるか
 const CM=Object.fromEntries(CROPS.map(c=>[c.n,c]));
+// 選ぶ候補から外した野菜（資料が少ないため）。前からの記録・計画が表示できるようデータは残す
+const HIDE=new Set(['ミツバ']),shown=c=>!HIDE.has(c.n);
 // 一般的な株間・条間（cm）。row=すじまき（条で育て、間引き後の株間を k とする）
 const SP={'トマト':[50,60],'ミニトマト':[50,60],'ナス':[60,80],'ピーマン':[45,60],'ジャガイモ':[30,60],'キュウリ':[45,60],'カボチャ':[90,150],'ゴーヤ':[90,100],
  'エダマメ':[25,45],'インゲン':[30,50],'ダイコン':[30,45],'キャベツ':[40,45],'ハクサイ':[45,60],'ブロッコリー':[40,50],'コマツナ':[5,15,'row'],'ニンジン':[10,20,'row'],
@@ -447,7 +449,7 @@ function vToday(){
  const soon=S.plants.filter(p=>!p.pend).map(p=>({p,h:harvestInfo(p)})).filter(x=>x.h&&x.h.left<=14).sort((a,b)=>a.h.left-b.h.left);
  // 今月が種まき・植え付け・収穫の時期に入る野菜（区分はまとめて野菜名で出す）
  const inM=a=>a.some(j=>Math.floor(j/3)===m-1),uniq=a=>[...new Set(a)];
- const sow=uniq(CROPS.filter(c=>{const x=sched(c);return inM(x.s)||inM(x.p)}).map(c=>c.b)),hv=uniq(CROPS.filter(c=>inM(sched(c).h)).map(c=>c.b));
+ const sow=uniq(CROPS.filter(c=>{const x=sched(c);return shown(c)&&(inM(x.s)||inM(x.p))}).map(c=>c.b)),hv=uniq(CROPS.filter(c=>shown(c)&&inM(sched(c).h)).map(c=>c.b));
  const row=x=>{
   if(x.k==='start'){const b=bedOf(x.p.bed);return `<div class="task"><div class="ic" style="background:${CM[x.p.crop]?.c||'#888'}"></div><div class="t"><b>${esc(label(x.p))}の${startName(x.p)}</b><span>${esc(b?.name||'')}に配置済み · </span><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></div><button class="done" data-start="${x.p.id}">済</button></div>`}
   if(x.k==='rt')return `<div class="task"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(x.r.name)}</b><span>${x.r.every?'定期':'一回のみ'}・${esc(rtTarget(x.r))} · </span><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></div><button class="done" data-rtdone="${x.r.id}">済</button></div>`;
@@ -965,7 +967,7 @@ function calRows(all,yr){
  // 計画と結びついていない作付けは、植えた年から収穫の目安（まだ育てていれば今年）の年までだけ出す
  const pYrs=p=>{const c=CM[p.crop],e=addD(p.planted,(c&&(cDD(c)||c.d))||0);return[parse(p.planted).getFullYear(),Math.max(YEAR(),parse(e).getFullYear())]};
  for(const p of S.plants)if(!L.byPlant[p.id]){const[a,b]=pYrs(p);if(yr!=null&&(yr<a||yr>b))continue;rows.push({key:'plant:'+p.id,crop:p.crop,pl:stdJ(CM[p.crop]),plant:p,st:p.pend?'todo':'grow',placed:p.pend?p:undefined})}
- if(all)for(const c of CROPS)if(!rows.some(x=>x.crop===c.n))rows.push({key:'crop:'+c.n,crop:c.n,pl:stdJ(c),st:'std'});
+ if(all)for(const c of CROPS)if(shown(c)&&!rows.some(x=>x.crop===c.n))rows.push({key:'crop:'+c.n,crop:c.n,pl:stdJ(c),st:'std'});
  const ord=Object.fromEntries(CROPS.map((c,i)=>[c.n,i])),first=x=>Math.min(99,...(x.span?[x.span[0]]:[]),...x.pl.s,...x.pl.p);
  rows.sort((a,b)=>ord[a.crop]-ord[b.crop]||first(a)-first(b));
  const cnt={},idx={};rows.forEach(x=>cnt[x.crop]=(cnt[x.crop]||0)+1);
@@ -1383,7 +1385,7 @@ function myForm(name){let crop=CM[name]?name:'',w,t,dd,cw,sp;
     else if(s.dataset.td){tSetGap(t[s.dataset.td].d,+s.dataset.i,s.value);redraw()}}})}
 // 見取り図が2つ以上あれば「庭／北の畝」のように見取り図の名前もつける
 const bedOpts=sel=>S.beds.map(b=>`<option value="${b.id}"${b.id===sel?' selected':''}>${S.gardens.length>1?esc(gOf(b).name)+'／':''}${esc(b.name)}</option>`).join('');
-const cropOpts=sel=>CROPS.map(c=>`<option${c.n===sel?' selected':''}>${c.n}</option>`).join('');
+const cropOpts=sel=>CROPS.filter(c=>shown(c)||c.n===sel).map(c=>`<option${c.n===sel?' selected':''}>${c.n}</option>`).join('');
 // ---- 野菜を検索して選ぶ欄（選択肢が多くなっても、名前の一部を打てば候補が絞れる）
 // 入力欄の value がそのまま野菜名。選び終えた時だけ change を出すので、select と同じように使える。empty＝空を許す時の表示（例「（全体）」）
 const kanaKey=s=>String(s||'').replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).replace(/[\s　（${cwOf(c)[k][2]}）()・]/g,'').toLowerCase();
@@ -1391,7 +1393,7 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
 {const okV=(inp,v)=>v===''?!!inp.dataset.empty:!!CM[v];
  const list=inp=>inp.parentNode.querySelector('.cp-list');
  const draw=(inp,q)=>{const k=kanaKey(q),L=list(inp);
-  const items=[...(inp.dataset.empty&&!k?[['',inp.dataset.empty,'']]:[]),...CROPS.filter(c=>!k||kanaKey(c.n).includes(k)||kanaKey(c.f).includes(k)).map(c=>[c.n,c.n,inRegion(c)?c.f:'この地域は時期なし'])];
+  const items=[...(inp.dataset.empty&&!k?[['',inp.dataset.empty,'']]:[]),...CROPS.filter(c=>shown(c)&&(!k||kanaKey(c.n).includes(k)||kanaKey(c.f).includes(k))).map(c=>[c.n,c.n,inRegion(c)?c.f:'この地域は時期なし'])];
   inp._items=items;inp._act=Math.max(0,items.findIndex(x=>x[0]===inp.value));if(k)inp._act=0;
   L.innerHTML=items.length?items.map(([v,n,f],i)=>`<span class="cp-o${i===inp._act?' on':''}" role="option" data-v="${esc(v)}" aria-selected="${i===inp._act}">${esc(n)}${f?`<small>${esc(f)}</small>`:''}</span>`).join(''):'<span class="cp-none">見つかりません</span>';
   L.hidden=false;inp.setAttribute('aria-expanded','true');place(inp);L.querySelector('.on')?.scrollIntoView({block:'nearest'})};
@@ -1420,7 +1422,7 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
  // スマホでは一覧に触れた時に入力欄からフォーカスが外れてキーボードが閉じ、その間に一覧が消えて click が別の所に届くことがあるため、
  // click には頼らず、押した候補を覚えておいて離した時に選ぶ。押している間は入力欄から離れても一覧を閉じない
  let tap=null;
- const leave=t=>{hide(t);const v=t.value.trim(),m=CROPS.find(c=>kanaKey(c.n)===kanaKey(v));const w=v===''&&t.dataset.empty?'':m?m.n:null;
+ const leave=t=>{hide(t);const v=t.value.trim(),m=CROPS.find(c=>shown(c)&&kanaKey(c.n)===kanaKey(v));const w=v===''&&t.dataset.empty?'':m?m.n:null;
   if(w===null||!okV(t,w)){t.value=t.dataset.prev||'';return}t.value=w;if(w!==t.dataset.prev){t.dataset.prev=w;t.dispatchEvent(new Event('change',{bubbles:true}))}};
  // 一覧の外を押したら、入力欄から離れて開いたままの一覧を閉じる
  document.addEventListener('pointerdown',e=>{if(e.target.closest?.('.cp'))return;for(const L of document.querySelectorAll('.cp-list:not([hidden])')){const t=L.closest('.cp').querySelector('.cp-in');if(document.activeElement!==t)leave(t)}});
