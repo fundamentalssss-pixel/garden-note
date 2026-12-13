@@ -1177,7 +1177,7 @@ function vMonth(){
  const e=ev[selDay]||{logs:[],tasks:[],harv:[]},sd=parse(selDay),wk='日月火水木金土'[sd.getDay()];
  loadWx(mY,mM);
  const sx=S.loc&&WX.loc===locKey()?WX.days[selDay]:null;
- const wxLine=!S.loc?'<div class="wxbar">所在地を設定すると、毎日の天気と最高・最低気温が表示されます。<button class="ghost" id="setloc">所在地を設定</button></div>'
+ const wxLine=!S.loc?'<div class="wxbar">設定タブで所在地を入れると、毎日の天気と最高・最低気温が表示されます。</div>'
   :`<div class="wxbar">${esc(S.loc.name)}の天気${wxErr?` · <span class="late">${wxErr}</span>`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></div>
   <div class="wxbar wkey"><span><i style="background:var(--w-sun)"></i>晴れ</span><span><i style="background:var(--w-cloud)"></i>曇り</span><span><i style="background:var(--w-rain)"></i>雨</span><span><i style="background:var(--w-snow)"></i>雪</span><span><i class="half"></i>左上が午前（6〜12時）・右下が午後（12〜18時）</span><span>色の薄い日は予報</span></div>`;
  const sj=junOf(selDay),sp=sd.getFullYear()===mY&&sd.getMonth()===mM?jc[sj]:jp(sj);
@@ -1688,7 +1688,7 @@ view.addEventListener('click',e=>{
  else if(el=q('#gset'))gardenForm();
  else if(el=q('#gadd'))gardenForm(true);
  else if(el=q('[data-gid]')){if(el.dataset.gid!==S.gid){S.gid=el.dataset.gid;selBed=null;save();render()}}
- else if(el=q('#basic')||q('#setloc'))basicForm();
+ else if(el=q('#basic'))basicForm();
  else if(el=q('[data-pk]')){const P=prof(),k=el.dataset.pk,v=el.dataset.pv,multi=PROF.find(x=>x[0]===k)[2];
   if(multi){const a=P[k]||[];P[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]}else P[k]=P[k]===v?'':v;
   save();const y=scrollY;render();scrollTo(0,y)}
