@@ -169,7 +169,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .cal tr.st-todo td.m{opacity:.4}.cal tr.st-todo td:first-child>*{opacity:.5}
 .cal i.spn{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:var(--ink);opacity:.35}
 .cal i.spn.a{left:50%}.cal i.spn.b{right:50%}
-.pe-j{display:grid;grid-template-columns:repeat(36,minmax(0,1fr));font-size:9px;color:var(--mute);text-align:center;line-height:1}
+
 .pe-tip{margin:0;font-weight:700;height:1.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .day em{display:flex;gap:1px;width:100%;padding:0 3px}
 .day em u{flex:1;height:4px;border-radius:2px;text-decoration:none}
@@ -880,8 +880,7 @@ function planForm(o={}){
    const row=yi=>`<div class="pe-g" data-yr="${yi}"><em class="pe-yl">${pl.y+yi}</em>${Array.from({length:36},(_,j)=>{const a=j+36*yi,mk=ACT.filter(([k])=>pl[k][0]===a);
     return `<div class="pc${j%3===0?' j0':''}${a===nA?' now':''}">${bandHtml(bd[j])}${mk.length?`<span class="mk">${mk.map(([k,nm])=>`<s class="${k}${drag?.k===k?' grab':''}">${nm[0]}</s>`).join('')}</span>`:''}${oth.length?`<i class="oth${oj.has(a)?' on':''}"></i>`:''}</div>`}).join('')}</div>`;
    ed.innerHTML=`<div class="pe-yr"><button type="button" data-ys="-1" aria-label="計画を1年前へ">‹</button><b>${pl.y}年〜${pl.y+1}年</b><button type="button" data-ys="1" aria-label="計画を1年後へ">›</button></div><div class="pe-m">${Array.from({length:12},(_,i)=>`<b class="${nA>=0&&nA<72&&i===Math.floor(nA%36/3)?'now':''}">${i+1}</b>`).join('')}</div>
-   ${row(0)}${row(1)}
-   <div class="pe-j">${Array.from({length:12},()=>'<span>上</span><span>中</span><span>下</span>').join('')}</div>`;
+   ${row(0)}${row(1)}`;
    // 一般的でない育て方は、その育て方らしい作業（直播きは種まき、育苗・苗植え付けは植え付け）を置いた時に注意を出す
    const c=CM[crop],sg=gapFor(c,pl),w=planWarn(c,pl),off=offOf(pl.st),odd=rareStyle(c,pl.st),oddP=odd&&(pl.st==='direct'?pl.s.length:pl.p.length)>0;
    const noStd=pl.st==='direct'?sg.H==null:pl.st==='nursery'?sg.P==null||sg.G==null:sg.G==null;
@@ -897,10 +896,13 @@ function planForm(o={}){
    const addRow=miss.length?`<p class="pe-adds">外した作業：${miss.map(([k,n,col])=>`<button type="button" class="pe-add" style="--c:${col}" data-add="${k}">＋ ${n}</button>`).join('')}</p>`:'';
    // 標準の適期から外れた作業は、直す案は出さずに確かめるだけ（「確認しました」で消え、同じ位置のままなら次から聞かない）
    const ow=drag?[]:outWin(c,pl),sd=stdJ(c);
+   // 標準の適期のいちばん近い端と比べて「早い／遅い」を決める（2旬以内なら「やや」を付ける）
+   const early=(a,list)=>{const j=((a%36)+36)%36;let f=99,b=99;for(const s of list){f=Math.min(f,(s-j+36)%36);b=Math.min(b,(j-s+36)%36)}
+    const d=Math.min(f,b);return (d<=2?'やや':'')+(f<=b?'早い':'遅い')};
    frm.querySelector('#pl-msg').innerHTML=(ask?`<div class="pe-ask"><p>⚠ ${ask.warn}<br>${ask.q2}</p><div class="row"><button type="button" class="primary" id="pl-fit">合わせる</button><button type="button" class="ghost" id="pl-keep">このままにする</button></div></div>`
-    :ow.length?`<div class="pe-ask pe-win">${ow.map(k=>{const n=ACT.find(a=>a[0]===k)[1];return `<p>⚠ ${n} <b>${absName(pl,pl[k][0])}</b> は、標準の${n}の時期（${spanText(sd[k])}）から外れています。</p>`}).join('')}<div class="row"><button type="button" class="primary" id="pl-ack">確認しました</button></div></div>`
+    :ow.length?`<div class="pe-ask pe-win">${ow.map(k=>{const n=ACT.find(a=>a[0]===k)[1];return `<p>⚠ 標準的な${n}期より${early(pl[k][0],sd[k])}ようです。</p>`}).join('')}<div class="row"><button type="button" class="primary" id="pl-ack">確認しました</button></div></div>`
     :oddP||w.length?`<div class="pe-warn">${addRow}${[oddP?oddMsg:'',...w].filter(Boolean).map(x=>`<p>⚠ ${x}</p>`).join('')}</div>`
-    :`<div class="pe-ok">${addRow}<p>✓ 標準の期間どおりの計画です。</p></div>`)};
+    :`<div class="pe-ok">${addRow}</div>`)};// 問題がないときは何も言わない（外した作業の「＋」だけ）
   // 押した所を通しの旬にする：横の位置で旬、上下どちらの段かで年（段の外へ出ても近い方の段）
   const absAt=e=>{const gs=ed.querySelectorAll('.pe-g'),r0=gs[0].getBoundingClientRect(),r1=gs[1].getBoundingClientRect(),yi=e.clientY>(r0.bottom+r1.top)/2?1:0;
    return yi*36+clamp(Math.floor((e.clientX-r0.left)/r0.width*36),0,35)};
