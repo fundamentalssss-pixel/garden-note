@@ -143,7 +143,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pe-sum b{color:var(--c)}
 .pe-msg{display:grid;margin-top:-4px}.pe-msg:empty{display:none}
 .pe-hd{position:sticky;top:0;z-index:5;margin:-18px -18px 0;padding:12px 12px 8px 18px;background:var(--card);display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
-.pe-hd h3{flex:1;font-size:16px;white-space:nowrap}
+.pe-hd h3{flex:1;font-size:16px;white-space:nowrap}.pe-ib[hidden]{display:none}
 .pe-ibs{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
 .pe-ib{display:grid;justify-items:center;gap:1px;min-width:38px;min-height:46px;padding:4px 2px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:10px;font-weight:700;line-height:1.1}
 .pe-ib svg{width:22px;height:22px}
@@ -453,6 +453,8 @@ const PIC=Object.fromEntries(Object.entries({
  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
  close:'<path d="M6 6l12 12M18 6 6 18"/>',
  ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'}).map(([k,d])=>[k,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
+// 画面上部のアイコンボタン（作付け計画・自分の標準などの編集画面で共通）
+const IB=(id,ic,lab,cls='')=>`<button type="button" class="pe-ib${cls}" id="${id}" title="${lab}" aria-label="${lab}">${PIC[ic]}<span>${lab}</span></button>`;
 const sn=v=>Math.round(v/10)*10;
 const SLOPE=10;// 畝の法面の幅（cm）。プランターには付けない
 const slope=b=>b.kind==='pot'?0:SLOPE;
@@ -1209,7 +1211,7 @@ function open(html,onSave,bind){
 }
 // オリジナルの作型を作る：元の野菜（自分の標準があればそれ）の時期と作業の予定を写して、続けて編集の画面を開く
 function cusForm(){let from='';
- open(`<h3>オリジナルの作型を作る</h3><label>元にする野菜${cropPick('cus-from','')}</label><label>名前<input id="cus-n" name="n" maxlength="30" autocomplete="off"></label><p class="hint">元の野菜の時期と作業の予定を写して作ります。作ったあとで、時期と日数を自分のやり方に変えてください。作った作型は、作付け計画の野菜の一覧に出ます。</p>`,fd=>{
+ open(`<div class="pe-hd"><h3>オリジナルの作型</h3><div class="pe-ibs">${IB('cancel','close','閉じる')}<button class="pe-ib primary" value="ok" title="作る" aria-label="作る">${PIC.ok}<span>作る</span></button></div></div><label>元にする野菜${cropPick('cus-from','')}</label><label>名前<input id="cus-n" name="n" maxlength="30" autocomplete="off"></label><p class="hint">元の野菜の時期と作業の予定を写して作ります。作ったあとで、時期と日数を自分のやり方に変えてください。作った作型は、作付け計画の野菜の一覧に出ます。</p>`,fd=>{
    const n=String(fd.get('n')||'').trim(),c=CM[from];
    if(!c){toast('元にする野菜を選んでください',false);return false}if(!n){toast('名前を入れてください',false);return false}if(CM[n]){toast('同じ名前の野菜があります',false);return false}
    mutate('オリジナルの作型を作りました',()=>{S.custom=[...(S.custom||[]),{n,from:c.cus?c.from:from}];S.my=S.my||{};S.my[n]={w:JSON.parse(JSON.stringify(S.my?.[from]?.w||c.w[region()]||c.w.mid)),t:tEnc(tDefault(c,null))};cusSync();stdClear()});
@@ -1225,19 +1227,22 @@ function myForm(name){let crop=CM[name]?name:'',w,t,dd;
   +`<h4 class="my-h">標準の日数<small>時期を自動で並べるときの間隔</small></h4>${okStyle(c,"nursery")||dd.nd!==""?`<div class="pe-tr"><div class="pe-tn"><b>育苗</b></div><div class="pe-tv"><label>種まきから植え付けまで<input type="number" inputmode="numeric" min="1" max="400" value="${dd.nd}" data-dd="nd" aria-label="育苗日数">日</label></div></div>`:""}<div class="pe-tr"><div class="pe-tn"><b>収穫まで</b></div><div class="pe-tv"><label>${c.hf==="s"?"種まき":"植え付け"}から<input type="number" inputmode="numeric" min="1" max="400" value="${dd.d}" data-dd="d" aria-label="収穫までの日数">日</label></div></div>`
   +`<h4 class="my-h">作業の予定<small>計画に最初に入る回数と日数</small></h4>`+TASKS.map(([k,n,col])=>{const v=t[k]||{b:'p',d:[]};
    return `<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす"${v.d.length?'':' disabled'}>−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`<select data-tb="${k}" aria-label="${n}の基準"><option value="s"${v.b==='s'?' selected':''}>種まき</option><option value="p"${v.b==='p'?' selected':''}>植え付け</option></select>から${v.d.map((x,i)=>`<label><input type="number" inputmode="numeric" min="0" max="400" value="${x}" data-td="${k}" data-i="${i}" aria-label="${n} ${i+1}回目（日後）">日</label>`).join('')}`:'<span class="mute">行わない</span>'}</div></div>`}).join('')
-  +(c.cus?`<p class="hint">${esc(c.from)}を元にしたオリジナルの作型です。<button type="button" class="ghost danger" id="cus-del">この作型を消す</button></p>`:S.my?.[crop]?`<p><button type="button" class="ghost danger" id="my-reset">この野菜を標準に戻す</button></p>`:'')};
- open(`<h3>自分の標準</h3><label>野菜${cropPick('my-crop',crop)}</label><div id="my-b" class="pe-tk"></div>`,()=>{const c=CM[crop];if(!c){toast('野菜を選んでください',false);return false}
+  +(c.cus?`<p class="hint">${esc(c.from)}を元にしたオリジナルの作型です。</p>`:'')};
+ open(`<div class="pe-hd"><h3>自分の標準</h3><div class="pe-ibs">${IB('my-reset','reset','標準')}${IB('cus-del','trash','削除',' danger')}${IB('cancel','close','閉じる')}<button class="pe-ib primary" value="ok" title="保存" aria-label="保存">${PIC.ok}<span>保存</span></button></div></div><label>野菜${cropPick('my-crop',crop)}</label><div id="my-b" class="pe-tk"></div>`,()=>{const c=CM[crop];if(!c){toast('野菜を選んでください',false);return false}
    const W={};for(const k of KS)W[k]=w[k].filter(r=>r.length===2);const T=tEnc(t),same=JSON.stringify(W)===JSON.stringify(base(c)),sameT=T===(TDB_RAW[c.b]??''),ND=dd.nd===''?null:dd.nd,DD=dd.d===''?null:dd.d,sameN=ND===(c.nd??null),sameDD=DD===(c.d??null);
    mutate('自分の標準を保存しました',()=>{S.my=S.my||{};const N={...(sameN?{}:{nd:ND}),...(sameDD?{}:{d:DD})};if(c.cus)S.my[crop]={w:W,t:T,...N};else if(same&&sameT&&sameN&&sameDD)delete S.my[crop];else S.my[crop]={...(same?{}:{w:W}),...(sameT?{}:{t:T}),...N};stdClear()})},
-  ()=>{const b=frm.querySelector('#my-b'),redraw=()=>{b.innerHTML=body()};redraw();
+  ()=>{const b=frm.querySelector('#my-b'),rb=frm.querySelector('#my-reset'),db=frm.querySelector('#cus-del');
+   // 上の「標準に戻す」は自分の標準を持つふつうの野菜だけ、「削除」はオリジナルの作型だけに出す
+   const redraw=()=>{b.innerHTML=body();const c=CM[crop];rb.hidden=!(c&&!c.cus&&S.my?.[crop]);db.hidden=!c?.cus};redraw();
+   rb.onclick=()=>{mutate('標準に戻しました',()=>{delete S.my[crop];stdClear()});dlg.close()};
    frm.querySelector('#my-crop').addEventListener('change',e=>{crop=CM[e.target.value]?e.target.value:'';load();redraw()});
    b.onclick=e=>{const g=x=>e.target.closest(x);let el;
     if(el=g('[data-wadd]')){const k=el.dataset.wadd,l=w[k][w[k].length-1],j=l?(l[1]+2)%36:0;w[k].push([j,j]);redraw()}
     else if(el=g('[data-wdel]')){w[el.dataset.wdel].splice(+el.dataset.i,1);redraw()}
     else if(el=g('[data-tn]')){const k=el.dataset.tn,v=t[k]||(t[k]={b:'p',d:[]});if(+el.dataset.v>0){const l=v.d[v.d.length-1];v.d.push(l==null?14:l+14)}else v.d.pop();redraw()}
-    else if(g('#my-reset'))mutate('標準に戻しました',()=>{delete S.my[crop];stdClear();dlg.close()})};
-   b.addEventListener('click',e=>{if(!e.target.closest('#cus-del'))return;if(S.plans.some(r=>r.crop===crop)||S.plants.some(p=>p.crop===crop)){toast('この作型を使っている計画や作物があるため消せません',false);return}
-    mutate('オリジナルの作型を消しました',()=>{S.custom=(S.custom||[]).filter(x=>x.n!==crop);delete S.my[crop];S.favs=(S.favs||[]).filter(x=>x!==crop);cusSync();stdClear()});dlg.close()});
+    };
+   db.onclick=()=>{if(S.plans.some(r=>r.crop===crop)||S.plants.some(p=>p.crop===crop)){toast('この作型を使っている計画や作物があるため消せません',false);return}
+    mutate('オリジナルの作型を消しました',()=>{S.custom=(S.custom||[]).filter(x=>x.n!==crop);delete S.my[crop];S.favs=(S.favs||[]).filter(x=>x!==crop);cusSync();stdClear()});dlg.close()};
    b.onchange=e=>{const s=e.target;
     if(s.dataset.dd){const v=Math.round(+s.value);dd[s.dataset.dd]=s.value===''||!(v>0)?'':clamp(v,1,400)}
     else if(s.dataset.wk){w[s.dataset.wk][+s.dataset.i][+s.dataset.e]=+s.value}
