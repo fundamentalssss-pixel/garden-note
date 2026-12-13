@@ -908,7 +908,8 @@ function planForm(o={}){
   ed.onpointermove=e=>{if(!drag)return;const a=absAt(e);if(a===drag.last)return;drag.moved=true;drag.last=a;moveTo(a);draw()};
   // 動かさずに離したら（タップ）その作業を外す。外した作業は下の枠の「＋」で戻せる。離した後、計画が次の年の段だけになったら年を1つ進めて上の段に戻す
   ed.onpointerup=()=>{if(!drag)return;const {k,from,moved}=drag;drag=null;
-   if(!moved){pl[k]=[];draw();return}
+   // 育苗で種まきを外したら、苗を買って植える形（苗植え付け）に切り替える（種まきは「使わない」になる。育苗のボタンで戻せる）
+   if(!moved){pl[k]=[];if(k==='s'&&pl.st==='nursery'&&okStyle(CM[crop],'seedling'))pl.st='seedling';draw();return}
    const before=pl.y;normPl(pl);if(k!=='s'&&pl[k][0]+36*(pl.y-before)!==from)offer(k);draw()};
   ed.onpointercancel=()=>{drag=null;draw()};
   frm.querySelector('#pl-msg').onclick=e=>{if(e.target.id==='pl-fit'){pl={...ask.q,ack:pl.ack};ask=null;draw()}else if(e.target.id==='pl-keep'){ask=null;draw()}
