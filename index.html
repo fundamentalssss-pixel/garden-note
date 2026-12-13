@@ -691,7 +691,7 @@ function vBeds(){
  <p class="hint">計画はカレンダータブで立てられます。「植える」で畑に配置すると、植えるまでは見取り図に薄く表示されます。「今日やること」で種まき・植え付けの「済」を押すと「栽培中」になります。</p>`:''})()}
  <h2>${list.length===1&&selBed?esc(list[0].name):'畑とプランター'}<small>作付け ${S.plants.filter(p=>list.some(b=>b.id===p.bed)).length}件</small></h2>
  ${selBed?'<div class="tools"><button class="ghost" id="allbeds">すべての区画を表示</button></div>':''}
- ${list.map(b=>{const ps=S.plants.filter(p=>p.bed===b.id);return `<section class="bed ${b.kind}"><header><h3>${esc(b.name)}<small>${b.kind==='pot'?'プランター':'畑'}</small></h3><button class="ghost" data-editbed="${b.id}">編集</button></header>
+ ${list.map(b=>{const ps=S.plants.filter(p=>p.bed===b.id);return `<section class="bed ${b.kind}"><header><h3>${esc(b.name)}<small>${b.kind==='pot'?'プランター':'畝・花壇'}</small></h3><button class="ghost" data-editbed="${b.id}">編集</button></header>
   <div class="plants">${ps.map(p=>{const h=harvestInfo(p),c=CM[p.crop];return `<button class="plant" data-plant="${p.id}"><span class="nm"><i style="background:${c?.c||'#888'}"></i>${esc(p.crop)}</span><span>${esc(p.name)||'&nbsp;'}</span><span>${p.count?(p.row?p.count+'条':p.count+'株')+' · ':''}${p.pend?md(p.planted)+'に'+startName(p)+'予定・未着手':md(p.planted)+'から '+diff(todayS(),p.planted)+'日目'}</span>${h&&!p.pend?`<div class="bar"><i style="width:${h.pct}%"></i></div><span>${h.left>0?'収穫まで約'+h.left+'日':'収穫期'}</span>`:''}</button>`}).join('')}
   <button class="addp" data-addplant="${b.id}">＋ 野菜を植える</button></div>
   ${b.history.length?`<p class="foot" style="margin:8px 0 0">過去：${b.history.slice(-4).map(h=>esc(h.crop)+'（'+parse(h.to).getFullYear()+(h.quit?'・中止':'')+'）').join('、')}</p>`:''}</section>`}).join('')}
@@ -1517,15 +1517,18 @@ function cutForm(b,tap){
    pcs.forEach((pc,i)=>{pc.nb.history=pc.hist;if(i)S.beds.push(pc.nb)});selBed=null})});
  const pr=frm.querySelector('.primary');if(c.err)pr.hidden=true;else pr.textContent='撤去する';
 }
+// 名前を入れずに追加したときの名前：畝①・畝②…（プランターはプランター①…）。使われていない一番小さい番号
+const circ=n=>n<=20?String.fromCharCode(0x245F+n):n<=35?String.fromCharCode(0x3250+n-20):n<=50?String.fromCharCode(0x32B0+n-35):`(${n})`;
+function autoBedName(kind){const base=kind==='pot'?'プランター':'畝',used=new Set(S.beds.map(x=>x.name));let n=1;while(used.has(base+circ(n)))n++;return base+circ(n)}
 function bedForm(b,rect){
  const isNew=!b,G=S.garden;b=b||{name:'',kind:rect&&Math.max(rect.w,rect.h)<120?'pot':'plot',...(rect||{x:20,y:20,w:Math.min(300,G.w-20),h:90})};
  open(`<h3>${isNew?'区画・プランターを追加':'場所を編集'}</h3>
-  <label>名前<input id="b-name" name="name" value="${esc(b.name)}" required placeholder="例：東の畝、大きいプランター"></label>
-  <label>種類<select id="b-kind" name="kind"><option value="plot"${b.kind==='plot'?' selected':''}>畑・畝・花壇</option><option value="pot"${b.kind==='pot'?' selected':''}>プランター・鉢</option></select></label>
+  <label>名前<input id="b-name" name="name" value="${esc(b.name)}"${isNew?` placeholder="空欄なら「${autoBedName(b.kind)}」"`:' required'}></label>
+  <label>種類<select id="b-kind" name="kind"><option value="plot"${b.kind==='plot'?' selected':''}>畝・花壇</option><option value="pot"${b.kind==='pot'?' selected':''}>プランター・鉢</option></select></label>
   <div class="two"><label><span class="tl" data-t="横（cm）"></span><input id="b-w" type="number" min="20" step="10" name="w" value="${b.w}" required></label><label><span class="tl" data-t="縦（cm）"></span><input id="b-h" type="number" min="20" step="10" name="h" value="${b.h}" required></label></div>
   <p class="hint" id="b-sl" style="margin:-6px 0 0"></p>
   ${isNew?'':'<div class="row" id="b-delrow"><button type="button" class="ghost danger" id="b-del">この場所を削除</button></div>'}`,
- fd=>{const o=Object.fromEntries(fd);o.w=clamp(+o.w||90,20,G.w);o.h=clamp(+o.h||90,20,G.h);
+ fd=>{const o=Object.fromEntries(fd);o.name=o.name.trim()||(isNew?autoBedName(o.kind):b.name);o.w=clamp(+o.w||90,20,G.w);o.h=clamp(+o.h||90,20,G.h);
   // ほかの畝と重ならないか確かめる。位置を決めずに追加するときは、空いている所を探して置く
   let pos={x:b.x,y:b.y};const bad=P=>{const c=bedConflicts({...P,w:o.w,h:o.h},o.kind,b.id);return c.block.length||c.join.length};
   if(isNew&&!rect&&bad(pos)){const s=o.kind==='pot'?0:SLOPE;pos=null;
@@ -1534,7 +1537,7 @@ function bedForm(b,rect){
   mutate(isNew?'追加しました':'更新しました',()=>{if(isNew){const id=uid();S.beds.push({id,g:S.gid,...o,...pos,history:[]});selBed=null}else Object.assign(bedOf(b.id),o)})},
  ()=>{// 天面と法面込みの大きさを案内する（プランターは法面なし）
   const ks=frm.querySelector('#b-kind'),wi=frm.querySelector('#b-w'),hi=frm.querySelector('#b-h'),info=frm.querySelector('#b-sl');
-  const upd=()=>{const pot=ks.value==='pot';frm.querySelectorAll('.tl').forEach(e=>e.textContent=(pot?'':'天面の')+e.dataset.t);
+  const upd=()=>{const pot=ks.value==='pot';if(isNew)frm.querySelector('#b-name').placeholder=`空欄なら「${autoBedName(ks.value)}」`;frm.querySelectorAll('.tl').forEach(e=>e.textContent=(pot?'':'天面の')+e.dataset.t);
    info.textContent=pot?'':`植え付けに使う天面の大きさです。周りに${SLOPE}cmの法面を取るので、畝全体は ${(+wi.value||0)+2*SLOPE}×${(+hi.value||0)+2*SLOPE}cm になります。`};
   ks.onchange=wi.oninput=hi.oninput=upd;upd();
   if(isNew)return;
