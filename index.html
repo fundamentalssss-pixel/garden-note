@@ -871,7 +871,7 @@ function vCal(){
 function planForm(o={}){
  const isNew=!o.r,L=links(),pt=o.r?L.byPlan[o.r.id]:o.link&&S.plants.find(p=>p.id===o.link);
  const y0=o.y??(pt?parse(pt.planted).getFullYear():YEAR());
- let crop=o.r?.crop||o.crop||'トマト',pl=o.r?{st:styleOf(CM[crop],o.r),y:o.r.y,t:tCopy(o.r.t),s:[...o.r.s],p:[...o.r.p],h:[...o.r.h],ack:{...(o.r.ack||{})}}:stdPick(CM[crop],undefined,y0),drag=null,ask=null;
+ let crop=o.r?.crop||o.crop||'トマト',pl=o.r?{st:styleOf(CM[crop],o.r),y:o.r.y,t:tCopy(o.r.t),s:[...o.r.s],p:[...o.r.p],h:[...o.r.h],ack:{...(o.r.ack||{})}}:stdPick(CM[crop],undefined,y0),drag=null,ask=null,chg=null;// chg＝栽培方法を切り替えるかの確認（植え付けを外したとき）
  // 上の帯：題名と、標準に戻す・コピー・削除・閉じる・保存のアイコン（下まで動かさなくても押せるように、画面の上に固定）
  const ib=(id,ic,lab,cls='')=>`<button type="button" class="pe-ib${cls}" id="${id}" title="${lab}" aria-label="${lab}">${PIC[ic]}<span>${lab}</span></button>`;
  open(`<div class="pe-hd"><h3>${isNew?'新規':'計画'}</h3><div class="pe-ibs">${ib('pl-help','help','説明',' hlp')}${ib('pl-std','reset','標準')}${ib('pl-fav','star','毎年',' fav')}${ib('pl-copy','copy','コピー')}${!isNew&&o.r.done?ib('pl-undone','undo','未着手'):''}${ib('pl-del','trash','削除',' danger')}
@@ -884,7 +884,7 @@ function planForm(o={}){
    <li><b>削除</b>：この計画を削除（保存前の新しい計画は保存せずに閉じる）</li></ul>
    <p>${pt?`<b style="color:var(--leaf)">畑で栽培中</b>：${esc(bedOf(pt.bed)?.name||'')}・${md(pt.planted)}に植えました（カレンダーの▲）。`:o.r?.done?'この計画は栽培を終えました。':'まだ植えていません。畑タブの「計画中でまだ植えていない野菜」から植えられます。'}</p></div>
   <label class="pe-nm">呼び名（任意）<input id="pl-name" value="${esc(o.r?.name||'')}" placeholder="例：春まき、2回目"></label>
-  <div class="pe-top"><label>野菜の種類・区分${cropPick('pl-crop',crop)}</label><div class="pft pe-st" id="pl-st" role="group" aria-label="育て方"></div></div>
+  <div class="pe-top"><label>野菜の種類・栽培方法${cropPick('pl-crop',crop)}</label><div class="pft pe-st" id="pl-st" role="group" aria-label="育て方"></div></div>
   <div class="pe" id="pl-ed"></div>
   <div class="pe-msg" id="pl-msg"></div>
   <div class="pe-tk" id="pl-tk"></div>`,
@@ -936,7 +936,7 @@ function planForm(o={}){
     const has=x=>list.includes(((x%36)+36)%36);let lo=ref,hi=ref;while(has(lo-1)&&ref-lo<35)lo--;while(has(hi+1)&&hi-ref<35)hi++;
     const d=a<lo?lo-a:a-hi;return (d<=2?'やや':'')+(a<lo?'早い':'遅い')};
    tkDraw();
-   frm.querySelector('#pl-msg').innerHTML=(ask?`<div class="pe-ask"><p>⚠ ${ask.warn}<br>${ask.q2}</p><div class="row"><button type="button" class="primary" id="pl-fit">合わせる</button><button type="button" class="ghost" id="pl-keep">このままにする</button></div></div>`
+   frm.querySelector('#pl-msg').innerHTML=(chg?`<div class="pe-ask"><p>植え付けを外すと、苗を植えずに畑へ直接まく育て方になります。栽培方法を直播きに変更しますか？</p><div class="row"><button type="button" class="primary" id="pl-chg-y">直播きにする</button><button type="button" class="ghost" id="pl-chg-n">やめる</button></div></div>`:ask?`<div class="pe-ask"><p>⚠ ${ask.warn}<br>${ask.q2}</p><div class="row"><button type="button" class="primary" id="pl-fit">合わせる</button><button type="button" class="ghost" id="pl-keep">このままにする</button></div></div>`
     :ow.length?`<div class="pe-ask pe-win">${ow.map(k=>{const n=ACT.find(a=>a[0]===k)[1];return `<p>⚠ 標準的な${n}期より${early(k,pl[k][0])}ようです。</p>`}).join('')}<div class="row"><button type="button" class="primary" id="pl-ack">確認しました</button></div></div>`
     :oddP||w.length?`<div class="pe-warn">${addRow}${[oddP?oddMsg:'',...w].filter(Boolean).map(x=>`<p>⚠ ${x}</p>`).join('')}</div>`
     :`<div class="pe-ok">${addRow}</div>`)};// 問題がないときは何も言わない（外した作業の「＋」だけ）
@@ -954,7 +954,7 @@ function planForm(o={}){
    ask={q,warn:g,q2:`${names}の時期を標準日数に合わせて設定しますか？<br>→ ${diff.map(([x,n])=>`${n} <b>${absName(q,q[x][0])}</b>`).join('・')}`}};
   ed.onpointerdown=e=>{if(e.target.closest('#pl-hgb')){helpG=!helpG;draw();return}const yb=e.target.closest('[data-ys]');if(yb){pl.y+=+yb.dataset.ys;ask=null;draw();return}
    if(!e.target.closest('.pe-g'))return;const k=grabAt(e);e.preventDefault();if(!k)return;
-   ask=null;drag={k,last:pl[k][0],from:pl[k][0]};draw();ed.setPointerCapture(e.pointerId)};
+   ask=null;chg=null;drag={k,last:pl[k][0],from:pl[k][0]};draw();ed.setPointerCapture(e.pointerId)};
   // 動かした印の位置 v（通しの旬 0〜71）に合わせて、ほかの作業を動かす
   // 1) 標準の連動：種まきは植え付け・収穫を、植え付けは収穫を、標準の間隔で連れて動く
   // 2) 順番を守る：前の作業を追い越しそうになったら前の作業を、後の作業を追い越しそうになったら後の作業を押して一緒に動かす（2か年の端で止まる）
@@ -966,17 +966,22 @@ function planForm(o={}){
   ed.onpointermove=e=>{if(!drag)return;const a=absAt(e);if(a===drag.last)return;drag.moved=true;drag.last=a;moveTo(a);draw()};
   // 動かさずに離したら（タップ）その作業を外す（収穫は外さない）。外した作業は下の枠の「＋」で戻せる。離した後、計画が次の年の段だけになったら年を1つ進めて上の段に戻す
   ed.onpointerup=()=>{if(!drag)return;const {k,from,moved}=drag;drag=null;
-   // 育苗で種まきを外したら、苗を買って植える形（苗植え付け）に切り替える（種まきは「使わない」になる。育苗のボタンで戻せる）
-   if(!moved){if(k==='h'){draw();return}// 収穫はどの野菜にもあるので外さない
-    pl[k]=[];if(k==='s'&&pl.st==='nursery'&&okStyle(CM[crop],'seedling'))pl.st='seedling';draw();return}
+   // タップで作業を外す：栽培方法と作業は連動させ、どの栽培方法にも当てはまらない形（収穫だけ など）にはしない
+   // 育苗で種まきを外す→苗植え付けに切り替え／育苗で植え付けを外す→直播きに切り替えるか確かめる／それ以外の必要な作業は外さない
+   if(!moved){const c=CM[crop];
+    if(k==='h'){draw();return}// 収穫はどの野菜にもあるので外さない
+    if(k===offOf(pl.st)){pl[k]=[];draw();return}// その栽培方法で使わない作業が残っていたら外すだけ
+    if(pl.st==='nursery'&&k==='s'){if(okStyle(c,'seedling')){pl.s=[];pl.st='seedling'}else toast(`${esc(c.b)}は苗植え付けをしないため、種まきは外せません`,false);draw();return}
+    if(pl.st==='nursery'&&k==='p'){if(okStyle(c,'direct')){chg='direct';ask=null}else toast(`${esc(c.b)}は直播きをしないため、植え付けは外せません`,false);draw();return}
+    toast(`${stName(pl.st)}では${k==='s'?'種まき':'植え付け'}は外せません`,false);draw();return}
    const before=pl.y;normPl(pl);if(k!=='s'&&pl[k][0]+36*(pl.y-before)!==from)offer(k);draw()};
   ed.onpointercancel=()=>{drag=null;draw()};
-  frm.querySelector('#pl-msg').onclick=e=>{if(e.target.id==='pl-fit'){pl={...ask.q,ack:pl.ack};ask=null;draw()}else if(e.target.id==='pl-keep'){ask=null;draw()}
+  frm.querySelector('#pl-msg').onclick=e=>{if(e.target.id==='pl-chg-y'){setStyle(CM[crop],pl,'direct');chg=null;draw()}else if(e.target.id==='pl-chg-n'){chg=null;draw()}else if(e.target.id==='pl-fit'){pl={...ask.q,ack:pl.ack};ask=null;draw()}else if(e.target.id==='pl-keep'){ask=null;draw()}
    else if(e.target.id==='pl-ack'){ackAll(CM[crop],pl);draw()}
    else{const a=e.target.closest('[data-add]')?.dataset.add;if(a){ask=null;addTask(CM[crop],pl,a);draw()}}};
-  cs.onchange=()=>{crop=cs.value;pl=stdPick(CM[crop],undefined,pl.y);twoSet();ask=null;draw()};
-  frm.querySelector('#pl-st').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||b.disabled||b.dataset.st===pl.st)return;setStyle(CM[crop],pl,b.dataset.st);ask=null;draw()};
-  frm.querySelector('#pl-std').onclick=()=>{pl=stdPick(CM[crop],pl.st,pl.y);ask=null;draw()};
+  cs.onchange=()=>{crop=cs.value;pl=stdPick(CM[crop],undefined,pl.y);twoSet();ask=null;chg=null;draw()};
+  frm.querySelector('#pl-st').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||b.disabled||b.dataset.st===pl.st)return;setStyle(CM[crop],pl,b.dataset.st);ask=null;chg=null;draw()};
+  frm.querySelector('#pl-std').onclick=()=>{pl=stdPick(CM[crop],pl.st,pl.y);ask=null;chg=null;draw()};
   // 保存：新しい計画は行を足し、元にした作付けがあれば結びつける
   commit=(msg)=>{normPl(pl);const v={crop,st:pl.st,name:ni.value.trim(),y:pl.y,s:[...pl.s],p:[...pl.p],h:[...pl.h],ack:pl.ack||{},t:tCopy(pl.t)};let id=o.r?.id;
    mutate(msg||(isNew?'作付け計画を追加しました':'作付け計画を保存しました'),()=>{if(isNew){id=uid();S.plans.push({id,...v});const p=o.link&&S.plants.find(x=>x.id===o.link);if(p)p.plan=id}else{const r=S.plans.find(x=>x.id===id);Object.assign(r,v);delete r.auto}
