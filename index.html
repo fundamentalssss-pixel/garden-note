@@ -564,12 +564,20 @@ function layoutFix(){
   });
  }
 }
-// 区画の中でいちばん広く空いている帯（長い辺の方向）を返す。空きがなければ区画全体
+// 畝（プランター以外）の作付けの幅（畝幅の方向）は「全幅」か「半分」の2通り。半分は畝幅の手前側か奥側のどちらか
+// a＝区画の左上からの範囲。幅が畝幅の3/4未満なら半分（中心が近い側）、それ以上なら全幅にそろえる
+function laneFit(b,a){if(b.kind==='pot')return a;const horiz=b.w>=b.h,cw=horiz?'h':'w',of=horiz?'y':'x',W=b[cw],h1=Math.round(W/2);
+ if(a[cw]<W*.75){if(a[of]+a[cw]/2<W/2){a[of]=0;a[cw]=h1}else{a[of]=h1;a[cw]=W-h1}}else{a[of]=0;a[cw]=W}return a}
+// 区画の中でいちばん広く空いている帯（長い辺の方向）を返す。畝は全幅の帯のほか、半分の幅の帯（手前・奥）からも探し、面積の広いものを選ぶ。空きがなければ null
 function freeArea(b,except){
- const horiz=b.w>=b.h,L=horiz?b.w:b.h,iv=S.plants.filter(p=>p.bed===b.id&&p.id!==except&&p.area).map(p=>horiz?[p.area.x,p.area.x+p.area.w]:[p.area.y,p.area.y+p.area.h]).sort((a,c)=>a[0]-c[0]);
- let best=[0,0],pos=0;for(const[s,e]of[...iv,[L,L]]){if(s-pos>best[1]-best[0])best=[pos,s];pos=Math.max(pos,e)}
- const len=best[1]-best[0];if(len<20)return null;// 空きがない（20cm未満）
- return horiz?{x:best[0],y:0,w:len,h:b.h}:{x:0,y:best[0],w:b.w,h:len};
+ const horiz=b.w>=b.h,L=horiz?b.w:b.h,W=horiz?b.h:b.w,h1=Math.round(W/2),ps=S.plants.filter(p=>p.bed===b.id&&p.id!==except&&p.area).map(p=>p.area);
+ const lo=a=>horiz?a.y:a.x,cl=a=>horiz?a.h:a.w;
+ const gap=f=>{const iv=ps.filter(f).map(a=>horiz?[a.x,a.x+a.w]:[a.y,a.y+a.h]).sort((a,c)=>a[0]-c[0]);let best=[0,0],pos=0;for(const[s,e]of[...iv,[L,L]]){if(s-pos>best[1]-best[0])best=[pos,s];pos=Math.max(pos,e)}return best};
+ const cands=[[gap(()=>true),0,W]];
+ if(b.kind!=='pot')cands.push([gap(a=>lo(a)<h1),0,h1],[gap(a=>lo(a)+cl(a)>h1),h1,W-h1]);
+ let r=null;for(const[[s,e],o,c]of cands){const len=e-s;if(len>=20&&(!r||len*c>r.len*r.c))r={s,len,o,c}}
+ if(!r)return null;// 空きがない（20cm未満）
+ return horiz?{x:r.s,y:r.o,w:r.len,h:r.c}:{x:r.o,y:r.s,w:r.c,h:r.len};
 }
 // 作付けの範囲どうしの重なり（同じ区画の中だけを見る）
 const hit=(a,c)=>a.x<c.x+c.w&&c.x<a.x+a.w&&a.y<c.y+c.h&&c.y<a.y+a.h;
@@ -657,11 +665,11 @@ function bindMap(){
   else if(d.m==='r'){const sl=slope(b);b.w=clamp(sn(d.o.w+dx),20,G.w-b.x-sl);b.h=clamp(sn(d.o.h+dy),20,G.h-b.y-sl)}
   else if(d.m==='n'){const x1=clamp(sn(Math.min(d.p.x,p.x)),0,G.w),y1=clamp(sn(Math.min(d.p.y,p.y)),0,G.h),x2=clamp(sn(Math.max(d.p.x,p.x)),0,G.w),y2=clamp(sn(Math.max(d.p.y,p.y)),0,G.h);d.r={x:x1,y:y1,w:x2-x1,h:y2-y1}}
   // 作付けの移動・範囲変更：ほかの作付けと重なる位置には動かさない（すでに重なっているものは、重なりが減る方向だけ動かせる）
-  else if(d.m==='pm'||d.m==='pr'){const a=d.pl.area,c=d.m==='pm'?{...a,x:clamp(sn(d.o.x+dx),0,b.w-a.w),y:clamp(sn(d.o.y+dy),0,b.h-a.h)}:{...a,w:clamp(sn(d.o.w+dx),10,b.w-a.x),h:clamp(sn(d.o.h+dy),10,b.h-a.y)};
+  else if(d.m==='pm'||d.m==='pr'){const a=d.pl.area,c=d.m==='pm'?{...a,x:clamp(sn(d.o.x+dx),0,b.w-a.w),y:clamp(sn(d.o.y+dy),0,b.h-a.h)}:{...a,w:clamp(sn(d.o.w+dx),10,b.w-a.x),h:clamp(sn(d.o.h+dy),10,b.h-a.y)};laneFit(b,c);
    if(ovArea(b.id,c,d.pl.id)<=ovArea(b.id,a,d.pl.id))Object.assign(a,c);else d.blocked=true}
   else{// 区画の中だけで範囲を取る（区画の外へ出た分は区画の端にそろえる）
    const lx=v=>clamp(sn(v-b.x),0,b.w),ly=v=>clamp(sn(v-b.y),0,b.h),x1=Math.min(lx(d.p.x),lx(p.x)),x2=Math.max(lx(d.p.x),lx(p.x)),y1=Math.min(ly(d.p.y),ly(p.y)),y2=Math.max(ly(d.p.y),ly(p.y));
-   d.a={x:x1,y:y1,w:x2-x1,h:y2-y1};d.r={x:b.x+x1,y:b.y+y1,w:x2-x1,h:y2-y1}}
+   d.a=laneFit(b,{x:x1,y:y1,w:x2-x1,h:y2-y1});d.r={x:b.x+d.a.x,y:b.y+d.a.y,w:d.a.w,h:d.a.h}}
   if(d.pl)d.pl.count=arrange(d.pl.area.w,d.pl.area.h,d.pl.k,d.pl.j,d.pl.row)[d.pl.row?'rows':'total'];
   // 畝を描く・動かす・大きさを変える間は、離したら置けるかをその場で確かめ、重なるなら赤く出す（離す前に分かるように）
   let x={};
@@ -689,7 +697,7 @@ function vBeds(){
  <div class="chips gsw">${S.gardens.map(g=>`<button class="chip" data-gid="${g.id}" aria-pressed="${g.id===S.gid}">${esc(g.name)}</button>`).join('')}<button class="chip" id="gadd">＋ 見取り図を追加</button></div>
  <div class="tools"><button class="ghost" id="gset">名前・大きさ・下絵</button><button class="ghost${mode==='beds'?' on':''}" data-mode="beds">${mode==='beds'?'畝の管理を終える':'畝の管理'}</button><button class="ghost${mode==='crops'?' on':''}" data-mode="crops">${mode==='crops'?'作付けの配置を終える':'作付けの配置'}</button>${AI?'<button class="ghost" id="ai">写真から自動作成</button>':''}</div>
  <p class="hint">${mode==='beds'?'空いている所を指でなぞると畝やプランターを追加。ドラッグで移動、赤い丸で大きさ変更、タップで名前や寸法を編集できます（10cm単位）。作物を配置中の畝は、移動と大きさの変更はできません。ほかの畝とは重ねられません。幅（または長さ）がそろった畝の端まで描く・動かすと、連結・拡張できます。<b>作付け（半透明）や収穫済みの範囲（斜線）をタップすると、その部分だけ畝を撤去できます。</b>'
-  :mode==='crops'?'畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、赤い丸で範囲の変更、タップで野菜や株間を編集できます。'
+  :mode==='crops'?'畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、赤い丸で範囲の変更、タップで野菜や株間を編集できます。畝の幅の方向は「全幅」か「半分」にそろい、半分ずつに別の野菜を植えられます。'
   :'区画をタップすると、そこで育てている野菜が下に出ます。'}</p>
  ${mode==='beds'&&GB.length?'<div class="row" style="margin:0 0 8px"><button class="ghost danger" id="bedclear">この見取り図の畝をすべて削除</button></div>':''}
  ${GB.some(b=>GB.some(o=>o.id!==b.id&&hit(fp(b),fp(o))))?'<p class="warn">法面まで含めて重なっている畝があります（赤い点線）。「畝の管理」で離すか、幅をそろえて連結してください。</p>':''}
