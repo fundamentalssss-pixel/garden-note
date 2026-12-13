@@ -1127,14 +1127,14 @@ function planForm(o={}){
    {const R=isNew?null:o.r,recs=R?.done?[]:planLogs(pt,R);
     if(recs.length){if(!await askBox(`計画を削除しますか？（行自体を削除し、畑の配置及び作業記録も削除します）\n\n消える作業記録：${recs.length}件`,{ok:'削除する',danger:true}))return;dlg.close();const ids=new Set(recs.map(l=>l.id));
      return mutate('計画と畑の配置、作業記録を削除しました',()=>{if(R)S.plans=S.plans.filter(x=>x.id!==R.id);if(pt)S.plants=S.plants.filter(p=>p.id!==pt.id);S.logs=S.logs.filter(l=>!ids.has(l.id));if(R)S.plants.forEach(p=>{if(p.plan===R.id)delete p.plan})})}}
-   if(pt&&!pt.pend){if(!await askBox('現在畑に配置中の作物ですが計画を削除しますか？（畑の配置からも削除します）',{ok:'削除する',danger:true}))return;dlg.close();
+   if(pt&&!pt.pend){if(!await askBox('現在畑に配置（栽培中）の作物ですが計画を削除しますか？（畑の配置からも削除します）',{ok:'削除する',danger:true}))return;dlg.close();
     return mutate(isNew?label(pt)+'を畑から削除しました':'計画と畑の作付けを削除しました',()=>{if(!isNew)S.plans=S.plans.filter(x=>x.id!==o.r.id);S.plants=S.plants.filter(p=>p.id!==pt.id)})}
    // ★（毎年）の野菜の未着手の計画：その年より先の年の未着手の計画もまとめて消し、★も外す（毎年作るのをやめる）
    if(!isNew&&!o.r.done&&isFav(o.r.crop)){const c=o.r.crop,L=links(),later=S.plans.filter(r=>r.crop===c&&r.id!==o.r.id&&r.y>o.r.y&&!r.done&&!L.byPlan[r.id]);
     if(!await askBox(`★（毎年育てる野菜）の計画です。\n\n${o.r.y}年の計画と、それより先の年の「${c}」の計画${later.length?`（${later.map(r=>r.y).filter((y,i,a)=>a.indexOf(y)===i).join('・')}年）`:''}をすべて削除し、★も外しますか？`,{ok:'すべて削除する',danger:true}))return;dlg.close();
     return mutate(`${o.r.y}年以降の${c}の計画を削除し、★を外しました`,()=>{const gone=new Set([o.r.id,...later.map(r=>r.id)]);S.plans=S.plans.filter(x=>!gone.has(x.id));S.plants=S.plants.filter(p=>!(p.pend&&(gone.has(p.plan)||gone.has(L.byPlant[p.id]))));S.plants.forEach(p=>{if(gone.has(p.plan))delete p.plan});
      S.favs=(S.favs||[]).filter(x=>x!==c);S.rolled=(S.rolled||[]).filter(k=>!(k.startsWith(c+'|')&&+k.slice(c.length+1)>=o.r.y))})}
-   if(!isNew&&pt?.pend&&!await askBox('現在畑に配置中の作物ですが計画を削除しますか？（畑の配置からも削除します）',{ok:'削除する',danger:true}))return;
+   if(!isNew&&pt?.pend&&!await askBox('現在畑に配置（予定）の作物ですが計画を削除しますか？（畑の配置からも削除します）',{ok:'削除する',danger:true}))return;
    dlg.close();if(isNew)return toast('計画を保存せずに閉じました');mutate('計画を削除しました',()=>{S.plans=S.plans.filter(x=>x.id!==o.r.id);if(pt?.pend)S.plants=S.plants.filter(p=>p.id!==pt.id);S.plants.forEach(p=>{if(p.plan===o.r.id)delete p.plan})})};
   if(!isNew){
    const un=frm.querySelector('#pl-undone');if(un)un.onclick=()=>{dlg.close();mutate('未着手に戻しました',()=>{S.plans.find(x=>x.id===o.r.id).done=false})}}
