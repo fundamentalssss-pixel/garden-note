@@ -490,6 +490,7 @@ const IB=(id,ic,lab,cls='')=>`<button type="button" class="pe-ib${cls}" id="${id
 const sn=v=>Math.round(v/10)*10;
 const SLOPE=10;// 畝の法面の幅（cm）。プランターには付けない
 const MULCH_W=[80,120];// 一般的なマルチシートの規格に合う畝幅（天面、cm）
+const BEDLOCK='作物を配置中の畝は、大きさの変更・移動はできません';
 const slope=b=>b.kind==='pot'?0:SLOPE;
 // 畝の外形（天面＋法面）。r を渡すとその天面で計算する
 const fp=(b,r=b)=>{const s=slope(b);return{x:r.x-s,y:r.y-s,w:r.w+2*s,h:r.h+2*s}};
@@ -650,6 +651,8 @@ function bindMap(){
   d.moved=false;d.r=null;svg.setPointerCapture(e.pointerId);e.preventDefault()};
  svg.onpointermove=e=>{if(!d)return;const p=pt(e),dx=p.x-d.p.x,dy=p.y-d.p.y,G=S.garden;
   if(!d.moved&&near(dx,dy))return;d.moved=true;const b=d.b;
+  // 作物を配置中の畝（未着手の配置も含む）は、動かすことも大きさを変えることもできない（作付けが縮んだり重なったりするため）
+  if((d.m==='m'||d.m==='r')&&S.plants.some(p=>p.bed===b.id)){if(!d.lock){d.lock=true;toast(BEDLOCK,false)}return}
   if(d.m==='m'){const sl=slope(b);b.x=clamp(sn(d.o.x+dx),sl,G.w-b.w-sl);b.y=clamp(sn(d.o.y+dy),sl,G.h-b.h-sl)}
   else if(d.m==='r'){const sl=slope(b);b.w=clamp(sn(d.o.w+dx),20,G.w-b.x-sl);b.h=clamp(sn(d.o.h+dy),20,G.h-b.y-sl)}
   else if(d.m==='n'){const x1=clamp(sn(Math.min(d.p.x,p.x)),0,G.w),y1=clamp(sn(Math.min(d.p.y,p.y)),0,G.h),x2=clamp(sn(Math.max(d.p.x,p.x)),0,G.w),y2=clamp(sn(Math.max(d.p.y,p.y)),0,G.h);d.r={x:x1,y:y1,w:x2-x1,h:y2-y1}}
@@ -668,6 +671,7 @@ function bindMap(){
   draw(d.r,x)};
  svg.onpointerup=()=>{if(!d)return;const x=d;d=null;
   if(!x.moved&&x.tap&&x.b){cutForm(x.b,x.tap);return}
+  if(x.lock){draw();return}
   if(!x.moved){if(x.m==='pm'||x.m==='pr')plantForm(x.pl);else if(x.m==='pn'){const fa=freeArea(x.b);if(fa)plantForm(null,x.b.id,fa);else toast(NOSPACE,false)}else if(x.b)bedForm(x.b);return}
   if(x.m==='n'){if(x.r&&x.r.w>=20&&x.r.h>=20)placeBed(null,x.r);else draw()}
   else if(x.m==='m'||x.m==='r')placeBed(x.b,{x:x.b.x,y:x.b.y,w:x.b.w,h:x.b.h},x.o,x.m)
@@ -684,7 +688,7 @@ function vBeds(){
  return `<h2>菜園の見取り図</h2>
  <div class="chips gsw">${S.gardens.map(g=>`<button class="chip" data-gid="${g.id}" aria-pressed="${g.id===S.gid}">${esc(g.name)}</button>`).join('')}<button class="chip" id="gadd">＋ 見取り図を追加</button></div>
  <div class="tools"><button class="ghost" id="gset">名前・大きさ・下絵</button><button class="ghost${mode==='beds'?' on':''}" data-mode="beds">${mode==='beds'?'畝の管理を終える':'畝の管理'}</button><button class="ghost${mode==='crops'?' on':''}" data-mode="crops">${mode==='crops'?'作付けの配置を終える':'作付けの配置'}</button>${AI?'<button class="ghost" id="ai">写真から自動作成</button>':''}</div>
- <p class="hint">${mode==='beds'?'空いている所を指でなぞると畝やプランターを追加。ドラッグで移動、赤い丸で大きさ変更、タップで名前や寸法を編集できます（10cm単位）。ほかの畝とは重ねられません。幅（または長さ）がそろった畝の端まで描く・動かすと、連結・拡張できます。<b>作付け（半透明）や収穫済みの範囲（斜線）をタップすると、その部分だけ畝を撤去できます。</b>'
+ <p class="hint">${mode==='beds'?'空いている所を指でなぞると畝やプランターを追加。ドラッグで移動、赤い丸で大きさ変更、タップで名前や寸法を編集できます（10cm単位）。作物を配置中の畝は、移動と大きさの変更はできません。ほかの畝とは重ねられません。幅（または長さ）がそろった畝の端まで描く・動かすと、連結・拡張できます。<b>作付け（半透明）や収穫済みの範囲（斜線）をタップすると、その部分だけ畝を撤去できます。</b>'
   :mode==='crops'?'畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、赤い丸で範囲の変更、タップで野菜や株間を編集できます。'
   :'区画をタップすると、そこで育てている野菜が下に出ます。'}</p>
  ${mode==='beds'&&GB.length?'<div class="row" style="margin:0 0 8px"><button class="ghost danger" id="bedclear">この見取り図の畝をすべて削除</button></div>':''}
@@ -1533,14 +1537,15 @@ function cutForm(b,tap){
 const circ=n=>n<=20?String.fromCharCode(0x245F+n):n<=35?String.fromCharCode(0x3250+n-20):n<=50?String.fromCharCode(0x32B0+n-35):`(${n})`;
 function autoBedName(kind){const base=kind==='pot'?'プランター':'畝',used=new Set(S.beds.map(x=>x.name));let n=1;while(used.has(base+circ(n)))n++;return base+circ(n)}
 function bedForm(b,rect){
+ const lk=!!b&&S.plants.some(p=>p.bed===b.id);// 作物を配置中の畝は大きさを変えられない
  const isNew=!b,G=S.garden;b=b||{name:'',kind:rect&&Math.max(rect.w,rect.h)<120?'pot':'plot',...(rect||{x:20,y:20,w:Math.min(300,G.w-20),h:90})};
  open(`<h3>${isNew?'区画・プランターを追加':'場所を編集'}</h3>
   <label>名前<input id="b-name" name="name" value="${esc(b.name)}"${isNew?` placeholder="空欄なら「${autoBedName(b.kind)}」"`:' required'}></label>
   <label>種類<select id="b-kind" name="kind"><option value="plot"${b.kind==='plot'?' selected':''}>畝・花壇</option><option value="pot"${b.kind==='pot'?' selected':''}>プランター・鉢</option></select></label>
-  <div class="two"><label><span class="tl" data-t="横（cm）"></span><input id="b-w" type="number" min="20" step="10" name="w" value="${b.w}" required></label><label><span class="tl" data-t="縦（cm）"></span><input id="b-h" type="number" min="20" step="10" name="h" value="${b.h}" required></label></div>
-  <p class="hint" id="b-sl" style="margin:-6px 0 0"></p>
+  <div class="two"><label><span class="tl" data-t="横（cm）"></span><input id="b-w" type="number" min="20" step="10" name="w" value="${b.w}" required${lk?' readonly style="opacity:.6"':''}></label><label><span class="tl" data-t="縦（cm）"></span><input id="b-h" type="number" min="20" step="10" name="h" value="${b.h}" required${lk?' readonly style="opacity:.6"':''}></label></div>
+  <p class="hint" id="b-sl" style="margin:-6px 0 0"></p>${lk?`<p class="hint" style="margin:0">${BEDLOCK}</p>`:''}
   ${isNew?'':'<div class="row" id="b-delrow"><button type="button" class="ghost danger" id="b-del">この場所を削除</button></div>'}`,
- fd=>{const o=Object.fromEntries(fd);o.name=o.name.trim()||(isNew?autoBedName(o.kind):b.name);o.w=clamp(+o.w||90,20,G.w);o.h=clamp(+o.h||90,20,G.h);
+ fd=>{const o=Object.fromEntries(fd);o.name=o.name.trim()||(isNew?autoBedName(o.kind):b.name);o.w=clamp(+o.w||90,20,G.w);o.h=clamp(+o.h||90,20,G.h);if(lk){o.w=b.w;o.h=b.h}
   // ほかの畝と重ならないか確かめる。位置を決めずに追加するときは、空いている所を探して置く
   let pos={x:b.x,y:b.y};const bad=P=>{const c=bedConflicts({...P,w:o.w,h:o.h},o.kind,b.id);return c.block.length||c.join.length};
   if(isNew&&!rect&&bad(pos)){const s=o.kind==='pot'?0:SLOPE;pos=null;
