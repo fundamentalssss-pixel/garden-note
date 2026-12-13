@@ -727,6 +727,11 @@ const TDB_RAW={'トマト':'f:p:25,45,65;k:p:0,21,42;r:p:14,28,42;x:p:10','ミ�
 const TCHK=new Set(['トマト','ミニトマト','ナス','ピーマン','シシトウ','トウガラシ','キュウリ','カボチャ','スイカ','メロン','オクラ','トウモロコシ','エダマメ','インゲン','エンドウ','ソラマメ','ラッカセイ','ジャガイモ','サツマイモ','サトイモ','ショウガ','ダイコン','カブ','ニンジン','ゴボウ','キャベツ','ブロッコリー','カリフラワー','コマツナ','タマネギ','ネギ','ニンニク','ラッキョウ','ワケギ','イチゴ','バジル']);
 const TK={t:'thin',f:'fert',h:'hill',k:'stake',r:'prune',x:'pest'};
 // その野菜の標準の作業予定（基準の作業がない栽培方法なら、もう一方の作業から数える）
+// 作業の予定の入力は「1回目＝種まき・植え付けから○日後、2回目から＝前回から○日後」で見せる（保存は今までどおり起点からの日数 d）
+const tGaps=d=>d.map((x,i)=>i?x-d[i-1]:x);
+// i 回目の間隔を g にする。あとの回は間隔を保ったまま一緒にずれる（1回目は0日から、2回目からは1日から。合計は400日まで）
+function tSetGap(d,i,g){g=clamp(Math.round(+g||0),i?1:0,400);const dl=g-(i?d[i]-d[i-1]:d[0]);for(let j=i;j<d.length;j++)d[j]=clamp(d[j]+dl,0,400)}
+const tInputs=(k,n,d,bn)=>tGaps(d).map((x,i)=>`<label>${i?'前回から':''}<input type="number" inputmode="numeric" min="${i?1:0}" max="400" value="${x}" data-td="${k}" data-i="${i}" aria-label="${n} ${i+1}回目（${i?'前回':bn}から何日後）">日後</label>`).join('');
 function tDefault(c,pl){const t={},raw=S.my?.[c.n]?.t??TDB_RAW[c.b]??'';
  for(const part of raw.split(';').filter(Boolean)){const [k,b,ds]=part.split(':');let base=b;if(pl&&!pl[base]?.length)base=base==='s'?'p':'s';t[TK[k]]={b:base,d:ds.split(',').map(Number)}}
  return t}
@@ -997,14 +1002,14 @@ function planForm(o={}){
    tk.innerHTML=`<div class="pe-tkh"><b>作業の予定</b><small>日数は目安。成長に合わせて前後します${S.my?.[crop]?.t!=null?"（あなたの標準の日数）":TCHK.has(CM[crop].b)?"":"（この野菜の標準の日数は資料で未確認）"}</small><button type="button" class="ghost" id="pl-tstd">標準の日数</button></div>`+TASKS.map(([k,n,col])=>{const v=pl.t[k]||{b:bs.includes('p')?'p':bs[0]||'s',d:[]};
     const base=bs.length>1?`<select data-tb="${k}" aria-label="${n}の基準">${bs.map(b=>`<option value="${b}"${v.b===b?' selected':''}>${b==='s'?'種まき':'植え付け'}</option>`).join('')}</select>`:`<span>${v.b==='s'?'種まき':'植え付け'}</span>`;
     if(!v.d.length&&!tOpen.has(k))return `<div class="pe-tr pe-t0" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv"><button type="button" class="pe-tz" data-tz="${k}" aria-label="${n}の予定を入れる">行わない</button></div></div>`;
-    return `<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす（0回で「行わない」に戻す）">−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`${base}から${v.d.map((x,i)=>`<label><input type="number" inputmode="numeric" min="0" max="400" value="${x}" data-td="${k}" data-i="${i}" aria-label="${n} ${i+1}回目（日後）">日</label>`).join('')}`:'<span class="mute">行わない</span>'}
+    return `<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす（0回で「行わない」に戻す）">−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`${base}から${tInputs(k,n,v.d,v.b==='s'?'種まき':'植え付け')}`:'<span class="mute">行わない</span>'}
      ${tj[k]?.length?`<small class="pe-tw">→ ${tj[k].map(a=>absName(pl,a)).join('・')}</small>`:''}</div></div>`}).join('')};
   tk.onclick=e=>{const z=e.target.closest('[data-tz]');if(z){tOpen.add(z.dataset.tz);tkDraw();return}const b=e.target.closest('[data-tn]');if(e.target.id==='pl-tstd'){pl.t=tDefault(CM[crop],pl);tkDraw();return}if(!b)return;
    const k=b.dataset.tn,v=pl.t[k]||(pl.t[k]={b:pl.p.length?'p':'s',d:[]});
    if(+b.dataset.v>0){const last=v.d[v.d.length-1];v.d.push(last==null?14:last+14)}else{v.d.pop();if(!v.d.length)tOpen.delete(k)}tkDraw()};// 増やした回は前の回の2週間後。0回になったら「行わない」の1行にたたむ
   tk.onchange=e=>{const s=e.target.closest('[data-tb]'),i=e.target.closest('[data-td]');
    if(s){pl.t[s.dataset.tb].b=s.value;tkDraw()}
-   if(i){const v=pl.t[i.dataset.td];v.d[+i.dataset.i]=clamp(Math.round(+i.value||0),0,400);v.d.sort((p,q)=>p-q);tkDraw()}};
+   if(i){tSetGap(pl.t[i.dataset.td].d,+i.dataset.i,i.value);tkDraw()}};
   const favs=new Set(S.favs||[]),fb=frm.querySelector('#pl-fav');
   const favShow=()=>{const on=favs.has(crop);fb.setAttribute('aria-pressed',on);fb.title=on?'毎年育てる野菜です（押すと外します）':'毎年育てる野菜にする'};
   fb.onclick=()=>{favs.has(crop)?favs.delete(crop):favs.add(crop);favShow()};
@@ -1283,7 +1288,7 @@ function myForm(name){let crop=CM[name]?name:'',w,t,dd;
   return `<h4 class="my-h">作業適期<small>${S.my?.[crop]?.w?'あなたの設定':REGIONS[region()][0]+'の標準'}から変えます</small></h4>`+ACT.map(([k,n,col])=>`<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv">${w[k].map(([a,b],i)=>`<span class="my-r"><select data-wk="${k}" data-i="${i}" data-e="0" aria-label="${n}の始め">${jOpts(a)}</select>〜<select data-wk="${k}" data-i="${i}" data-e="1" aria-label="${n}の終わり">${jOpts(b)}</select><button type="button" class="my-x" data-wdel="${k}" data-i="${i}" aria-label="${n}のこの期間を消す">×</button></span>`).join('')}<button type="button" class="pe-tz" data-wadd="${k}">${w[k].length?'＋ 期間':'なし（＋ 期間）'}</button></div></div>`).join('')
   +`<h4 class="my-h">標準の日数<small>時期を自動で並べるときの間隔</small></h4>${okStyle(c,"nursery")||dd.nd!==""?`<div class="pe-tr"><div class="pe-tn"><b>育苗</b></div><div class="pe-tv"><label>種まきから植え付けまで<input type="number" inputmode="numeric" min="1" max="400" value="${dd.nd}" data-dd="nd" aria-label="育苗日数">日</label></div></div>`:""}<div class="pe-tr"><div class="pe-tn"><b>収穫まで</b></div><div class="pe-tv"><label>${c.hf==="s"?"種まき":"植え付け"}から<input type="number" inputmode="numeric" min="1" max="400" value="${dd.d}" data-dd="d" aria-label="収穫までの日数">日</label></div></div>`
   +`<h4 class="my-h">作業の予定<small>計画に最初に入る回数と日数</small></h4>`+TASKS.map(([k,n,col])=>{const v=t[k]||{b:'p',d:[]};
-   return `<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす"${v.d.length?'':' disabled'}>−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`<select data-tb="${k}" aria-label="${n}の基準"><option value="s"${v.b==='s'?' selected':''}>種まき</option><option value="p"${v.b==='p'?' selected':''}>植え付け</option></select>から${v.d.map((x,i)=>`<label><input type="number" inputmode="numeric" min="0" max="400" value="${x}" data-td="${k}" data-i="${i}" aria-label="${n} ${i+1}回目（日後）">日</label>`).join('')}`:'<span class="mute">行わない</span>'}</div></div>`}).join('')
+   return `<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす"${v.d.length?'':' disabled'}>−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`<select data-tb="${k}" aria-label="${n}の基準"><option value="s"${v.b==='s'?' selected':''}>種まき</option><option value="p"${v.b==='p'?' selected':''}>植え付け</option></select>から${tInputs(k,n,v.d,v.b==='s'?'種まき':'植え付け')}`:'<span class="mute">行わない</span>'}</div></div>`}).join('')
   +(c.cus?`<p class="hint">${esc(c.from)}を元にしたオリジナルの作型です。</p>`:'')};
  open(`<div class="pe-hd"><h3 id="my-ttl">標準の書き換え</h3><div class="pe-ibs">${IB('my-reset','reset','元に戻す')}${IB('cus-del','trash','削除',' danger')}${IB('cancel','close','閉じる')}<button class="pe-ib primary" value="ok" title="保存" aria-label="保存">${PIC.ok}<span>保存</span></button></div></div><label>野菜${cropPick('my-crop',crop)}</label><div id="my-b" class="pe-tk"></div>`,()=>{const c=CM[crop];if(!c){toast('野菜を選んでください',false);return false}
    const W={};for(const k of KS)W[k]=w[k].filter(r=>r.length===2);const T=tEnc(t),same=JSON.stringify(W)===JSON.stringify(base(c)),sameT=T===(TDB_RAW[c.b]??''),ND=dd.nd===''?null:dd.nd,DD=dd.d===''?null:dd.d,sameN=ND===(c.nd??null),sameDD=DD===(c.d??null);
@@ -1304,7 +1309,7 @@ function myForm(name){let crop=CM[name]?name:'',w,t,dd;
     if(s.dataset.dd){const v=Math.round(+s.value);dd[s.dataset.dd]=s.value===''||!(v>0)?'':clamp(v,1,400)}
     else if(s.dataset.wk){w[s.dataset.wk][+s.dataset.i][+s.dataset.e]=+s.value}
     else if(s.dataset.tb){t[s.dataset.tb].b=s.value;redraw()}
-    else if(s.dataset.td){const v=t[s.dataset.td];v.d[+s.dataset.i]=clamp(Math.round(+s.value||0),0,400);v.d.sort((p,q)=>p-q);redraw()}}})}
+    else if(s.dataset.td){tSetGap(t[s.dataset.td].d,+s.dataset.i,s.value);redraw()}}})}
 // 見取り図が2つ以上あれば「庭／北の畝」のように見取り図の名前もつける
 const bedOpts=sel=>S.beds.map(b=>`<option value="${b.id}"${b.id===sel?' selected':''}>${S.gardens.length>1?esc(gOf(b).name)+'／':''}${esc(b.name)}</option>`).join('');
 const cropOpts=sel=>CROPS.map(c=>`<option${c.n===sel?' selected':''}>${c.n}</option>`).join('');
