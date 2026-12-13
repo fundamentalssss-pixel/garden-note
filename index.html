@@ -1180,7 +1180,7 @@ function vSettings(){
   return `<div class="my-k"><h3>標準の計画を書き換える</h3><p class="hint">一覧にある野菜の標準（作業適期・日数・作業の予定）を、自分のやり方に置き換えます。作付け計画ではこちらが標準になります。書き換えた後も、いつでも元の標準に戻せます。</p>
   ${ed.length?`<div class="my-l">${ed.map(n=>`<div class="my-row"><button class="my-i" data-my="${esc(n)}"><b>${esc(n)}</b><small>書き換え：${what(n)}</small></button><button class="ghost my-rv" data-myrv="${esc(n)}">元の標準に戻す</button></div>`).join('')}</div>`:''}
   <button class="ghost" id="my-add">＋ 野菜を選んで書き換える</button></div>
-  <div class="my-k"><h3>オリジナルの作型を追加する</h3><p class="hint">元の野菜の標準はそのまま残し、写しを別の名前の作型として加えます。作付け計画の野菜の一覧に、元の野菜と並んで出ます。</p>
+  <div class="my-k"><h3>オリジナルの作型を追加する</h3><p class="hint">元の野菜の標準はそのまま残し、写しを別の名前の作型として加えます。作付け計画の野菜の一覧に、元の野菜と並んで出ます。オリジナルの作型は、一覧にある野菜を元にして作ります。一覧にない種類の野菜でも、性質の近い野菜を選んで写し、名前と時期を変えて使う形です。</p>
   ${cu.length?`<div class="my-l">${cu.map(n=>`<button class="my-i" data-my="${esc(n)}"><b>${esc(n)}</b><small>${esc(CM[n].from)}から</small></button>`).join('')}</div>`:''}
   <button class="ghost" id="cus-add">＋ オリジナルの作型を作る</button></div>`})()}
  <h2>データ</h2>
