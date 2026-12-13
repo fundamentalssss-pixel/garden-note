@@ -1568,6 +1568,8 @@ function cutForm(b,tap){
 // 名前を入れずに追加したときの名前：畝①・畝②…（プランターはプランター①…）。使われていない一番小さい番号
 const circ=n=>n<=20?String.fromCharCode(0x245F+n):n<=35?String.fromCharCode(0x3250+n-20):n<=50?String.fromCharCode(0x32B0+n-35):`(${n})`;
 function autoBedName(kind){const base=kind==='pot'?'プランター':'畝',used=new Set(S.beds.map(x=>x.name));let n=1;while(used.has(base+circ(n)))n++;return base+circ(n)}
+// 見取り図の名前が空欄のとき：菜園①、菜園②…（番号なしの「菜園」は①とみなす）
+function autoGardenName(){const used=new Set(S.gardens.map(g=>g.name));let n=1;while(used.has('菜園'+circ(n))||n===1&&used.has('菜園'))n++;return '菜園'+circ(n)}
 function bedForm(b,rect){
  const lk=!!b&&S.plants.some(p=>p.bed===b.id);// 作物を配置中の畝は大きさを変えられない
  const isNew=!b,G=S.garden;b=b||{name:'',kind:rect&&Math.max(rect.w,rect.h)<120?'pot':'plot',...(rect||{x:20,y:20,w:Math.min(300,G.w-20),h:90})};
@@ -1659,7 +1661,7 @@ function basicForm(){
 function gardenForm(isNew){
  const G=isNew?{name:'',w:400,h:300,bg:'',op:.5}:S.garden,nb=isNew?0:gBeds().length;let bg=G.bg||'';
  open(`<h3>${isNew?'見取り図を追加':'見取り図の設定'}</h3>
-  <label>名前<input id="g-n" name="name" value="${esc(G.name||'')}" placeholder="例：庭の畑、南の花壇、ベランダ" maxlength="20" required></label>
+  <label>名前<input id="g-n" name="name" value="${esc(G.name||'')}" ${isNew?`placeholder="空欄なら「${autoGardenName()}」" maxlength="20">`:'placeholder="例：庭の畑、南の花壇、ベランダ" maxlength="20" required>'}</label>
   <div class="two"><label>横幅（m）<input id="g-w" type="number" min="1" max="50" step="0.1" name="w" value="${G.w/100}" required></label><label>奥行き（m）<input id="g-h" type="number" min="1" max="50" step="0.1" name="h" value="${G.h/100}" required></label></div>
   <label>下絵にする写真<input id="g-bg" type="file" accept="image/*"></label>
   <p class="hint">真上から撮った写真や、地図アプリの航空写真のスクリーンショットを敷くと、なぞって区画を描けます。写真の縦横比に合わせて大きさを調整してください。</p>
@@ -1667,12 +1669,12 @@ function gardenForm(isNew){
   <label>下絵の濃さ<input id="g-op" type="range" min="0.1" max="1" step="0.05" name="op" value="${G.op||.5}"></label>
   <div class="row"><button type="button" class="ghost" id="g-ratio">写真の縦横比に合わせる</button><button type="button" class="ghost danger" id="g-rm">下絵を外す</button></div>
   ${!isNew&&S.gardens.length>1?`<div class="row"><button type="button" class="ghost danger" id="g-del">この見取り図を削除</button></div>`:''}`,
- fd=>{const w=clamp(Math.round(+fd.get('w')*100),100,5000),h=clamp(Math.round(+fd.get('h')*100),100,5000),name=String(fd.get('name')||'').trim()||'菜園';
+ fd=>{const w=clamp(Math.round(+fd.get('w')*100),100,5000),h=clamp(Math.round(+fd.get('h')*100),100,5000),name=String(fd.get('name')||'').trim()||(isNew?autoGardenName():G.name);
   if(isNew)mutate(name+'を追加しました',()=>{const id=uid();S.gardens.push({id,name,w,h,bg,op:+fd.get('op')});S.gid=id;selBed=null});
   else mutate('見取り図を更新しました',()=>{Object.assign(S.garden,{name,w,h,bg,op:+fd.get('op')})})},
  ()=>{const pv=frm.querySelector('#g-prev');let ratio=0;
   // 削除：中の畝・プランターと、そこに植えている作付けも消える（「元に戻す」で取り消せる）
-  const del=frm.querySelector('#g-del');if(del)del.onclick=async()=>{if(!await askBox(`「${G.name}」を削除します。${nb?`中の畝・プランター${nb}件と、そこに植えている野菜の記録も消えます。`:''}よろしいですか？`,{ok:削除する,danger:true}))return;
+  const del=frm.querySelector('#g-del');if(del)del.onclick=async()=>{if(!await askBox(`「${G.name}」を削除します。${nb?`中の畝・プランター${nb}件と、そこに植えている野菜の記録も消えます。`:''}よろしいですか？`,{ok:'削除する',danger:true}))return;
    dlg.close();mutate(G.name+'を削除しました',()=>{const ids=new Set(gBeds().map(b=>b.id));S.beds=S.beds.filter(b=>!ids.has(b.id));S.plants=S.plants.filter(p=>!ids.has(p.bed));S.gardens=S.gardens.filter(g=>g.id!==S.gid);S.gid=S.gardens[0].id;selBed=null})};
   if(bg){const im=new Image();im.onload=()=>ratio=im.height/im.width;im.src=bg}
   frm.querySelector('#g-bg').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=await shrink(f,1200);bg=r.url;ratio=r.h/r.w;pv.src=bg;pv.style.display=''}catch(x){toast('写真を読み込めませんでした',false)}};
