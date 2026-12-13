@@ -1235,7 +1235,7 @@ function vSettings(){
  ${PROF.map(([k,t,multi,opts])=>`<div class="pf"><b>${t}${multi?'<small>いくつでも</small>':''}</b><div class="pfo">${opts.map(([v,n])=>`<button class="chip" data-pk="${k}" data-pv="${v}" aria-pressed="${multi?(P[k]||[]).includes(v):P[k]===v}">${n}</button>`).join('')}</div></div>`).join('')}
  <div class="pf"><label for="pf-note"><b>そのほか（自由に）</b></label><textarea id="pf-note" placeholder="例：庭の東側は午後から日陰になる。腰が悪いので高畝が楽。">${esc(P.note||'')}</textarea></div>
  <h2>自分の標準</h2>
- <p class="hint">種苗会社などから情報収集した標準の作業計画について、自分の経験に合わせて編集ができます。一覧にない野菜を追加したい場合、オリジナルの作型として保存できます。</p>
+ <p class="hint">作付け計画でデフォルトで表示される標準的な作業計画（種苗会社などから情報収集して作成）について、自分の経験に合わせて編集ができます。また、一覧にない野菜を追加したい場合、オリジナルの作型として保存できます。</p>
  ${(()=>{const ns=Object.keys(S.my||{}).filter(n=>CM[n]),ed=ns.filter(n=>!CM[n].cus),cu=ns.filter(n=>CM[n].cus);
   const what=n=>[S.my[n].w?'作業適期':'','nd' in S.my[n]||'d' in S.my[n]?'日数':'',S.my[n].t!=null?'作業の予定':''].filter(Boolean).join('・');
   return `<div class="my-k"><h3>標準の計画を書き換える</h3><p class="hint">一覧にある野菜の標準（作業適期・日数・作業の予定）を、自分のやり方に置き換えます。作付け計画ではこちらが標準になります。書き換えた後も、いつでも元の標準に戻せます。</p>
