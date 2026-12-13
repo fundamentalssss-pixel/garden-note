@@ -849,7 +849,7 @@ function planForm(o={}){
   <div class="pe" id="pl-ed"></div>
   <div class="pe-msg" id="pl-msg"></div>
   <label>呼び名（任意）<input id="pl-name" value="${esc(o.r?.name||'')}" placeholder="例：春まき、2回目"></label>
-  <p class="hint" style="margin:0">印を左右に動かして時期を決めます。冬を越す作業は下の段（次の年）へ動かします。種まきを動かすと植え付けと収穫が、植え付けを動かすと収穫が、標準の期間をあけて一緒に動きます。前の作業より前（後の作業より後）には動かせず、押された作業も一緒に動きます。印を動かさずにタップすると、その作業を外せます。年の ‹ › で計画全体を1年ずらせます。</p>
+  <p class="hint" style="margin:0">印を左右に動かして時期を決めます。冬を越す作業は下の段（次の年）へ動かします。種まきを動かすと植え付けと収穫が、植え付けを動かすと収穫が、標準の期間をあけて一緒に動きます。前の作業より前（後の作業より後）には動かせず、押された作業も一緒に動きます。種まき・植え付けの印を動かさずにタップすると、その作業を外せます（収穫は外せません）。年の ‹ › で計画全体を1年ずらせます。</p>
   <p class="hint" style="margin:0" id="pl-std-d"></p>
   <p class="hint pe-src" style="margin:0" id="pl-src"></p>
   <p class="hint" style="margin:0">薄い帯は${REGIONS[region()][0]}の標準の適期（重なる時期は、先の作業が細く・後の作業が太くなっていきます）、灰色の細い線は同じ野菜のほかの計画です。</p>
@@ -906,10 +906,11 @@ function planForm(o={}){
    const i=ord.indexOf(k);for(let a=i+1;a<ord.length;a++)u[ord[a]]=clamp(Math.max(u[ord[a]],u[ord[a-1]]),0,MAXJ);for(let b=i-1;b>=0;b--)u[ord[b]]=Math.min(u[ord[b]],u[ord[b+1]]);
    for(const x of ord)pl[x]=[u[x]]};
   ed.onpointermove=e=>{if(!drag)return;const a=absAt(e);if(a===drag.last)return;drag.moved=true;drag.last=a;moveTo(a);draw()};
-  // 動かさずに離したら（タップ）その作業を外す。外した作業は下の枠の「＋」で戻せる。離した後、計画が次の年の段だけになったら年を1つ進めて上の段に戻す
+  // 動かさずに離したら（タップ）その作業を外す（収穫は外さない）。外した作業は下の枠の「＋」で戻せる。離した後、計画が次の年の段だけになったら年を1つ進めて上の段に戻す
   ed.onpointerup=()=>{if(!drag)return;const {k,from,moved}=drag;drag=null;
    // 育苗で種まきを外したら、苗を買って植える形（苗植え付け）に切り替える（種まきは「使わない」になる。育苗のボタンで戻せる）
-   if(!moved){pl[k]=[];if(k==='s'&&pl.st==='nursery'&&okStyle(CM[crop],'seedling'))pl.st='seedling';draw();return}
+   if(!moved){if(k==='h'){draw();return}// 収穫はどの野菜にもあるので外さない
+    pl[k]=[];if(k==='s'&&pl.st==='nursery'&&okStyle(CM[crop],'seedling'))pl.st='seedling';draw();return}
    const before=pl.y;normPl(pl);if(k!=='s'&&pl[k][0]+36*(pl.y-before)!==from)offer(k);draw()};
   ed.onpointercancel=()=>{drag=null;draw()};
   frm.querySelector('#pl-msg').onclick=e=>{if(e.target.id==='pl-fit'){pl={...ask.q,ack:pl.ack};ask=null;draw()}else if(e.target.id==='pl-keep'){ask=null;draw()}
