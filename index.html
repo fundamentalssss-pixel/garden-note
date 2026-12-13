@@ -186,6 +186,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .day em u{flex:1;height:4px;border-radius:2px;text-decoration:none}
 .key{font-size:13px;color:var(--mute);margin:6px 0 10px;display:flex;gap:14px;flex-wrap:wrap}
 .key b{font-weight:700}
+.key .kg{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline}
+.key .kg em{font-style:normal;font-weight:700;color:var(--ink,inherit);margin-right:-6px}
 .season{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .season div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .season b{display:block;font-size:14px}
@@ -1216,7 +1218,7 @@ function vMonth(){
   ...e.logs.map(l=>`<div class="entry" data-log="${l.id}"><div><div class="meta"><span class="tag" style="background:${TYPES[l.type][1]}">${TYPES[l.type][0]}</span>${esc(bedOf(l.bed)?.name||'')}</div><b>${esc(l.crop||'')}${l.qty?' '+esc(l.qty)+'kg':''}</b><p>${esc(l.text)}</p></div>${l.photo?`<img src="${esc(l.photo)}" alt="">`:''}</div>`)];
  return `<h2>月ごとのカレンダー</h2>
  <div class="mhead"><button class="ghost" id="mprev" aria-label="前の月">‹</button><b>${mY}年${mM+1}月</b><button class="ghost" id="mnext" aria-label="次の月">›</button><button class="ghost" id="mtoday">今日</button></div>
- <div class="key"><b style="color:${TYPES.water[1]}">● 水やり</b><b style="color:${TYPES.fert[1]}">● 追肥</b><b style="color:${TYPES.harvest[1]}">● 収穫</b><b style="color:${TYPES.note[1]}">● 観察</b><b style="color:${TYPES.work[1]}">● 作業</b><b style="color:var(--leaf)">■ 予定</b><b style="color:var(--tomato)">○ 収穫目安</b><span>日付の下の線は旬ごとの計画（<b style="color:var(--soil)">種まき</b>・<b style="color:var(--leaf)">植え付け</b>・<b style="color:var(--tomato)">収穫</b>）</span></div>
+ <div class="key"><span class="kg"><em>記録：</em><b style="color:${TYPES.water[1]}">● 水やり</b><b style="color:${TYPES.fert[1]}">● 追肥</b><b style="color:${TYPES.harvest[1]}">● 収穫</b><b style="color:${TYPES.note[1]}">● 観察</b><b style="color:${TYPES.work[1]}">● 作業</b></span><span class="kg"><em>予定：</em><b style="color:var(--leaf)">■ 予定</b><b style="color:var(--tomato)">○ 収穫目安</b></span><span>日付の下の線は旬ごとの計画（<b style="color:var(--soil)">種まき</b>・<b style="color:var(--leaf)">植え付け</b>・<b style="color:var(--tomato)">収穫</b>）</span></div>
  ${wxLine}
  <div class="mcal">${'日月火水木金土'.split('').map((x,i)=>`<div class="wk${i===0?' sun':i===6?' sat':''}">${x}</div>`).join('')}${cells.join('')}</div>
  <h2>${sd.getMonth()+1}月${sd.getDate()}日（${wk}）</h2>
