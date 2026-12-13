@@ -155,6 +155,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pc.j0{border-left:1px solid var(--line)}.pc:first-child{border-left:0}
 .pc.now{background:color-mix(in srgb,var(--tomato) 14%,transparent)}
 .pc i.oth{position:absolute;left:0;right:0;bottom:1px;height:4px}.pc i.oth.on{background:var(--mute)}
+.pe-g.off{opacity:.35;background:repeating-linear-gradient(135deg,var(--bg) 0 6px,var(--line) 6px 7px);cursor:default}
 .pe-g{position:relative}.pe-g+.pe-g{margin-top:3px}.pe-g>em+.pc{border-left:0}
 .pc{height:44px}
 .pe-yl{position:absolute;left:2px;top:0;z-index:2;font-size:9px;font-style:normal;font-weight:700;color:var(--mute);pointer-events:none;line-height:1}
@@ -714,6 +715,10 @@ function autoPlan(c,pl,from,force){const{P,G,H}=gapFor(c,pl);
   else if(H!=null&&(pl.h.length||force))pl.h=[s+H]}
  if(from==='p'&&pl.p.length&&G!=null&&(pl.h.length||force))pl.h=[pl.p[0]+G];
  return pl}
+// 冬越しのある野菜か：使える育て方のどれかで、標準の計画が次の年にかかるもの（タマネギ、秋まきのソラマメなど）。地域ごとに覚えておく
+const WIN={};
+function winters(c){const key=c.n+'|'+region();if(key in WIN)return WIN[key];
+ return WIN[key]=['direct','nursery','seedling'].some(st=>okStyle(c,st)&&Math.max(-1,...planJs(stdPick(c,st)))>=36)}
 // 植え付けを基準に種まきを、収穫を基準に植え付けと種まきを、標準の間隔に合わせ直した案（元の pl は変えない。前の年にはみ出したら年を動かす）
 function realign(c,pl,from){const{P,G,H}=gapFor(c,pl),q={...pl,s:[...pl.s],p:[...pl.p],h:[...pl.h]};
  if(from==='p'&&q.p.length&&q.s.length&&P!=null)q.s=[q.p[0]-P];
@@ -873,11 +878,13 @@ function planForm(o={}){
  ()=>{commit()},
  ()=>{const ed=frm.querySelector('#pl-ed'),cs=frm.querySelector('#pl-crop'),ni=frm.querySelector('#pl-name');
   // お気に入り（毎年育てる）：画面の中で切り替え、保存したときに反映する
+  // 冬越しのない野菜は1年の中だけで計画する（下の段＝次の年は薄くして置けない）。すでに次の年にかかっている計画はそのまま扱えるようにする
+  let two;const twoSet=()=>{two=winters(CM[crop])||planJs(pl).some(j=>j>35)};twoSet();const lim=()=>two?MAXJ:35;
   const favs=new Set(S.favs||[]),fb=frm.querySelector('#pl-fav');
   const favShow=()=>{const on=favs.has(crop);fb.setAttribute('aria-pressed',on);fb.title=on?'毎年育てる野菜です（押すと外します）':'毎年育てる野菜にする'};
   fb.onclick=()=>{favs.has(crop)?favs.delete(crop):favs.add(crop);favShow()};
   const draw=()=>{favShow();const bd=bands(stdJ(CM[crop])),nA=nowAbs(pl),oth=S.plans.filter(r=>r.crop===crop&&r.id!==o.r?.id),oj=new Set(oth.flatMap(r=>planJs(r).map(j=>j+36*(r.y-pl.y))));
-   const row=yi=>`<div class="pe-g" data-yr="${yi}"><em class="pe-yl">${pl.y+yi}</em>${Array.from({length:36},(_,j)=>{const a=j+36*yi,mk=ACT.filter(([k])=>pl[k][0]===a);
+   const row=yi=>`<div class="pe-g${yi&&!two?' off':''}" data-yr="${yi}"${yi&&!two?' title="冬越しのない野菜は次の年に計画を置けません"':''}><em class="pe-yl">${pl.y+yi}</em>${Array.from({length:36},(_,j)=>{const a=j+36*yi,mk=ACT.filter(([k])=>pl[k][0]===a);
     return `<div class="pc${j%3===0?' j0':''}${a===nA?' now':''}">${bandHtml(bd[j])}${mk.length?`<span class="mk">${mk.map(([k,nm])=>`<s class="${k}${drag?.k===k?' grab':''}">${nm[0]}</s>`).join('')}</span>`:''}${oth.length?`<i class="oth${oj.has(a)?' on':''}"></i>`:''}</div>`}).join('')}</div>`;
    ed.innerHTML=`<div class="pe-yr"><button type="button" data-ys="-1" aria-label="計画を1年前へ">‹</button><b>${pl.y}年〜${pl.y+1}年</b><button type="button" data-ys="1" aria-label="計画を1年後へ">›</button></div><div class="pe-m">${Array.from({length:12},(_,i)=>`<b class="${nA>=0&&nA<72&&i===Math.floor(nA%36/3)?'now':''}">${i+1}</b>`).join('')}</div>
    ${row(0)}${row(1)}`;
@@ -904,7 +911,7 @@ function planForm(o={}){
     :oddP||w.length?`<div class="pe-warn">${addRow}${[oddP?oddMsg:'',...w].filter(Boolean).map(x=>`<p>⚠ ${x}</p>`).join('')}</div>`
     :`<div class="pe-ok">${addRow}</div>`)};// 問題がないときは何も言わない（外した作業の「＋」だけ）
   // 押した所を通しの旬にする：横の位置で旬、上下どちらの段かで年（段の外へ出ても近い方の段）
-  const absAt=e=>{const gs=ed.querySelectorAll('.pe-g'),r0=gs[0].getBoundingClientRect(),r1=gs[1].getBoundingClientRect(),yi=e.clientY>(r0.bottom+r1.top)/2?1:0;
+  const absAt=e=>{const gs=ed.querySelectorAll('.pe-g'),r0=gs[0].getBoundingClientRect(),r1=gs[1].getBoundingClientRect(),yi=two&&e.clientY>(r0.bottom+r1.top)/2?1:0;
    return yi*36+clamp(Math.floor((e.clientX-r0.left)/r0.width*36),0,35)};
   // つかむ印を決める：押した旬（なければ左右1旬以内）の印。同じ旬に2つ以上あれば、押した高さで選ぶ
   const grabAt=e=>{const a=absAt(e);for(const d of[0,-1,1]){const ks=KS.filter(k=>pl[k][0]===a+d);if(!ks.length)continue;
@@ -924,7 +931,7 @@ function planForm(o={}){
   const moveTo=v=>{const {k}=drag,{P,G,H}=gapFor(CM[crop],pl),ord=KS.filter(x=>pl[x].length),u={};for(const x of ord)u[x]=pl[x][0];u[k]=v;
    if(k==='s'){if(u.p!=null){if(P!=null){u.p=u.s+P;if(G!=null&&u.h!=null)u.h=u.p+G}}else if(H!=null&&u.h!=null)u.h=u.s+H}
    if(k==='p'&&G!=null&&u.h!=null)u.h=u.p+G;
-   const i=ord.indexOf(k);for(let a=i+1;a<ord.length;a++)u[ord[a]]=clamp(Math.max(u[ord[a]],u[ord[a-1]]),0,MAXJ);for(let b=i-1;b>=0;b--)u[ord[b]]=Math.min(u[ord[b]],u[ord[b+1]]);
+   const i=ord.indexOf(k);u[k]=clamp(u[k],0,lim());for(let a=i+1;a<ord.length;a++)u[ord[a]]=clamp(Math.max(u[ord[a]],u[ord[a-1]]),0,lim());for(let b=i-1;b>=0;b--)u[ord[b]]=Math.min(u[ord[b]],u[ord[b+1]]);
    for(const x of ord)pl[x]=[u[x]]};
   ed.onpointermove=e=>{if(!drag)return;const a=absAt(e);if(a===drag.last)return;drag.moved=true;drag.last=a;moveTo(a);draw()};
   // 動かさずに離したら（タップ）その作業を外す（収穫は外さない）。外した作業は下の枠の「＋」で戻せる。離した後、計画が次の年の段だけになったら年を1つ進めて上の段に戻す
@@ -937,7 +944,7 @@ function planForm(o={}){
   frm.querySelector('#pl-msg').onclick=e=>{if(e.target.id==='pl-fit'){pl={...ask.q,ack:pl.ack};ask=null;draw()}else if(e.target.id==='pl-keep'){ask=null;draw()}
    else if(e.target.id==='pl-ack'){ackAll(CM[crop],pl);draw()}
    else{const a=e.target.closest('[data-add]')?.dataset.add;if(a){ask=null;addTask(CM[crop],pl,a);draw()}}};
-  cs.onchange=()=>{crop=cs.value;pl=stdPick(CM[crop],undefined,pl.y);ask=null;draw()};
+  cs.onchange=()=>{crop=cs.value;pl=stdPick(CM[crop],undefined,pl.y);twoSet();ask=null;draw()};
   frm.querySelector('#pl-st').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||b.disabled||b.dataset.st===pl.st)return;setStyle(CM[crop],pl,b.dataset.st);ask=null;draw()};
   frm.querySelector('#pl-std').onclick=()=>{pl=stdPick(CM[crop],pl.st,pl.y);ask=null;draw()};
   // 保存：新しい計画は行を足し、元にした作付けがあれば結びつける
