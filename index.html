@@ -99,7 +99,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pc .bd{top:12px;bottom:12px}
 .cal td.m .bd u,.pc .bd u{display:block;text-decoration:none;opacity:.42}
 .pc .bd u{opacity:.3}
-.my-l{display:grid;gap:6px;margin:6px 0}.my-i{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.my-i small{color:var(--mute);font-size:12px}.my-h{margin:12px 0 2px;font-size:14px}.my-h small{color:var(--mute);font-weight:400;font-size:11px;margin-left:8px}.my-r{display:flex;align-items:center;gap:3px}.my-r select{min-height:32px;padding:0 2px;font-size:13px;width:auto}.my-x{width:28px;min-height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:none}
+.my-l{display:grid;gap:6px;margin:6px 0}.my-k{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:grid;gap:4px}.my-k h3{margin:0;font-size:15px}.my-k .hint{margin:0}.my-k>button{justify-self:start}.my-row{display:flex;gap:6px;align-items:stretch}.my-row .my-i{flex:1}.my-rv{font-size:12px;padding:0 10px;white-space:nowrap}.my-i{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.my-i small{color:var(--mute);font-size:12px}.my-h{margin:12px 0 2px;font-size:14px}.my-h small{color:var(--mute);font-weight:400;font-size:11px;margin-left:8px}.my-r{display:flex;align-items:center;gap:3px}.my-r select{min-height:32px;padding:0 2px;font-size:13px;width:auto}.my-x{width:28px;min-height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:none}
 .pc .bdc u{flex:1;opacity:.55;-webkit-mask:repeating-linear-gradient(135deg,#000 0 2px,transparent 2px 5px);mask:repeating-linear-gradient(135deg,#000 0 2px,transparent 2px 5px)}
 .cal u.s,.pc u.s,.cal s.s,.pc s.s{--c:var(--soil)}.cal u.p,.pc u.p,.cal s.p,.pc s.p{--c:var(--leaf)}.cal u.h,.pc u.h,.cal s.h,.pc s.h{--c:var(--tomato)}
 .cal td.m u,.pc u{background:var(--c)}
@@ -1174,9 +1174,15 @@ function vSettings(){
  ${PROF.map(([k,t,multi,opts])=>`<div class="pf"><b>${t}${multi?'<small>いくつでも</small>':''}</b><div class="pfo">${opts.map(([v,n])=>`<button class="chip" data-pk="${k}" data-pv="${v}" aria-pressed="${multi?(P[k]||[]).includes(v):P[k]===v}">${n}</button>`).join('')}</div></div>`).join('')}
  <div class="pf"><label for="pf-note"><b>そのほか（自由に）</b></label><textarea id="pf-note" placeholder="例：庭の東側は午後から日陰になる。腰が悪いので高畝が楽。">${esc(P.note||'')}</textarea></div>
  <h2>自分の標準</h2>
- <p class="hint">作付け計画で使う作業適期（スライダーの背景の帯）と、作業の予定に最初に入る日数・回数を、野菜ごとに自分のやり方に変えられます。トンネル栽培など、一覧にない作り方はオリジナルの作型として加えられます。</p>
- ${Object.keys(S.my||{}).filter(n=>CM[n]).length?`<div class="my-l">${Object.keys(S.my).filter(n=>CM[n]).map(n=>`<button class="my-i" data-my="${esc(n)}"><b>${esc(n)}</b><small>${CM[n].cus?'オリジナル（'+esc(CM[n].from)+'から）':[S.my[n].w?'作業適期':'','nd' in S.my[n]||'d' in S.my[n]?'日数':'',S.my[n].t!=null?'作業の予定':''].filter(Boolean).join('・')}</small></button>`).join('')}</div>`:''}
- <div class="row"><button class="ghost" id="my-add">＋ 野菜を選んで編集</button><button class="ghost" id="cus-add">＋ オリジナルの作型を作る</button></div>
+ <p class="hint">種苗会社などから情報収集した標準の作業計画について、自分の経験に合わせて編集ができます。一覧にない野菜を追加したい場合、オリジナルの作型として保存できます。</p>
+ ${(()=>{const ns=Object.keys(S.my||{}).filter(n=>CM[n]),ed=ns.filter(n=>!CM[n].cus),cu=ns.filter(n=>CM[n].cus);
+  const what=n=>[S.my[n].w?'作業適期':'','nd' in S.my[n]||'d' in S.my[n]?'日数':'',S.my[n].t!=null?'作業の予定':''].filter(Boolean).join('・');
+  return `<div class="my-k"><h3>標準の計画を書き換える</h3><p class="hint">一覧にある野菜の標準（作業適期・日数・作業の予定）を、自分のやり方に置き換えます。作付け計画ではこちらが標準になります。書き換えた後も、いつでも元の標準に戻せます。</p>
+  ${ed.length?`<div class="my-l">${ed.map(n=>`<div class="my-row"><button class="my-i" data-my="${esc(n)}"><b>${esc(n)}</b><small>書き換え：${what(n)}</small></button><button class="ghost my-rv" data-myrv="${esc(n)}">元の標準に戻す</button></div>`).join('')}</div>`:''}
+  <button class="ghost" id="my-add">＋ 野菜を選んで書き換える</button></div>
+  <div class="my-k"><h3>オリジナルの作型を追加する</h3><p class="hint">元の野菜の標準はそのまま残し、写しを別の名前の作型として加えます。作付け計画の野菜の一覧に、元の野菜と並んで出ます。</p>
+  ${cu.length?`<div class="my-l">${cu.map(n=>`<button class="my-i" data-my="${esc(n)}"><b>${esc(n)}</b><small>${esc(CM[n].from)}から</small></button>`).join('')}</div>`:''}
+  <button class="ghost" id="cus-add">＋ オリジナルの作型を作る</button></div>`})()}
  <h2>データ</h2>
  <p class="foot" style="margin-top:0">データはこの端末のブラウザにだけ保存されます。<button class="ghost" id="backup">バックアップ・復元</button></p>`;
 }
@@ -1228,13 +1234,13 @@ function myForm(name){let crop=CM[name]?name:'',w,t,dd;
   +`<h4 class="my-h">作業の予定<small>計画に最初に入る回数と日数</small></h4>`+TASKS.map(([k,n,col])=>{const v=t[k]||{b:'p',d:[]};
    return `<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす"${v.d.length?'':' disabled'}>−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`<select data-tb="${k}" aria-label="${n}の基準"><option value="s"${v.b==='s'?' selected':''}>種まき</option><option value="p"${v.b==='p'?' selected':''}>植え付け</option></select>から${v.d.map((x,i)=>`<label><input type="number" inputmode="numeric" min="0" max="400" value="${x}" data-td="${k}" data-i="${i}" aria-label="${n} ${i+1}回目（日後）">日</label>`).join('')}`:'<span class="mute">行わない</span>'}</div></div>`}).join('')
   +(c.cus?`<p class="hint">${esc(c.from)}を元にしたオリジナルの作型です。</p>`:'')};
- open(`<div class="pe-hd"><h3>自分の標準</h3><div class="pe-ibs">${IB('my-reset','reset','標準')}${IB('cus-del','trash','削除',' danger')}${IB('cancel','close','閉じる')}<button class="pe-ib primary" value="ok" title="保存" aria-label="保存">${PIC.ok}<span>保存</span></button></div></div><label>野菜${cropPick('my-crop',crop)}</label><div id="my-b" class="pe-tk"></div>`,()=>{const c=CM[crop];if(!c){toast('野菜を選んでください',false);return false}
+ open(`<div class="pe-hd"><h3 id="my-ttl">標準の書き換え</h3><div class="pe-ibs">${IB('my-reset','reset','元に戻す')}${IB('cus-del','trash','削除',' danger')}${IB('cancel','close','閉じる')}<button class="pe-ib primary" value="ok" title="保存" aria-label="保存">${PIC.ok}<span>保存</span></button></div></div><label>野菜${cropPick('my-crop',crop)}</label><div id="my-b" class="pe-tk"></div>`,()=>{const c=CM[crop];if(!c){toast('野菜を選んでください',false);return false}
    const W={};for(const k of KS)W[k]=w[k].filter(r=>r.length===2);const T=tEnc(t),same=JSON.stringify(W)===JSON.stringify(base(c)),sameT=T===(TDB_RAW[c.b]??''),ND=dd.nd===''?null:dd.nd,DD=dd.d===''?null:dd.d,sameN=ND===(c.nd??null),sameDD=DD===(c.d??null);
    mutate('自分の標準を保存しました',()=>{S.my=S.my||{};const N={...(sameN?{}:{nd:ND}),...(sameDD?{}:{d:DD})};if(c.cus)S.my[crop]={w:W,t:T,...N};else if(same&&sameT&&sameN&&sameDD)delete S.my[crop];else S.my[crop]={...(same?{}:{w:W}),...(sameT?{}:{t:T}),...N};stdClear()})},
   ()=>{const b=frm.querySelector('#my-b'),rb=frm.querySelector('#my-reset'),db=frm.querySelector('#cus-del');
    // 上の「標準に戻す」は自分の標準を持つふつうの野菜だけ、「削除」はオリジナルの作型だけに出す
-   const redraw=()=>{b.innerHTML=body();const c=CM[crop];rb.hidden=!(c&&!c.cus&&S.my?.[crop]);db.hidden=!c?.cus};redraw();
-   rb.onclick=()=>{mutate('標準に戻しました',()=>{delete S.my[crop];stdClear()});dlg.close()};
+   const redraw=()=>{b.innerHTML=body();const c=CM[crop];rb.hidden=!(c&&!c.cus&&S.my?.[crop]);db.hidden=!c?.cus;frm.querySelector("#my-ttl").textContent=c?.cus?"オリジナルの作型":"標準の書き換え"};redraw();
+   rb.onclick=()=>{mutate('元の標準に戻しました',()=>{delete S.my[crop];stdClear()});dlg.close()};
    frm.querySelector('#my-crop').addEventListener('change',e=>{crop=CM[e.target.value]?e.target.value:'';load();redraw()});
    b.onclick=e=>{const g=x=>e.target.closest(x);let el;
     if(el=g('[data-wadd]')){const k=el.dataset.wadd,l=w[k][w[k].length-1],j=l?(l[1]+2)%36:0;w[k].push([j,j]);redraw()}
@@ -1665,6 +1671,7 @@ view.addEventListener('click',e=>{
  else if(el=q('#backup'))backupForm();
  else if(el=q('#my-add'))myForm();
  else if(el=q('#cus-add'))cusForm();
+ else if(el=q('[data-myrv]')){const n=el.dataset.myrv;mutate(`${n}を元の標準に戻しました`,()=>{delete S.my[n];stdClear()})}
  else if(el=q('[data-my]'))myForm(el.dataset.my);
 });
 render();
