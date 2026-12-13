@@ -386,7 +386,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catc
 // ---- 取り消し
 let undoSnap=null,tt;
 const T=document.getElementById('toast');
-function toast(msg,canUndo=true){document.getElementById('tmsg').textContent=msg;document.getElementById('undo').style.display=canUndo?'':'none';T.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>T.classList.remove('on'),5000)}
+// 開いているダイアログ（最前面）があれば、その中に出す（そうしないとダイアログの裏に隠れる）
+function toast(msg,canUndo=true){(document.querySelector('dialog[open]')||document.body).appendChild(T);document.getElementById('tmsg').textContent=msg;document.getElementById('undo').style.display=canUndo?'':'none';T.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>T.classList.remove('on'),5000)}
 function mutate(msg,fn){undoSnap=JSON.stringify(S);fn();save();render();if(msg)toast(msg)}
 document.getElementById('undo').onclick=()=>{if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;save();render()}T.classList.remove('on')};
 
@@ -877,9 +878,10 @@ function plansFix(){
 }
 // 計画と畑の作付けを結ぶ：作付けで計画を選んでいればそれ、選んでいなければ同じ野菜でまだ空いている計画（'-' は「計画なし」）
 function links(){
- const byPlan={},byPlant={},ok=id=>S.plans.some(r=>r.id===id);
- for(const p of S.plants)if(p.plan&&p.plan!=='-'&&ok(p.plan)&&!byPlan[p.plan]){byPlan[p.plan]=p;byPlant[p.id]=p.plan}
- for(const p of S.plants)if(!byPlant[p.id]&&p.plan!=='-'&&!(p.plan&&ok(p.plan))){const r=S.plans.find(r=>r.crop===p.crop&&!r.done&&!byPlan[r.id]);if(r){byPlan[r.id]=p;byPlant[p.id]=r.id}}
+ // 結びつくのは同じ野菜（区分は違ってよい）の計画だけ。以前の版で計画の野菜を変えてしまったものは結びつけない
+ const byPlan={},byPlant={},ok=(id,p)=>S.plans.some(r=>r.id===id&&CM[r.crop]?.b===CM[p.crop]?.b);
+ for(const p of S.plants)if(p.plan&&p.plan!=='-'&&ok(p.plan,p)&&!byPlan[p.plan]){byPlan[p.plan]=p;byPlant[p.id]=p.plan}
+ for(const p of S.plants)if(!byPlant[p.id]&&p.plan!=='-'&&!(p.plan&&ok(p.plan,p))){const r=S.plans.find(r=>r.crop===p.crop&&!r.done&&!byPlan[r.id]);if(r){byPlan[r.id]=p;byPlant[p.id]=r.id}}
  return{byPlan,byPlant};
 }
 // 区分の表示：「ダイコン（秋まき）」→ 野菜「ダイコン」と区分「（秋まき）」
@@ -1075,7 +1077,8 @@ function planForm(o={}){
   frm.querySelector('#pl-msg').onclick=frm.querySelector('#pl-pop').onclick=e=>{if(e.target.id==='pl-chg-y'){setStyle(CM[crop],pl,'direct');chg=null;draw()}else if(e.target.id==='pl-chg-n'){chg=null;draw()}else if(e.target.id==='pl-fit'){pl={...ask.q,ack:pl.ack};ask=null;draw()}else if(e.target.id==='pl-keep'){ask=null;draw()}
    else if(e.target.id==='pl-ack'){ackAll(CM[crop],pl);draw()}
    else{const a=e.target.closest('[data-add]')?.dataset.add;if(a){ask=null;addTask(CM[crop],pl,a);draw()}}};
-  cs.onchange=()=>{crop=cs.value;pl=stdPick(CM[crop],undefined,pl.y);twoSet();ask=null;chg=null;draw()};
+  // 畑で栽培中の計画は、別の野菜には変えない（区分の違い＝同じ野菜の中生・晩生などは変えられる）
+  cs.onchange=()=>{if(pt&&CM[cs.value]?.b!==CM[pt.crop]?.b){cs.value=crop;return toast('畑で栽培中の計画なので、別の野菜には変えられません。区分（中生・晩生など）は変えられます。',false)}crop=cs.value;pl=stdPick(CM[crop],undefined,pl.y);twoSet();ask=null;chg=null;draw()};
   frm.querySelector('#pl-st').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||b.disabled||b.dataset.st===pl.st)return;setStyle(CM[crop],pl,b.dataset.st);ask=null;chg=null;draw()};
   frm.querySelector('#pl-std').onclick=()=>{pl=stdPick(CM[crop],pl.st,pl.y);ask=null;chg=null;draw()};
   // 保存：新しい計画は行を足し、元にした作付けがあれば結びつける
@@ -1338,7 +1341,7 @@ if(e.pointerType==='mouse')e.preventDefault();
 
 // 作付け計画の選択肢（同じ野菜の計画。ほかの作付けで使っている計画には印を付ける）
 function planOpts(crop,sel,self){const L=links();
- return '<option value="-">計画なし</option>'+S.plans.filter(r=>r.crop===crop).map((r,i,a)=>{const u=L.byPlan[r.id],nm=r.name||(a.length>1?'計画'+(i+1):'計画');
+ return '<option value="-">計画なし</option>'+S.plans.filter(r=>CM[r.crop]?.b===CM[crop]?.b).map((r,i,a)=>{const u=L.byPlan[r.id],nm=r.name||(a.length>1?'計画'+(i+1):'計画');
   return `<option value="${r.id}"${r.id===sel?' selected':''}>${esc(nm)}（${esc(whenText(r).text)}）${u&&u.id!==self?' ※栽培中':r.done?' ※終了':''}</option>`}).join('')}
 function plantForm(p,bedId,area,pre={}){
  const isNew=!p,b=bedOf(p?.bed||bedId),c0=CM[p?.crop||pre.crop||'トマト'];
