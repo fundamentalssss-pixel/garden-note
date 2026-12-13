@@ -1090,7 +1090,11 @@ function planForm(o={}){
   frm.querySelector('#pl-copy').onclick=()=>{const id=commit('保存しました');dlg.close();const src=S.plans.find(x=>x.id===id),c={...src,id:uid(),s:[...src.s],p:[...src.p],h:[...src.h],t:tCopy(src.t),name:src.name?src.name+'（コピー）':'',done:false};delete c.auto;delete c.sown;
    mutate('コピーしました。時期をずらして保存してください',()=>S.plans.push(c));planForm({r:S.plans.find(x=>x.id===c.id)})};
   // 削除：保存前の新しい計画は、保存せずに閉じるだけ
-  frm.querySelector('#pl-del').onclick=()=>{dlg.close();if(isNew)return toast('計画を保存せずに閉じました');mutate('計画を削除しました',()=>{S.plans=S.plans.filter(x=>x.id!==o.r.id);S.plants.forEach(p=>{if(p.plan===o.r.id)delete p.plan})})};
+  // 畑で栽培中の作物（計画と結びついた作付け、または計画のない作付けの行から開いたとき）は、確認してから計画と作付けの両方を消す
+  frm.querySelector('#pl-del').onclick=()=>{
+   if(pt){if(!confirm('現在栽培中の作物です。計画を削除しますか？（畑の作付けの配置からも削除します）'))return;dlg.close();
+    return mutate(isNew?label(pt)+'を畑から削除しました':'計画と畑の作付けを削除しました',()=>{if(!isNew)S.plans=S.plans.filter(x=>x.id!==o.r.id);S.plants=S.plants.filter(p=>p.id!==pt.id)})}
+   dlg.close();if(isNew)return toast('計画を保存せずに閉じました');mutate('計画を削除しました',()=>{S.plans=S.plans.filter(x=>x.id!==o.r.id);S.plants.forEach(p=>{if(p.plan===o.r.id)delete p.plan})})};
   if(!isNew){
    const un=frm.querySelector('#pl-undone');if(un)un.onclick=()=>{dlg.close();mutate('未着手に戻しました',()=>{S.plans.find(x=>x.id===o.r.id).done=false})}}
   draw()});
