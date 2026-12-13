@@ -252,6 +252,7 @@ textarea{min-height:90px;resize:vertical}
 .day span{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
 .day i{width:8px;height:8px;border-radius:50%;display:block}
 .day i.sq{border-radius:2px;background:var(--leaf)}
+.task.rt-fin{opacity:.55}
 .rt-s{display:flex;align-items:center;gap:6px}.rt-s select{width:auto}.rt-bs{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}.rt-bs legend{font-size:13px;color:var(--mute);padding:0 4px}.rt-b{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}.rt-b input{width:auto;min-height:0}
 .day i.ring{background:none;border:2px solid var(--tomato)}
 :root{--w-sun:light-dark(#ffe27a,#6e5c12);--w-cloud:light-dark(#cfd4d9,#474d53);--w-rain:light-dark(#a8dcf5,#1e5470);--w-snow:light-dark(#f4f7fc,#8a95a6);--w-none:var(--bg)}
@@ -402,7 +403,7 @@ function dueList(){
   if(p.water>0){const d=diff(t,addD(p.lastWater,p.water));if(d>=0)out.push({k:'water',p,late:d})}
   if(p.fert>0){const d=diff(t,addD(p.lastFert,p.fert));if(d>=0)out.push({k:'fert',p,late:d})}
  }
- for(const r of S.routines||[]){const d=diff(t,rtNext(r));if(d>=0)out.push({k:'rt',r,late:d})}
+ for(const r of S.routines||[]){const n=rtNext(r);if(!n)continue;const d=diff(t,n);if(d>=0)out.push({k:'rt',r,late:d})}
  for(const k of S.tasks){const d=diff(t,k.due);if(d>=0)out.push({k:'task',task:k,late:d})}
  return out.sort((a,b)=>b.late-a.late);
 }
@@ -439,7 +440,7 @@ function vToday(){
  const inM=a=>a.some(j=>Math.floor(j/3)===m-1),uniq=a=>[...new Set(a)];
  const sow=uniq(CROPS.filter(c=>{const x=sched(c);return inM(x.s)||inM(x.p)}).map(c=>c.b)),hv=uniq(CROPS.filter(c=>inM(sched(c).h)).map(c=>c.b));
  const row=x=>{
-  if(x.k==='rt')return `<div class="task"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(x.r.name)}</b><span>定期・${esc(rtTarget(x.r))} · </span><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></div><button class="done" data-rtdone="${x.r.id}">済</button></div>`;
+  if(x.k==='rt')return `<div class="task"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(x.r.name)}</b><span>${x.r.every?'定期':'一回のみ'}・${esc(rtTarget(x.r))} · </span><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></div><button class="done" data-rtdone="${x.r.id}">済</button></div>`;
   if(x.k==='task')return `<div class="task"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(x.task.title)}</b><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></div><button class="done" data-task="${x.task.id}">済</button></div>`;
   const [nm,col]=TYPES[x.k],b=bedOf(x.p.bed);
   return `<div class="task"><div class="ic" style="background:color-mix(in srgb,${col} 18%,transparent);color:${col}">${ICON[x.k]}</div><div class="t"><b>${esc(label(x.p))}の${nm}</b><span>${esc(b?.name)} · </span><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></div><button class="done" data-do="${x.k}" data-id="${x.p.id}">済</button></div>`;
@@ -1173,7 +1174,7 @@ function dayEvents(){
 }
 function vMonth(){
  const ev=dayEvents(),t=todayS(),first=new Date(mY,mM,1),n=new Date(mY,mM+1,0).getDate(),off=first.getDay();
- // 定期的な管理：この月の予定日
+ // その他の管理：この月の予定日
  {const a=ymd(first),b=ymd(new Date(mY,mM+1,0));for(const r of S.routines||[])for(const d of rtDates(r,a,b))((ev[d]??={logs:[],tasks:[],harv:[]}).rt??=[]).push(r)}
  const cells=[];for(let i=0;i<off;i++)cells.push('<div></div>');
  // 旬ごとの計画：その旬に種まき・植え付け・収穫がある野菜
@@ -1198,7 +1199,7 @@ function vMonth(){
  const jt=j=>TASKS.map(([k,nm,col])=>[k,nm,col,pcs.filter(x=>x.pl.t?.[k]?.includes(j)).map(x=>x.label)]).filter(x=>x[3].length);
  const items=[...sp.map(([k,nm,col,ns])=>`<div class="task"><div class="ic" style="background:${col}"></div><div class="t"><b>${nm}：${ns.map(esc).join('、')}</b><span>${junName(sj)}の計画</span></div></div>`),
   ...jt(sj).map(([k,nm,col,ns])=>`<div class="task"><div class="ic" style="background:${col}"></div><div class="t"><b>${nm}：${ns.map(esc).join('、')}</b><span>${junName(sj)}の作業の予定</span></div></div>`),...(sx?[`<div class="task"><div class="ic wx" style="background:linear-gradient(to bottom right,var(--w-${sx.am||'none'}) 50%,var(--w-${sx.pm||'none'}) 50%)"></div><div class="t"><b>午前 ${WLAB[sx.am]||'—'}・午後 ${WLAB[sx.pm]||'—'}　<span class="hi">最高 ${sx.max.toFixed(1)}℃</span>　<span class="lo">最低 ${sx.min.toFixed(1)}℃</span></b><span>降水量 ${sx.p!=null?sx.p.toFixed(1)+'mm':'—'}${selDay>todayS()?'（予報）':''}</span></div></div>`]:[]),...e.tasks.map(k=>`<div class="task"><div class="ic" style="color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(k.title)}</b><span>予定</span></div></div>`),
-  ...(e.rt||[]).map(r=>`<div class="task" data-rt="${r.id}" role="button" tabindex="0"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(r.name)}</b><span>定期的な管理・${esc(rtTarget(r))}</span></div></div>`),
+  ...(e.rt||[]).map(r=>`<div class="task" data-rt="${r.id}" role="button" tabindex="0"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(r.name)}</b><span>その他の管理・${esc(rtTarget(r))}</span></div></div>`),
   ...e.harv.map(p=>`<div class="task"><div class="ic" style="background:${CM[p.crop].c}"></div><div class="t"><b>${esc(label(p))}の収穫目安</b><span>${esc(bedOf(p.bed)?.name)} · ${md(p.planted)}に植えた株</span></div></div>`),
   ...e.logs.map(l=>`<div class="entry" data-log="${l.id}"><div><div class="meta"><span class="tag" style="background:${TYPES[l.type][1]}">${TYPES[l.type][0]}</span>${esc(bedOf(l.bed)?.name||'')}</div><b>${esc(l.crop||'')}${l.qty?' '+esc(l.qty)+'kg':''}</b><p>${esc(l.text)}</p></div>${l.photo?`<img src="${esc(l.photo)}" alt="">`:''}</div>`)];
  return `<h2>月ごとのカレンダー</h2>
@@ -1680,38 +1681,41 @@ function taskForm(date){
  open(`<h3>予定を追加</h3><label>やること<input id="k-title" name="title" required placeholder="例：支柱を立てる"></label><label>日付<input id="k-due" type="date" name="due" value="${date||todayS()}" required></label>`,
  fd=>{const o=Object.fromEntries(fd);mutate('予定を追加しました',()=>S.tasks.push({id:uid(),...o}))});
 }
-// ---- 定期的な管理（カレンダータブ）：栽培している野菜に関係なく、畑全体や一部の畝で定期的に行う作業
-// S.routines=[{id, name, every:日数, start:最初の日, season:[始めの月,終わりの月]|null（null＝通年。11〜2月のように年をまたいでもよい）, beds:[畝id]（空＝畑全体）, last:前回行った日|null}]
-// 予定の日は「前回行った日（なければ最初の日）」から every 日ごと。時期の外の日は飛ばす。「今日」の済で last が今日になり、次はそこから数える
-const RT_EVERY=[[1,'毎日'],[2,'2日ごと'],[3,'3日ごと'],[7,'週1回'],[10,'10日ごと'],[14,'2週間ごと'],[21,'3週間ごと'],[30,'月1回'],[60,'2か月ごと']];
+// ---- その他の管理（カレンダータブ）：栽培している野菜に関係なく、畑全体や一部の畝で行う作業（定期的なもの・一回のみのもの）
+// S.routines=[{id, name, every:日数（0＝一回のみ）, start:最初の日（一回のみなら行う日）, season:[始めの月,終わりの月]|null（null＝通年。11〜2月のように年をまたいでもよい。一回のみでは使わない）, beds:[畝id]（空＝畑全体）, last:前回行った日|null}]
+// 予定の日は「前回行った日（なければ最初の日）」から every 日ごと。時期の外の日は飛ばす。「今日」の済で last が今日になり、次はそこから数える。一回のみは済で終わり
+const RT_EVERY=[[0,'一回のみ'],[1,'毎日'],[2,'2日ごと'],[3,'3日ごと'],[7,'週1回'],[10,'10日ごと'],[14,'2週間ごと'],[21,'3週間ごと'],[30,'月1回'],[60,'2か月ごと']];
 function rtEvery(n){return(RT_EVERY.find(x=>x[0]===n)||[0,n+'日ごと'])[1]}
-function rtInSeason(r,ds){if(!r.season)return true;const m=parse(ds).getMonth()+1,[a,b]=r.season;return a<=b?m>=a&&m<=b:m>=a||m<=b}
+function rtInSeason(r,ds){if(!r.season||!r.every)return true;const m=parse(ds).getMonth()+1,[a,b]=r.season;return a<=b?m>=a&&m<=b:m>=a||m<=b}
 function rtSeason(r){return r.season?(r.season[0]===r.season[1]?r.season[0]+'月':r.season[0]+'月〜'+r.season[1]+'月'):'通年'}
 function rtTarget(r){const ns=(r.beds||[]).map(id=>bedOf(id)?.name).filter(Boolean);return ns.length?ns.join('・'):'畑全体'}
-// from〜to の予定日（時期の外は飛ばす）
-function rtDates(r,from,to){const out=[],a=r.last?addD(r.last,r.every):r.start;if(!a||a>to)return out;
+const rtYmd=n=>(parse(n).getFullYear()!==YEAR()?parse(n).getFullYear()+'/':'')+md(n);
+// from〜to の予定日（時期の外は飛ばす。一回のみは、まだ済んでいなければその日だけ）
+function rtDates(r,from,to){const out=[];if(!r.every)return !r.last&&r.start>=from&&r.start<=to?[r.start]:out;
+ const a=r.last?addD(r.last,r.every):r.start;if(!a||a>to)return out;
  let d=from>a?addD(a,Math.ceil(diff(from,a)/r.every)*r.every):a;for(let i=0;d<=to&&i<400;i++,d=addD(d,r.every))if(rtInSeason(r,d))out.push(d);return out}
-// 次の予定日（今日より前のこともある＝遅れ）
-function rtNext(r){let d=r.last?addD(r.last,r.every):r.start;for(let i=0;i<400&&!rtInSeason(r,d);i++)d=addD(d,r.every);return d}
+// 次の予定日（今日より前のこともある＝遅れ）。一回のみで済んでいれば null
+function rtNext(r){if(!r.every)return r.last?null:r.start;let d=r.last?addD(r.last,r.every):r.start;for(let i=0;i<400&&!rtInSeason(r,d);i++)d=addD(d,r.every);return d}
 function vRoutines(){const L=S.routines||[];
- return `<h2>定期的な管理</h2><p class="hint">栽培している野菜に関係なく、畑全体や一部の畝で定期的に行う作業です。行う日は「今日」と月ごとのカレンダーに出ます。</p>
- ${L.length?`<div class="list">${L.map(r=>{const n=rtNext(r),d=diff(n,todayS());return `<div class="task" data-rt="${r.id}" role="button" tabindex="0"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(r.name)}</b><span>${rtEvery(r.every)}・${rtSeason(r)}・${esc(rtTarget(r))} · </span><span class="${d<0?'late':''}">次は${parse(n).getFullYear()!==YEAR()?parse(n).getFullYear()+"/":""}${md(n)}${d<0?'（'+(-d)+'日遅れ）':d===0?'（今日）':''}</span></div></div>`}).join('')}</div>`:''}
- <div class="row" style="margin-top:8px"><button class="ghost" id="addrt">＋ 定期的な管理を追加</button></div>`}
+ return `<h2>その他の管理</h2><p class="hint">栽培している野菜に関係なく、畑全体や一部の畝で行う作業です（定期的なものも、一回のみのものも）。行う日は「今日」と月ごとのカレンダーに出ます。</p>
+ ${L.length?`<div class="list">${L.map(r=>{const n=rtNext(r),d=n?diff(n,todayS()):0;return `<div class="task${n?'':' rt-fin'}" data-rt="${r.id}" role="button" tabindex="0"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(r.name)}</b><span>${rtEvery(r.every)}${r.every?'・'+rtSeason(r):''}・${esc(rtTarget(r))} · </span><span class="${d<0?'late':''}">${n?(r.every?'次は':'')+rtYmd(n)+(d<0?'（'+(-d)+'日遅れ）':d===0?'（今日）':''):rtYmd(r.last)+'に済'}</span></div></div>`}).join('')}</div>`:''}
+ <div class="row" style="margin-top:8px"><button class="ghost" id="addrt">＋ 作業を追加</button></div>`}
 function rtForm(r){const isNew=!r;r=r||{name:'',every:7,start:todayS(),season:null,beds:[],last:null};
  const mo=(nm,v,first)=>`<select name="${nm}"><option value="">${first}</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}"${v===i+1?' selected':''}>${i+1}月</option>`).join('')}</select>`;
  const beds=S.beds.map(b=>`<label class="rt-b"><input type="checkbox" name="bed" value="${b.id}"${(r.beds||[]).includes(b.id)?' checked':''}>${S.gardens?.length>1?esc(gOf(b)?.name||'')+'・':''}${esc(b.name)}</label>`).join('');
- open(`<h3>${isNew?'定期的な管理を追加':'定期的な管理'}</h3>
+ open(`<h3>${isNew?'作業を追加':'作業を編集'}</h3>
   <label>やること<input name="name" required value="${esc(r.name)}"></label>
-  <div class="two"><label>間隔<select name="every">${RT_EVERY.map(([n,l])=>`<option value="${n}"${r.every===n?' selected':''}>${l}</option>`).join('')}${RT_EVERY.some(x=>x[0]===r.every)?'':`<option value="${r.every}" selected>${r.every}日ごと</option>`}</select></label>
-  <label>最初の日<input type="date" name="start" value="${r.start}" required></label></div>
-  <label>行う時期<span class="rt-s">${mo('sa',r.season?.[0],'通年')}<span>〜</span>${mo('sb',r.season?.[1],'—')}</span></label>
+  <div class="two"><label>間隔<select name="every" id="rt-ev">${RT_EVERY.map(([n,l])=>`<option value="${n}"${r.every===n?' selected':''}>${l}</option>`).join('')}${RT_EVERY.some(x=>x[0]===r.every)?'':`<option value="${r.every}" selected>${r.every}日ごと</option>`}</select></label>
+  <label><span id="rt-st">最初の日</span><input type="date" name="start" value="${r.start}" required></label></div>
+  <label id="rt-sea">行う時期<span class="rt-s">${mo('sa',r.season?.[0],'通年')}<span>〜</span>${mo('sb',r.season?.[1],'—')}</span></label>
   <fieldset class="rt-bs"><legend>対象の畝（選ばなければ畑全体）</legend>${beds||'<span class="mute">畝がまだありません（畑全体になります）</span>'}</fieldset>
-  ${isNew?'':`<label>前回行った日<input type="date" name="last" value="${r.last||''}"></label>`}
+  ${isNew?'':`<label><span id="rt-ls">前回行った日</span><input type="date" name="last" value="${r.last||''}"></label>`}
   ${isNew?'':'<div class="row"><button type="button" class="ghost danger" id="rt-del">削除</button></div>'}`,
  fd=>{const name=String(fd.get('name')||'').trim();if(!name){toast('やることを入れてください',false);return false}
-  const sa=+fd.get('sa')||0,sb=+fd.get('sb')||0,v={name,every:+fd.get('every')||7,start:fd.get('start')||todayS(),season:sa&&sb?[sa,sb]:sa?[sa,sa]:null,beds:fd.getAll('bed'),last:isNew?null:(fd.get('last')||null)};
-  mutate(isNew?'定期的な管理を追加しました':'保存しました',()=>{S.routines=S.routines||[];if(isNew)S.routines.push({id:uid(),...v});else Object.assign(S.routines.find(x=>x.id===r.id),v)})},
- ()=>{const del=frm.querySelector('#rt-del');if(del)del.onclick=async()=>{if(!await askBox(`「${r.name}」を削除しますか？（日記の記録は残ります）`,{ok:'削除する',danger:true}))return;dlg.close();mutate('削除しました',()=>{S.routines=S.routines.filter(x=>x.id!==r.id)})}});
+  const ev=Math.max(0,+fd.get('every')||0),sa=+fd.get('sa')||0,sb=+fd.get('sb')||0,v={name,every:ev,start:fd.get('start')||todayS(),season:ev&&sa?(sb?[sa,sb]:[sa,sa]):null,beds:fd.getAll('bed'),last:isNew?null:(fd.get('last')||null)};
+  mutate(isNew?'作業を追加しました':'保存しました',()=>{S.routines=S.routines||[];if(isNew)S.routines.push({id:uid(),...v});else Object.assign(S.routines.find(x=>x.id===r.id),v)})},
+ ()=>{const es=frm.querySelector('#rt-ev'),sync=()=>{const once=es.value==='0';frm.querySelector('#rt-st').textContent=once?'行う日':'最初の日';frm.querySelector('#rt-sea').style.display=once?'none':'';const ls=frm.querySelector('#rt-ls');if(ls)ls.textContent=once?'行った日':'前回行った日'};es.onchange=sync;sync();
+  const del=frm.querySelector('#rt-del');if(del)del.onclick=async()=>{if(!await askBox(`「${r.name}」を削除しますか？（日記の記録は残ります）`,{ok:'削除する',danger:true}))return;dlg.close();mutate('削除しました',()=>{S.routines=S.routines.filter(x=>x.id!==r.id)})}});
 }
 // 畝の管理：いま開いている見取り図の畝・プランターをまとめて削除して、まっさらにする（作付けも消える。日記と計画は残す）
 async function bedClear(){const GB=gBeds();if(!GB.length)return;const ids=new Set(GB.map(b=>b.id)),ps=S.plants.filter(p=>ids.has(p.bed));
