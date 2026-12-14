@@ -1414,7 +1414,6 @@ function myForm(name){let crop=CM[name]?name:'',w,t,dd,cw,sp;
     else if(s.dataset.td){tSetGap(t[s.dataset.td].d,+s.dataset.i,s.value);redraw()}}})}
 // 見取り図が2つ以上あれば「庭／北の畝」のように見取り図の名前もつける
 const bedOpts=sel=>S.beds.map(b=>`<option value="${b.id}"${b.id===sel?' selected':''}>${S.gardens.length>1?esc(gOf(b).name)+'／':''}${esc(b.name)}</option>`).join('');
-const cropOpts=sel=>CROPS.map(c=>`<option${c.n===sel?' selected':''}>${c.n}</option>`).join('');
 // ---- 野菜を検索して選ぶ欄（選択肢が多くなっても、名前の一部を打てば候補が絞れる）
 // 入力欄の value がそのまま野菜名。選び終えた時だけ change を出すので、select と同じように使える。empty＝空を許す時の表示（例「（全体）」）
 const kanaKey=s=>String(s||'').replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).replace(/[\s　（${cwOf(c)[k][2]}）()・]/g,'').toLowerCase();
