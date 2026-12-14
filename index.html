@@ -199,6 +199,11 @@ nav a[aria-current=page]{color:var(--leaf);font-weight:900}
 .fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--tomato);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 16px rgb(0 0 0/.25);z-index:6}
 dialog{border:0;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--card);color:var(--ink);max-height:92%}
 dialog::backdrop{background:rgb(0 0 0/.45)}
+/* 画面（ダイアログ）は縦だけスクロールし、端まで来ても背面のページを動かさない */
+dialog{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+/* iPhone の日付欄は幅の指定を無視して横にはみ出し、画面が左右に揺れるので、標準の見た目を外して欄の幅に収める */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
 .askbox{border-radius:16px;margin:auto;width:calc(100% - 40px);max-width:360px}.askbox form{gap:14px}.askbox p{margin:0;line-height:1.7;white-space:pre-line}.askbox textarea{width:100%;box-sizing:border-box;font:inherit}.askbox .row{justify-content:flex-end}.askbox .primary.dng{background:var(--tomato)}.askbox .primary{background:var(--leaf)}
 @media(min-width:600px){dialog{border-radius:20px;margin:auto}}
 #frm:focus{outline:none}
@@ -1317,11 +1322,21 @@ function askBox(msg,{ok='OK',cancel='キャンセル',input=null,danger=false}={
  const row=`<div class="row"><button value="no" class="ghost">${esc(cancel)}</button><button value="ok" class="primary${danger?' dng':''}">${esc(ok)}</button></div>`;
  d.innerHTML=`<form method="dialog"><p>${esc(msg)}</p>${input!=null?row+'<textarea rows="2"></textarea>':row}</form>`;
  const ta=d.querySelector('textarea');if(ta)ta.value=input;
- d.addEventListener('close',()=>{const yes=d.returnValue==='ok';d.remove();res(ta?(yes?ta.value:null):yes)},{once:true});
- document.body.appendChild(d);d.showModal();(ta||d.querySelector('[value=ok]')).focus()})}
+ d.addEventListener('close',()=>{const yes=d.returnValue==='ok';d.remove();bgLock();res(ta?(yes?ta.value:null):yes)},{once:true});
+ tapOutside(d,()=>d.close('no'));
+ document.body.appendChild(d);d.showModal();bgLock();(ta||d.querySelector('[value=ok]')).focus()})}
 
 // ---- ダイアログ
 const dlg=document.getElementById('dlg'),frm=document.getElementById('frm');
+// 画面（ダイアログ）を開いている間は、背面のページを固定してスクロールさせない（閉じたら元の位置に戻す）
+let lockY=null;
+function bgLock(){const on=!!document.querySelector('dialog[open]'),b=document.body.style;
+ if(on&&lockY==null){lockY=scrollY;Object.assign(b,{position:'fixed',top:-lockY+'px',left:'0',right:'0'})}
+ else if(!on&&lockY!=null){Object.assign(b,{position:'',top:'',left:'',right:''});scrollTo(0,lockY);lockY=null}}
+// 画面の外（暗くなっている所）をタップしたら閉じる。押し始めも外だったときだけ（中で文字を選んで外で離した時は閉じない）
+function tapOutside(d,fn){let down=false;const out=e=>{if(e.target!==d)return false;const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+ d.addEventListener('pointerdown',e=>{down=out(e)});d.addEventListener('click',e=>{if(down&&out(e))fn();down=false})}
+tapOutside(dlg,()=>dlg.close());dlg.addEventListener('close',bgLock);
 function open(html,onSave,bind,top=''){
 // 画面が自分で閉じる・保存ボタン（id="cancel"）を持っていなければ、最初の見出しの横に「閉じる」「保存」と top のアイコンを並べる
 // （スマホでは文字入力中にキーボードが画面の下を隠すので、ボタンは上にまとめる）
@@ -1333,7 +1348,7 @@ function open(html,onSave,bind,top=''){
  frm.onsubmit=e=>{e.preventDefault();if(onSave(new FormData(frm))!==false)dlg.close()};
  frm.querySelector('#cancel').onclick=()=>dlg.close();
  bind&&bind();
- dlg.showModal();
+ dlg.showModal();bgLock();
  // 上のアイコンに枠が付いたまま開かないよう、フォーカスは画面そのものに置く
  frm.tabIndex=-1;frm.focus({preventScroll:true});
 }
