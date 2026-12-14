@@ -109,7 +109,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 /* 未着手の計画は行全体を薄く（下の .st-todo td） */
 .cal tbody tr{cursor:pointer}
 .cal tbody td{height:34px}
-.cal tr.addrow td{height:30px}.cal tr.addrow td:first-child{color:var(--mute);font-size:13px;font-weight:700}
+.cal tr.addrow td{height:30px}
 .cal td:first-child b{display:block;line-height:1.15}
 .cal td:first-child small{display:block;font-size:11px;font-weight:700;line-height:1.2}
 .cal i.act{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:7px solid var(--ink)}
@@ -1012,7 +1012,7 @@ function vCal(){
  ${rows.length?'':`<p class="hint">${has?`${calY}年にかかる計画はまだありません。`:'まだ計画がありません。「＋ 計画を追加」から野菜を選んで計画を立てられます。'}</p>`}
  <div class="cal"><table><thead><tr><th>計画<small style="font-weight:400;font-size:10px">（月）</small></th>${Array.from({length:12},(_,i)=>`<th colspan="3" class="mo${isNow&&i+1===m?' now':''}">${i+1}</th>`).join('')}</tr>
  <tr><th class="jn"></th>${Array.from({length:36},(_,j)=>`<th class="jn${j%3===0?' j0':''}${isNow&&j===nj?' now':''}">${'上中下'[j%3]}</th>`).join('')}</tr></thead>
- <tbody><tr class="addrow" id="caladd" aria-label="計画を追加"><td>＋ 追加</td>${Array.from({length:36},(_,j)=>`<td class="m${j%3===0?' j0':''}${isNow&&j===nj?' now':''}"></td>`).join('')}</tr>${rows.length?rows.map(x=>{const sd=bands(stdJ(CM[x.crop])),pd=x.plant&&parse(x.plant.planted),pj=pd&&pd.getFullYear()===calY?junOf(x.plant.planted):-1;
+ <tbody><tr class="addrow" id="caladd" aria-label="計画を追加"><td></td>${Array.from({length:36},(_,j)=>`<td class="m${j%3===0?' j0':''}${isNow&&j===nj?' now':''}"></td>`).join('')}</tr>${rows.length?rows.map(x=>{const sd=bands(stdJ(CM[x.crop])),pd=x.plant&&parse(x.plant.planted),pj=pd&&pd.getFullYear()===calY?junOf(x.plant.planted):-1;
   return `<tr class="st-${x.st}${x.r?' own':''}" data-row="${esc(x.key)}"><td><b>${esc(x.main)}</b><small>${esc(x.sub)}</small></td>${Array.from({length:36},(_,j)=>cell(x,j,sd,pj)).join('')}</tr>`}).join('')
   :''}</tbody></table></div>
  <p class="foot">計画は月ごとのカレンダーと、畑タブの「計画中でまだ植えていない野菜」にも表示されます。畑タブの「野菜を植える」で「作付け計画なし」を選んで植えた野菜は、種まき・植え付けの時期が空のまま表に出ます。その行をタップすると、計画を設定できます。</p>
