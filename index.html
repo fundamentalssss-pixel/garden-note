@@ -187,6 +187,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .day em u{flex:1;height:4px;border-radius:2px;text-decoration:none}
 .key{font-size:13px;color:var(--mute);margin:6px 0 10px;display:flex;gap:14px;flex-wrap:wrap}
 .key b{font-weight:700}
+.hq{display:flex;align-items:center}.hq .kq{margin-left:auto;min-height:32px;min-width:36px;padding:0;display:grid;place-items:center;color:var(--mute)}.hq .kq svg{width:20px;height:20px}.hq .kq[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.kh{margin:0 0 10px}
 .key .kg{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline}
 .key .kg em{font-style:normal;font-weight:700;color:var(--ink,inherit);margin-right:-6px}
 .season{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -994,17 +996,18 @@ function spanText(a){a=sortJ(a);const g=[];for(const j of a){const l=g[g.length-
 function whenText(pl){const a=pl.s.length?pl.s:pl.p,k=pl.s.length?'種まき':'植え付け';if(!a.length)return{text:'種まき・植え付けの時期が未設定',tag:''};
  const d=a[0]-nowAbs(pl);
  return{text:[pl.s.length?'種まき '+absName(pl,pl.s[0]):'',pl.p.length?'植え付け '+absName(pl,pl.p[0]):''].filter(Boolean).join(' / '),tag:d===0?k+'の時期です':d>0&&d<=3?'もうすぐ'+k:d<0&&d>=-3?k+'の時期を過ぎています':''}}
-let calY=YEAR();// 作付け計画の表で見ている年
+let calY=YEAR(),calHelp=false;// 作付け計画の表で見ている年、表の説明を開いているか
 function vCal(){
  const nj=junOf(todayS()),m=Math.floor(nj/3)+1,isNow=calY===YEAR(),has=S.plans.length||S.plants.length,all=!calMine,rows=calRows(all,calY);// 計画が1つもないときも、全野菜の標準は並べない（計画と見分けにくいため）
  // 1行1段：背景に標準の適期の帯（重ねる）、自分の計画は旬1マスの印（種・植・収）と、計画の始まりから終わりまでの細い線
  const cell=(x,j,sd,pj)=>{const mk=x.r?ACT.filter(([k])=>x.pl[k].includes(j)):[],sp=x.span&&j>=x.span[0]&&j<=x.span[1];
   return `<td class="m${j%3===0?' j0':''}${isNow&&j===nj?' now':''}">${bandHtml(sd[j])}${sp?`<i class="spn${j===x.span[0]&&!x.span[2]?' a':''}${j===x.span[1]&&!x.span[3]?' b':''}"></i>`:''}${mk.length?`<span class="mk">${mk.map(([k,n])=>`<s class="${k}">${n[0]}</s>`).join('')}</span>`:''}${j===pj?'<i class="act"></i>':''}</td>`};
  const rg=region();
- return `<h2>作付け計画<small>${REGIONS[rg][0]}</small></h2>
+ return `<h2 class="hq">作付け計画<small>${REGIONS[rg][0]}</small><button class="ghost kq" id="calhelp" aria-pressed="${calHelp}" aria-expanded="${calHelp}" aria-label="作付け計画の表の説明">${PIC.help}</button></h2>
  <div class="row"><div class="yrnav"><button class="ghost" id="cyprev" aria-label="前の年">‹</button><b>${calY}年</b><button class="ghost" id="cynext" aria-label="次の年">›</button>${isNow?'':'<button class="ghost" id="cynow">今年</button>'}</div><button class="ghost" id="addplan">＋ 計画を追加</button></div>
 
- <div class="key"><b style="color:var(--soil)">種 種まき</b><b style="color:var(--leaf)">植 植え付け</b><b style="color:var(--tomato)">収 収穫</b><b>▲ 実際に植えた時期</b><span><b>★は毎年育てる野菜（毎年の計画が自動で入ります）。行をタップすると作付け計画を編集できます。</b>薄く表示した行はまだ植えていない計画です。細い線は計画の始まりから終わりまでで、端が切れているのは前の年から続く・次の年へ続く計画です。背景の薄い帯は${REGIONS[rg][0]}（${REGIONS[rg][1]}）の標準の適期です。地域は設定タブで変えられます。</span></div>
+ <div class="key"><b style="color:var(--soil)">種 種まき</b><b style="color:var(--leaf)">植 植え付け</b><b style="color:var(--tomato)">収 収穫</b><b>▲ 実際に植えた時期</b></div>
+ ${calHelp?`<div class="pe-help kh"><b>★は毎年育てる野菜（毎年の計画が自動で入ります）。行をタップすると作付け計画を編集できます。</b>薄く表示した行はまだ植えていない計画です。細い線は計画の始まりから終わりまでで、端が切れているのは前の年から続く・次の年へ続く計画です。背景の薄い帯は${REGIONS[rg][0]}（${REGIONS[rg][1]}）の標準の適期です。地域は設定タブで変えられます。</div>`:''}
  ${rows.length?'':`<p class="hint">${has?`${calY}年にかかる計画はまだありません。`:'まだ計画がありません。「＋ 計画を追加」から野菜を選んで計画を立てられます。'}</p>`}
  <div class="cal"><table><thead><tr><th>計画<small style="font-weight:400;font-size:10px">（月）</small></th>${Array.from({length:12},(_,i)=>`<th colspan="3" class="mo${isNow&&i+1===m?' now':''}">${i+1}</th>`).join('')}</tr>
  <tr><th></th>${Array.from({length:36},(_,j)=>`<th class="jn${j%3===0?' j0':''}${isNow&&j===nj?' now':''}">${'上中下'[j%3]}</th>`).join('')}</tr></thead>
@@ -1880,6 +1883,7 @@ view.addEventListener('click',e=>{
    const a=k.split(':'),i=+a.pop(),T=+a.pop(),n=a.slice(1).join(':');favRoll(T,n);save();const r2=S.plans.filter(x=>x.crop===n&&x.y===T)[i];if(r2)planForm({r:r2});else render()}
   else if(k.startsWith('plant:')){const p=S.plants.find(x=>x.id===k.slice(6));if(p)planForm({crop:p.crop,link:p.id})}else if(k.startsWith('crop:'))planForm({crop:k.slice(5),y:calY})}
  else if(el=q('#addplan'))planForm({y:calY});
+ else if(el=q('#calhelp')){calHelp=!calHelp;const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('#cyprev')||q('#cynext')||q('#cynow')){calY=el.id==='cynow'?YEAR():calY+(el.id==='cynext'?1:-1);const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('[data-start]')){const p=S.plants.find(x=>x.id===el.dataset.start);if(p)mutate(label(p)+'の'+startName(p)+'を記録しました（栽培中になりました）',()=>startPlant(p,t))}
  else if(el=q('[data-plantplan]')){const r=S.plans.find(x=>x.id===el.dataset.plantplan);if(!S.beds.length)toast('先に畝やプランターを追加してください',false);else if(r)plantForm(null,(S.beds.find(b=>freeArea(b))||S.beds[0]).id,null,{crop:r.crop,plan:r.id,go:!!el.dataset.go})}
