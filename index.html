@@ -143,7 +143,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pe-sum b{color:var(--c)}
 .pe-msg{display:grid;margin-top:-4px}.pe-msg:empty{display:none}
 .pe-hd{position:sticky;top:0;z-index:5;margin:-18px -18px 0;padding:12px 12px 8px 18px;background:var(--card);display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
-.pe-hd h3{flex:1;font-size:16px;white-space:nowrap}.pe-ib[hidden]{display:none}
+.pe-hd h3{flex:1;font-size:16px;line-height:1.3;overflow-wrap:anywhere}.pe-ib[hidden]{display:none}
 .pe-ibs{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}.pe-hd>.pe-ibs:first-child{flex:1}
 .pe-ib{display:grid;justify-items:center;gap:1px;min-width:38px;min-height:46px;padding:4px 2px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:10px;font-weight:700;line-height:1.1}
 .pe-ib svg{width:22px;height:22px}
@@ -201,6 +201,7 @@ dialog{border:0;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:560px
 dialog::backdrop{background:rgb(0 0 0/.45)}
 .askbox{border-radius:16px;margin:auto;width:calc(100% - 40px);max-width:360px}.askbox form{gap:14px}.askbox p{margin:0;line-height:1.7;white-space:pre-line}.askbox textarea{width:100%;box-sizing:border-box;font:inherit}.askbox .row{justify-content:flex-end}.askbox .primary.dng{background:var(--tomato)}.askbox .primary{background:var(--leaf)}
 @media(min-width:600px){dialog{border-radius:20px;margin:auto}}
+#frm:focus{outline:none}
 dialog form{padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
 dialog h3{margin:0;font-size:22px;font-weight:900}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
@@ -209,7 +210,6 @@ textarea{min-height:90px;resize:vertical}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .warn{background:color-mix(in srgb,var(--tomato) 14%,transparent);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:14px}
 .warn:empty{display:none}
-.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .danger{color:var(--tomato);border-color:color-mix(in srgb,var(--tomato) 50%,transparent);margin-right:auto}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 14px;display:none;align-items:center;gap:10px;z-index:20;max-width:calc(100% - 32px)}
 #toast.on{display:flex}
@@ -486,9 +486,13 @@ const PIC=Object.fromEntries(Object.entries({
  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
  close:'<path d="M6 6l12 12M18 6 6 18"/>',
  stop:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
- ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'}).map(([k,d])=>[k,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
+ ok:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+ pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+ end:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>'}).map(([k,d])=>[k,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
 // 画面上部のアイコンボタン（作付け計画・自分の標準などの編集画面で共通）
 const IB=(id,ic,lab,cls='')=>`<button type="button" class="pe-ib${cls}" id="${id}" title="${lab}" aria-label="${lab}">${PIC[ic]}<span>${lab}</span></button>`;
+// 本文に書いて、開いたときに上のアイコン列へ移すボタン（open が data-top を見て移す）
+const TB=(...a)=>IB(...a).replace('<button ','<button data-top ');
 const sn=v=>Math.round(v/10)*10;
 const SLOPE=10;// 畝の法面の幅（cm）。プランターには付けない
 const MULCH_W=[80,120];// 一般的なマルチシートの規格に合う畝幅（天面、cm）
@@ -1309,20 +1313,29 @@ view.addEventListener('change',e=>{if(e.target.id==='pf-note'){prof().note=e.tar
 // 選んだ結果を Promise で返す：入力なしなら true / false、入力あり（input に初期値）なら文字列 / null（キャンセル）。ほかのダイアログの上に重ねて出せる
 function askBox(msg,{ok='OK',cancel='キャンセル',input=null,danger=false}={}){return new Promise(res=>{
  const d=document.createElement('dialog');d.className='askbox';
- d.innerHTML=`<form method="dialog"><p>${esc(msg)}</p>${input!=null?'<textarea rows="2"></textarea>':''}<div class="row"><button value="no" class="ghost">${esc(cancel)}</button><button value="ok" class="primary${danger?' dng':''}">${esc(ok)}</button></div></form>`;
+ // 文字を入れるときはキーボードで下が隠れるので、ボタンを入力欄より上に置く
+ const row=`<div class="row"><button value="no" class="ghost">${esc(cancel)}</button><button value="ok" class="primary${danger?' dng':''}">${esc(ok)}</button></div>`;
+ d.innerHTML=`<form method="dialog"><p>${esc(msg)}</p>${input!=null?row+'<textarea rows="2"></textarea>':row}</form>`;
  const ta=d.querySelector('textarea');if(ta)ta.value=input;
  d.addEventListener('close',()=>{const yes=d.returnValue==='ok';d.remove();res(ta?(yes?ta.value:null):yes)},{once:true});
  document.body.appendChild(d);d.showModal();(ta||d.querySelector('[value=ok]')).focus()})}
 
 // ---- ダイアログ
 const dlg=document.getElementById('dlg'),frm=document.getElementById('frm');
-function open(html,onSave,bind){
-// 画面が自分で閉じる・保存ボタン（id="cancel"）を持っていれば、下のボタンは付けない
- frm.innerHTML=html+(html.includes('id="cancel"')?'':`<div class="acts"><button type="button" class="ghost" id="cancel">キャンセル</button><button class="primary" value="ok">保存</button></div>`);
+function open(html,onSave,bind,top=''){
+// 画面が自分で閉じる・保存ボタン（id="cancel"）を持っていなければ、最初の見出しの横に「閉じる」「保存」と top のアイコンを並べる
+// （スマホでは文字入力中にキーボードが画面の下を隠すので、ボタンは上にまとめる）
+ if(!html.includes('id="cancel"')){const m=html.match(/^\s*<h3([^>]*)>([\s\S]*?)<\/h3>/);
+  html=`<div class="pe-hd"><h3${m?m[1]:''}>${m?m[2]:''}</h3><div class="pe-ibs">${top}${IB('cancel','close','閉じる')}<button class="pe-ib primary" value="ok" title="保存" aria-label="保存">${PIC.ok}<span>保存</span></button></div></div>`+(m?html.slice(m[0].length):html)}
+ frm.innerHTML=html;
+ // 本文の中で data-top を付けたボタン（削除など）は、上のアイコン列の「閉じる」の前へ移す
+ const ibs=frm.querySelector('.pe-hd .pe-ibs');if(ibs)frm.querySelectorAll('[data-top]').forEach(b=>ibs.insertBefore(b,frm.querySelector('#cancel')));
  frm.onsubmit=e=>{e.preventDefault();if(onSave(new FormData(frm))!==false)dlg.close()};
  frm.querySelector('#cancel').onclick=()=>dlg.close();
  bind&&bind();
  dlg.showModal();
+ // 上のアイコンに枠が付いたまま開かないよう、フォーカスは画面そのものに置く
+ frm.tabIndex=-1;frm.focus({preventScroll:true});
 }
 // オリジナルの作型を作る：元の野菜（自分の標準があればそれ）の時期と作業の予定を写して、続けて編集の画面を開く
 function cusForm(){let from='';
@@ -1463,7 +1476,7 @@ function plantForm(p,bedId,area,pre={}){
    <svg id="f-pv" role="img" aria-label="植え付けのイメージ"></svg><p class="hint" id="f-sum" style="margin:0"></p></div>
   <label>追肥（何日ごと・0で無し）<input id="f-fert" type="number" min="0" name="fert" value="${p.fert}"></label>
   <div class="warn" id="rw"></div>
-  ${isNew?'':`<div class="row"><button type="button" class="ghost" id="f-log">記録を書く</button><button type="button" class="ghost danger" id="f-end">栽培終了（片付け）</button><button type="button" class="ghost" id="f-quit">中止（断念）</button></div>`}`,
+  ${isNew?'':TB('f-log','pen','記録')+TB('f-end','end','終了',' danger')+TB('f-quit','stop','中止')}`,
  fd=>{const rw=frm.querySelector('#rw');
   if(!A){rw.textContent=NOSPACE;rw.scrollIntoView({block:'center'});return false}
   const ov=overlaps(fd.get('bed'),A,p.id);
@@ -1522,7 +1535,7 @@ function joinForm(b,T,others,optional,commitPlain){
   <svg class="cutpv" viewBox="${-m} ${-m} ${W} ${H}" role="img" aria-label="連結のイメージ">${box(R,'var(--soil)',1)}${xs.map(r=>`<rect x="${r.x-R.x}" y="${r.y-R.y}" width="${r.w}" height="${r.h}" fill="none" stroke="#fff8ee" stroke-width="${u/250}" stroke-dasharray="${u/60} ${u/90}"/>`).join('')}<text x="${R.w/2}" y="${R.h/2+fz*.35}" font-size="${fz}" text-anchor="middle" fill="#fff8ee" font-weight="700">${R.w}×${R.h}</text></svg>
   ${optional?'<div class="row"><button type="button" class="ghost" id="j-sep">つなげずに別の畝にする</button></div>':'<p class="hint" style="margin:0">このままでは法面が重なるため、つなげない場合は置けません。</p>'}`,
  ()=>{mutate(b?'畝を連結しました':'畝を拡張しました',()=>{const K=bedOf(keep.id);if(b)Object.assign(K,T);mergeBeds(K,T,rest.map(x=>bedOf(x.id)))})},
- ()=>{frm.querySelector('.primary').textContent=b?'連結する':'拡張する';const sep=frm.querySelector('#j-sep');if(sep)sep.onclick=()=>{dlg.close();commitPlain()};render()});
+ ()=>{frm.querySelector('.primary span').textContent=b?'連結する':'拡張する';const sep=frm.querySelector('#j-sep');if(sep)sep.onclick=()=>{dlg.close();commitPlain()};render()});
 }
 // ---- 畝の一部撤去：作付け（または栽培を終えた範囲）が占める「長い辺方向の区間」だけ畝を取り除き、残りは畝として残す
 // 残った畝は、撤去してできた端にも法面（10cm）を持つ（法面は撤去した側へ張り出す）
@@ -1565,7 +1578,7 @@ function cutForm(b,tap){
     if(k>=0){const x={...e,area:{...e.area}};sh(x.area,pcs[k].g.s);pcs[k].hist.push(x)}
     else pcs.forEach((pc,i)=>pc.hist.push({...e,id:i?uid():e.id,area:undefined}))}
    pcs.forEach((pc,i)=>{pc.nb.history=pc.hist;if(i)S.beds.push(pc.nb)});selBed=null})});
- const pr=frm.querySelector('.primary');if(c.err)pr.hidden=true;else pr.textContent='撤去する';
+ const pr=frm.querySelector('.primary');if(c.err)pr.hidden=true;else pr.querySelector('span').textContent='撤去する';
 }
 // 名前を入れずに追加したときの名前：畝①・畝②…（プランターはプランター①…）。使われていない一番小さい番号
 const circ=n=>n<=20?String.fromCharCode(0x245F+n):n<=35?String.fromCharCode(0x3250+n-20):n<=50?String.fromCharCode(0x32B0+n-35):`(${n})`;
@@ -1580,7 +1593,7 @@ function bedForm(b,rect){
   <label>種類<select id="b-kind" name="kind"><option value="plot"${b.kind==='plot'?' selected':''}>畝・花壇</option><option value="pot"${b.kind==='pot'?' selected':''}>プランター・鉢</option></select></label>
   <div class="two"><label><span class="tl" data-t="横（cm）"></span><input id="b-w" type="number" min="20" step="10" name="w" value="${b.w}" required${lk?' readonly style="opacity:.6"':''}></label><label><span class="tl" data-t="縦（cm）"></span><input id="b-h" type="number" min="20" step="10" name="h" value="${b.h}" required${lk?' readonly style="opacity:.6"':''}></label></div>
   <p class="hint" id="b-sl" style="margin:-6px 0 0"></p>${lk?`<p class="hint" style="margin:0">${BEDLOCK}</p>`:''}
-  ${isNew?'':'<div class="row" id="b-delrow"><button type="button" class="ghost danger" id="b-del">この場所を削除</button></div>'}`,
+  ${isNew?'':'<div id="b-delrow"></div>'+TB('b-del','trash','削除',' danger')}`,
  fd=>{const o=Object.fromEntries(fd);o.name=o.name.trim()||(isNew?autoBedName(o.kind):b.name);o.w=clamp(+o.w||90,20,G.w);o.h=clamp(+o.h||90,20,G.h);if(lk){o.w=b.w;o.h=b.h}
   // ほかの畝と重ならないか確かめる。位置を決めずに追加するときは、空いている所を探して置く
   let pos={x:b.x,y:b.y};const bad=P=>{const c=bedConflicts({...P,w:o.w,h:o.h},o.kind,b.id);return c.block.length||c.join.length};
@@ -1670,7 +1683,7 @@ function gardenForm(isNew){
   <img id="g-prev" alt="" style="max-height:140px;border-radius:10px;${bg?'':'display:none'}" src="${esc(bg)}">
   <label>下絵の濃さ<input id="g-op" type="range" min="0.1" max="1" step="0.05" name="op" value="${G.op||.5}"></label>
   <div class="row"><button type="button" class="ghost" id="g-ratio">写真の縦横比に合わせる</button><button type="button" class="ghost danger" id="g-rm">下絵を外す</button></div>
-  ${!isNew&&S.gardens.length>1?`<div class="row"><button type="button" class="ghost danger" id="g-del">この見取り図を削除</button></div>`:''}`,
+  ${!isNew&&S.gardens.length>1?TB('g-del','trash','削除',' danger'):''}`,
  fd=>{const w=clamp(Math.round(+fd.get('w')*100),100,5000),h=clamp(Math.round(+fd.get('h')*100),100,5000),name=String(fd.get('name')||'').trim()||(isNew?autoGardenName():G.name);
   if(isNew)mutate(name+'を追加しました',()=>{const id=uid();S.gardens.push({id,name,w,h,bg,op:+fd.get('op')});S.gid=id;selBed=null});
   else mutate('見取り図を更新しました',()=>{Object.assign(S.garden,{name,w,h,bg,op:+fd.get('op')})})},
@@ -1711,13 +1724,13 @@ Reply with JSON only: {"garden":{"w":number,"h":number},"beds":[{"name":string,"
    out.innerHTML=`<div class="map"><svg viewBox="0 0 ${res.garden.w} ${res.garden.h}">${mapInner(res.garden,res.beds,{edit:true,noBg:true,noDim:true})}</svg></div>
     <p class="hint">${(res.garden.w/100).toFixed(1)}m × ${(res.garden.h/100).toFixed(1)}m と推定。${esc(res.note)} あとから「配置を編集」で直せます。</p>
     <div class="list">${res.beds.map(b=>`<div class="prop"><span>${esc(b.name)}（${b.w}×${b.h}）</span><select aria-label="${esc(b.name)}の扱い">${opts(b)}</select></div>`).join('')}</div>`;
-   btn.textContent='この配置を使う';
+   btn.querySelector('span').textContent='使う';
   }catch(e){res=null;
    if(e&&e.code==='not_granted'){AI=null;render()}
    out.innerHTML=`<p class="warn">${e&&e.code==='rate_limited'?'混み合っています。少し時間をおいて試してください。':'うまく作れませんでした：'+esc(e&&e.message||'')}</p>`}
   btn.disabled=false})();
   return false},
- ()=>{frm.querySelector('.primary').textContent='解析する';frm.querySelector('#ai-f').onchange=e=>files=[...e.target.files]});
+ ()=>{frm.querySelector('.primary span').textContent='解析する';frm.querySelector('#ai-f').onchange=e=>files=[...e.target.files]});
 }
 function cleanAI(r){
  const num=v=>Number.isFinite(+v)?Math.round(+v/10)*10:NaN;
@@ -1743,7 +1756,7 @@ function logForm(l,p,type,date){
   <label id="l-qw">収穫量（kg）<input id="l-qty" type="number" step="0.1" min="0" name="qty" value="${esc(l.qty)}"></label>
   <label>メモ<textarea id="l-text" name="text" placeholder="様子や気づいたこと">${esc(l.text)}</textarea></label>
   <label>写真<input id="l-photo" type="file" accept="image/*"></label><img id="l-prev" alt="" style="max-height:140px;border-radius:10px;${photo?'':'display:none'}" src="${esc(photo)}">
-  ${isNew?'':'<div class="row"><button type="button" class="ghost danger" id="l-del">この記録を削除</button></div>'}`,
+  ${isNew?'':TB('l-del','trash','削除',' danger')}`,
  fd=>{const o=Object.fromEntries(fd);o.qty=o.type==='harvest'&&o.qty?+o.qty:'';o.photo=photo;
   mutate(isNew?'記録しました':'更新しました',()=>{if(isNew){S.logs.push({id:uid(),...o});
    const pl=S.plants.find(x=>x.crop===o.crop&&x.bed===o.bed);if(pl&&o.type==='water')pl.lastWater=o.date;if(pl&&o.type==='fert')pl.lastFert=o.date}
@@ -1785,7 +1798,7 @@ function rtForm(r){const isNew=!r;r=r||{name:'',every:7,start:todayS(),season:nu
   <label id="rt-sea">行う時期<span class="rt-s">${mo('sa',r.season?.[0],'通年')}<span>〜</span>${mo('sb',r.season?.[1],'—')}</span></label>
   <fieldset class="rt-bs"><legend>対象の畝（選ばなければ畑全体）</legend>${beds||'<span class="mute">畝がまだありません（畑全体になります）</span>'}</fieldset>
   ${isNew?'':`<label><span id="rt-ls">前回行った日</span><input type="date" name="last" value="${r.last||''}"></label>`}
-  ${isNew?'':'<div class="row"><button type="button" class="ghost danger" id="rt-del">削除</button></div>'}`,
+  ${isNew?'':TB('rt-del','trash','削除',' danger')}`,
  fd=>{const name=String(fd.get('name')||'').trim();if(!name){toast('やることを入れてください',false);return false}
   const ev=Math.max(0,+fd.get('every')||0),sa=+fd.get('sa')||0,sb=+fd.get('sb')||0,v={name,every:ev,start:fd.get('start')||todayS(),season:ev&&sa?(sb?[sa,sb]:[sa,sa]):null,beds:fd.getAll('bed'),last:isNew?null:(fd.get('last')||null)};
   mutate(isNew?'作業を追加しました':'保存しました',()=>{S.routines=S.routines||[];if(isNew)S.routines.push({id:uid(),...v});else Object.assign(S.routines.find(x=>x.id===r.id),v)})},
@@ -1810,7 +1823,7 @@ function backupForm(){
  open(`<h3>バックアップ・復元</h3><p style="margin:0;font-size:14px;color:var(--mute)">下の文字をコピーして保存しておけば、別の端末やブラウザに貼り付けて復元できます。</p>
   <textarea id="bk" name="data" style="min-height:160px;font-size:13px">${esc(JSON.stringify(S))}</textarea><div class="row"><button type="button" class="ghost" id="bk-copy">コピー</button></div>`,
  fd=>{try{const o=JSON.parse(fd.get('data'));if(!o.beds)throw 0;mutate('復元しました',()=>{S=o})}catch(e){toast('データの形式が正しくありません',false);return false}},
- ()=>{frm.querySelector('.primary').textContent='貼り付けた内容で復元';frm.querySelector('#bk-copy').onclick=async()=>{try{await navigator.clipboard.writeText(frm.querySelector('#bk').value);toast('コピーしました',false)}catch(e){frm.querySelector('#bk').select();toast('選択しました。手動でコピーしてください',false)}}});
+ ()=>{frm.querySelector('.primary span').textContent='復元';frm.querySelector('#bk-copy').onclick=async()=>{try{await navigator.clipboard.writeText(frm.querySelector('#bk').value);toast('コピーしました',false)}catch(e){frm.querySelector('#bk').select();toast('選択しました。手動でコピーしてください',false)}}});
 }
 
 // ---- 操作
