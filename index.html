@@ -125,7 +125,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pe-off{color:var(--mute)}
 .cp{position:relative;display:block}.cp-in{width:100%}
 .cp-list{position:absolute;left:0;min-width:100%;width:max-content;max-width:min(92vw,360px);top:calc(100% + 4px);overscroll-behavior:contain;z-index:30;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:grid}.cp-list[hidden]{display:none}
-.cp-o{padding:10px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer;font-weight:400}.cp-o small{white-space:nowrap;color:var(--mute);font-size:12px}.cp-o.on{background:color-mix(in srgb,var(--leaf) 14%,transparent)}.cp-none{padding:10px 12px;color:var(--mute)}
+.cp-list{inset:auto;margin:0;padding:0;color:var(--ink)}
+.cp-o{padding:6px 12px;line-height:1.35;display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer;font-weight:400}.cp-o small{white-space:nowrap;color:var(--mute);font-size:12px}.cp-o.on{background:color-mix(in srgb,var(--leaf) 14%,transparent)}.cp-none{padding:6px 12px;color:var(--mute)}
 .pe{display:grid;gap:2px;user-select:none;-webkit-user-select:none}
 .pe-m{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:13px;color:var(--mute);text-align:center}
 .pe-m b.now{color:var(--tomato)}
@@ -1417,14 +1418,14 @@ const cropOpts=sel=>CROPS.map(c=>`<option${c.n===sel?' selected':''}>${c.n}</opt
 // ---- 野菜を検索して選ぶ欄（選択肢が多くなっても、名前の一部を打てば候補が絞れる）
 // 入力欄の value がそのまま野菜名。選び終えた時だけ change を出すので、select と同じように使える。empty＝空を許す時の表示（例「（全体）」）
 const kanaKey=s=>String(s||'').replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).replace(/[\s　（${cwOf(c)[k][2]}）()・]/g,'').toLowerCase();
-const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id}"${name?` name="${name}"`:''} class="cp-in" value="${esc(sel||'')}" data-empty="${esc(empty)}" placeholder="${esc(empty||'野菜名で検索')}" autocomplete="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false"><span class="cp-list" role="listbox" hidden></span></span>`;
+const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id}"${name?` name="${name}"`:''} class="cp-in" value="${esc(sel||'')}" data-empty="${esc(empty)}" placeholder="${esc(empty||'野菜名で検索')}" autocomplete="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false"><span class="cp-list" role="listbox" popover="manual" hidden></span></span>`;
 {const okV=(inp,v)=>v===''?!!inp.dataset.empty:!!CM[v];
  const list=inp=>inp.parentNode.querySelector('.cp-list');
  const draw=(inp,q)=>{const k=kanaKey(q),L=list(inp);
   const items=[...(inp.dataset.empty&&!k?[['',inp.dataset.empty,'']]:[]),...CROPS.filter(c=>!k||kanaKey(c.n).includes(k)||kanaKey(c.f).includes(k)).map(c=>[c.n,c.n,inRegion(c)?c.f:'この地域は時期なし'])];
   inp._items=items;inp._act=Math.max(0,items.findIndex(x=>x[0]===inp.value));if(k)inp._act=0;
   L.innerHTML=items.length?items.map(([v,n,f],i)=>`<span class="cp-o${i===inp._act?' on':''}" role="option" data-v="${esc(v)}" aria-selected="${i===inp._act}">${esc(n)}${f?`<small>${esc(f)}</small>`:''}</span>`).join(''):'<span class="cp-none">見つかりません</span>';
-  L.hidden=false;inp.setAttribute('aria-expanded','true');place(inp);L.querySelector('.on')?.scrollIntoView({block:'nearest'})};
+  L.hidden=false;inp.setAttribute('aria-expanded','true');pop(L,true);place(inp);L.querySelector('.on')?.scrollIntoView({block:'nearest'})};
  // 一覧はいつも入力欄の上に開く（スマホでは下がキーボードに隠れるため。スクロールしても下へは移らない）。
  // 欄が見えている範囲の外へ出たら閉じる
  const place=inp=>{const L=list(inp);if(L.hidden)return;const vv=window.visualViewport,top=vv?vv.offsetTop:0,bot=top+(vv?vv.height:innerHeight),r=inp.getBoundingClientRect();
@@ -1434,7 +1435,11 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
  document.addEventListener('scroll',e=>{if(!e.target.classList?.contains('cp-list'))placeAll()},true);
  const placeAll=()=>{for(const L of document.querySelectorAll('.cp-list:not([hidden])'))place(L.closest('.cp').querySelector('.cp-in'))};
  window.visualViewport?.addEventListener('resize',placeAll);
- const hide=inp=>{list(inp).hidden=true;inp.setAttribute('aria-expanded','false')};
+ const hide=inp=>{const L=list(inp);pop(L,false);L.hidden=true;inp.setAttribute('aria-expanded','false')};
+ // 一覧は画面の一番上の層（popover）に出し、ダイアログの枠を越えて上へ広げられるようにする（iPhone ではダイアログの枠で切れるため）
+ const pop=(L,on)=>{if(!L.showPopover)return;try{if(on&&!L.matches(':popover-open'))L.showPopover();else if(!on&&L.matches(':popover-open'))L.hidePopover()}catch(e){}};
+ // ダイアログを閉じたら、開いたままの一覧も閉じる
+ dlg.addEventListener('close',()=>{for(const L of frm.querySelectorAll('.cp-list:not([hidden])'))hide(L.closest('.cp').querySelector('.cp-in'))});
  const pick=(inp,v)=>{inp.value=v;hide(inp);const ch=v!==inp.dataset.prev;inp.dataset.prev=v;if(ch)inp.dispatchEvent(new Event('change',{bubbles:true}));inp.blur()};
  // 打っている途中のブラウザ自身の change は止める（選び終えた時だけ知らせる）
  document.addEventListener('change',e=>{if(e.isTrusted&&e.target.classList?.contains('cp-in'))e.stopImmediatePropagation()},true);
