@@ -1439,9 +1439,12 @@ const bedOpts=sel=>S.beds.map(b=>`<option value="${b.id}"${b.id===sel?' selected
 const kanaKey=s=>String(s||'').replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).replace(/[\s　（${cwOf(c)[k][2]}）()・]/g,'').toLowerCase();
 const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id}"${name?` name="${name}"`:''} class="cp-in" value="${esc(sel||'')}" data-empty="${esc(empty)}" placeholder="${esc(empty||'野菜名で検索')}" autocomplete="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false"><span class="cp-list" role="listbox" popover="manual" hidden></span></span>`;
 {const okV=(inp,v)=>v===''?!!inp.dataset.empty:!!CM[v];
+ // 候補の並び：名前がぴったり同じ野菜 → 名前がその言葉で始まる野菜 → 名前に含む野菜 → 科の名前に含む野菜（「ナス」でトマト（ナス科）が先頭に来て、エンターでトマトになっていたため）
+ const cpMatch=k=>{if(!k)return CROPS;const rk=c=>{const n=kanaKey(c.n);return n===k?0:n.startsWith(k)?1:n.includes(k)?2:kanaKey(c.f).includes(k)?3:4};
+  return CROPS.map(c=>[rk(c),c]).filter(x=>x[0]<4).sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
  const list=inp=>inp.parentNode.querySelector('.cp-list');
  const draw=(inp,q)=>{const k=kanaKey(q),L=list(inp);
-  const items=[...(inp.dataset.empty&&!k?[['',inp.dataset.empty,'']]:[]),...CROPS.filter(c=>!k||kanaKey(c.n).includes(k)||kanaKey(c.f).includes(k)).map(c=>[c.n,c.n,inRegion(c)?c.f:'この地域は時期なし'])];
+  const items=[...(inp.dataset.empty&&!k?[['',inp.dataset.empty,'']]:[]),...cpMatch(k).map(c=>[c.n,c.n,inRegion(c)?c.f:'この地域は時期なし'])];
   inp._items=items;inp._act=Math.max(0,items.findIndex(x=>x[0]===inp.value));if(k)inp._act=0;
   L.innerHTML=items.length?items.map(([v,n,f],i)=>`<span class="cp-o${i===inp._act?' on':''}" role="option" data-v="${esc(v)}" aria-selected="${i===inp._act}">${esc(n)}${f?`<small>${esc(f)}</small>`:''}</span>`).join(''):'<span class="cp-none">見つかりません</span>';
   L.hidden=false;inp.setAttribute('aria-expanded','true');pop(L,true);place(inp);for(const ms of [150,400,800])setTimeout(()=>place(inp),ms);/* キーボードが出終わった後にも合わせ直す */L.querySelector('.on')?.scrollIntoView({block:'nearest'})};
@@ -1479,7 +1482,7 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
  document.addEventListener('keydown',e=>{const t=e.target;if(!t.classList?.contains('cp-in'))return;if(list(t).hidden&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();draw(t,'');return}const n=(t._items||[]).length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!n)return;t._act=(t._act+(e.key==='ArrowDown'?1:n-1))%n;
    list(t).querySelectorAll('.cp-o').forEach((o,i)=>{o.classList.toggle('on',i===t._act);o.setAttribute('aria-selected',i===t._act)});list(t).querySelector('.on')?.scrollIntoView({block:'nearest'})}
-  else if(e.key==='Enter'){e.preventDefault();if(n&&!list(t).hidden)pick(t,t._items[t._act][0])}
+  else if(e.key==='Enter'){if(e.isComposing||e.keyCode===229)return;/* 日本語の変換を確定するエンターでは選ばない */e.preventDefault();if(n&&!list(t).hidden)pick(t,t._items[t._act][0])}
   else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();t.value=t.dataset.prev;hide(t);t.blur()}});
  // 候補は、指（またはマウス）を押して、ほとんど動かさずに離した時に決める。動かした・スクロールした時は決めない。
  // スマホでは一覧に触れた時に入力欄からフォーカスが外れてキーボードが閉じ、その間に一覧が消えて click が別の所に届くことがあるため、
