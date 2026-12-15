@@ -253,7 +253,7 @@ textarea{min-height:90px;resize:vertical}
 .cand strong{font-size:18px;font-weight:900}
 .cand[aria-pressed=true]{background:var(--leaf);color:var(--bg);border-color:var(--leaf)}
 .cand[aria-pressed=true] span{color:inherit}
-#f-pv{display:block;width:100%;max-height:170px;border-radius:8px}
+#f-pv{display:block;width:100%;max-height:200px;border-radius:8px;touch-action:none}
 .hint{font-size:14px;color:var(--mute);margin:0 0 8px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .tools.mt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1572,8 +1572,8 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
  // 打っている途中のブラウザ自身の change は止める（選び終えた時だけ知らせる）
  document.addEventListener('change',e=>{if(e.isTrusted&&e.target.classList?.contains('cp-in'))e.stopImmediatePropagation()},true);
  // 画面を開いた時の自動フォーカスでは一覧を出さない。押した時（またはキー操作の時）に全体を選んで一覧を出す
- document.addEventListener('focusin',e=>{const t=e.target;if(t.classList?.contains('cp-in'))t.dataset.prev=t.value});
- document.addEventListener('click',e=>{const t=e.target;if(!t.classList?.contains('cp-in')||!list(t).hidden)return;t.select();draw(t,'')});
+ document.addEventListener('focusin',e=>{const t=e.target;if(!t.classList?.contains('cp-in'))return;if(list(t).hidden)t.dataset.prev=t.value;else lift(t)});
+ document.addEventListener('click',e=>{const t=e.target;if(!t.classList?.contains('cp-in'))return;if(!list(t).hidden){lift(t);return}/* 先に開いていた（フォーカスなしで開いた時など）なら置き直すだけ */t.select();draw(t,'')});
  document.addEventListener('input',e=>{const t=e.target;if(t.classList?.contains('cp-in'))draw(t,t.value)});
  document.addEventListener('keydown',e=>{const t=e.target;if(!t.classList?.contains('cp-in'))return;if(list(t).hidden&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();draw(t,'');return}const n=(t._items||[]).length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!n)return;t._act=(t._act+(e.key==='ArrowDown'?1:n-1))%n;
@@ -1625,7 +1625,7 @@ function plantForm(p,bedId,area,pre={}){
   <label class="rt-b"><input type="checkbox" id="f-pend" name="pend"${pend0?' checked':''}>まだ植えていない（配置だけ。「今日やること」の済で栽培中になります）</label>
   <div class="plan"><b id="f-area"></b><div class="cands" id="f-cands"></div>
    <div class="two"><label id="f-kl">株間（cm）<input id="f-k" type="number" min="3" step="1"></label><label>条間（cm）<input id="f-j" type="number" min="5" step="1"></label></div>
-   <svg id="f-pv" role="img" aria-label="植え付けのイメージ"></svg><p class="hint" id="f-sum" style="margin:0"></p></div>
+   <svg id="f-pv" role="img" aria-label="植え付けのイメージ（赤丸で範囲の大きさ、範囲をなぞって場所を変えられます）"></svg><p class="hint" style="margin:0">図の赤丸を引くと範囲の大きさが、範囲をなぞると場所が変わります。</p><p class="hint" id="f-sum" style="margin:0"></p></div>
   <label>追肥（何日ごと・0で無し）<input id="f-fert" type="number" min="0" name="fert" value="${p.fert}"></label>
   <div class="warn" id="rw"></div>
   ${isNew?'':p.pend?TB('f-unplace','undo','取りやめ'):TB('f-log','pen','記録')+TB('f-end','end','終了',' danger')+TB('f-quit','stop','中止')}`,
@@ -1639,6 +1639,22 @@ function plantForm(p,bedId,area,pre={}){
   const cs=frm.querySelector('#f-crop'),bs=frm.querySelector('#f-bed'),rw=frm.querySelector('#rw'),ki=frm.querySelector('#f-k'),ji=frm.querySelector('#f-j');
   const pYr=()=>{const v=frm.querySelector('#f-planted').value;return v?parse(v).getFullYear():YEAR()};// 連作の注意は、植える（予定の）年で見る
   frm.querySelector('#f-planted').addEventListener('change',()=>plan());
+  // 植える範囲の図：区画全体（ほかの作付けは薄く）の上に、植える範囲と右下の赤丸（大きさを変える）を描く。範囲をなぞると場所が動く（見取り図と同じ）
+  const pv=frm.querySelector('#f-pv');let pd=null;
+  const pvDraw=()=>{const bd=bedOf(bs.value);if(!bd||!A)return;const u=Math.max(bd.w,bd.h),m=u/22,fs=u/9,sw=u/400,X=A.x+A.w,Y=A.y+A.h;
+   pv.setAttribute('viewBox',`${-m} ${-m} ${bd.w+2*m} ${bd.h+2*m}`);
+   const others=S.plants.filter(q=>q.bed===bd.id&&q.id!==p.id&&q.area&&pVis(q));
+   pv.innerHTML=`<rect width="${bd.w}" height="${bd.h}" rx="${bd.kind==='pot'?Math.min(bd.w,bd.h)/4:u/150}" fill="${bd.kind==='pot'?'var(--pot)':'var(--soil)'}"/><g opacity=".4">${others.map(q=>plantSvg(q,fs,sw)).join('')}</g>`
+    +plantSvg({id:'pv',crop:cs.value,area:A,...sp},fs,sw,overlaps(bd.id,A,p.id).length>0)
+    +`<circle data-pvh="1" cx="${X}" cy="${Y}" r="${m*1.6}" fill="transparent"/><circle data-pvh="1" cx="${X}" cy="${Y}" r="${m*.6}" fill="var(--tomato)" stroke="#fff" stroke-width="${sw*3}"/>`};
+  const pvPt=e=>{const q=pv.createSVGPoint();q.x=e.clientX;q.y=e.clientY;return q.matrixTransform(pv.getScreenCTM().inverse())};
+  pv.onpointerdown=e=>{if(!A)return;const h=e.target.closest('[data-pvh]'),g=e.target.closest('[data-pid="pv"]');if(!h&&!g)return;
+   pd={m:h?'r':'m',o:{...A},p:pvPt(e)};pv.setPointerCapture(e.pointerId);e.preventDefault()};
+  pv.onpointermove=e=>{if(!pd)return;const bd=bedOf(bs.value),q=pvPt(e),dx=q.x-pd.p.x,dy=q.y-pd.p.y,a=A;
+   const c=pd.m==='m'?{...a,x:clamp(sn(pd.o.x+dx),0,bd.w-a.w),y:clamp(sn(pd.o.y+dy),0,bd.h-a.h)}:{...a,w:clamp(sn(pd.o.w+dx),10,bd.w-a.x),h:clamp(sn(pd.o.h+dy),10,bd.h-a.y)};laneFit(bd,c);
+   // ほかの作付けと重なる位置には動かさない（すでに重なっているときは、重なりが減る方向だけ）
+   if(['x','y','w','h'].some(k=>c[k]!==a[k])&&ovArea(bd.id,c,p.id)<=ovArea(bd.id,a,p.id)){A=c;areaMoved=true;plan()}};
+  pv.onpointerup=pv.onpointercancel=()=>{pd=null};
   // 範囲・候補・プレビューを描き直す
   const pz=frm.querySelector('.plan');
   const plan=()=>{const bd=bedOf(bs.value);
@@ -1649,8 +1665,7 @@ function plantForm(p,bedId,area,pre={}){
    frm.querySelector('#f-kl').firstChild.textContent=sp.row?'間引き後の株間（cm）':'株間（cm）';ki.value=sp.k;ji.value=sp.j;
    frm.querySelector('#f-cands').innerHTML=cd.map((c,i)=>`<button type="button" class="ghost cand" data-c="${i}" aria-pressed="${c.k===sp.k&&c.j===sp.j}"><b>${c.n}</b><span>${c.row?`条間${c.j}cm`:`株間${c.k}×条間${c.j}cm`}</span><strong>${c.row?c.rows+'条':c.total+'株'}</strong></button>`).join('');
    frm.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{const c=cd[+x.dataset.c];sp={k:c.k,j:c.j,row:c.row};plan()});
-   const pv=frm.querySelector('#f-pv');pv.setAttribute('viewBox',`0 0 ${A.w} ${A.h}`);
-   pv.innerHTML=`<rect width="${A.w}" height="${A.h}" fill="var(--soil)"/>`+plantSvg({id:'pv',crop:cs.value,area:{x:0,y:0,w:A.w,h:A.h},...sp},u/7,u/220);
+   pvDraw();
    frm.querySelector('#f-sum').textContent=sp.row?`すじまき ${ar.rows}条（条間${sp.j}cm）。間引き後は1条あたり約${ar.per}株（株間${sp.k}cm）。`:`${ar.rows}条 × ${ar.per}株 ＝ ${ar.total}株（株間${sp.k}cm・条間${sp.j}cm）。`;
    const ov=overlaps(bs.value,A,p.id).map(q=>q.crop);
    rw.textContent=[rotationWarn(bs.value,cs.value,A,pYr(),p.id),ov.length?`この範囲は ${ov.join('、')} の作付けと重なっています。${areaMoved?'このままでは保存できません。':'作付けの配置で動かすか、範囲を狭めてください。'}`:''].filter(Boolean).join(' ')};
