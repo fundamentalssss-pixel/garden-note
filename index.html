@@ -762,9 +762,9 @@ function vBeds(){
  ${past&&mode!=='rot'?`<p class="hint" style="margin:0 0 6px">${fY}年の見取り図（見るだけ）。${lastSnap?`畝の形は${md(lastSnap.date)}に残した途中経過のものです。`:'畝の形は今のものを薄く出しています（この年の途中経過がないため）。'}</p>`:''}
  <div class="map${mode&&mode!=='rot'?' editing':''}"><svg id="map" viewBox="0 0 ${G.w} ${G.h}" role="img" aria-label="菜園の見取り図">${svg}</svg></div>
  <div class="chips snaps"><span class="snl">途中経過：</span>${ys.map(x=>`<button class="chip" data-snap="${x.id}">${md(x.date)}${x.memo?' '+esc(x.memo):''}</button>`).join('')}${isNow?'<button class="chip" id="snapadd">＋ この時点を残す</button>':ys.length?'':'<span class="mute">なし</span>'}</div>
- ${past?pastList():`${(()=>{const todo=calRows(false).filter(x=>x.st==='todo');return todo.length?`<h2 class="hq">計画中でまだ植えていない野菜<small>${todo.length}件</small>${helpBtn('todo','計画中でまだ植えていない野菜の説明')}</h2>
- ${helpBox('todo','<p>計画はカレンダータブで立てられます。「植える」で畑に配置すると、植えるまでは見取り図に薄く表示されます。「今日やること」で種まき・植え付けの「済」を押すと「栽培中」になります。</p>')}
- <div class="list">${todo.map(x=>{/* 計画のない配置済みの作付けは、配置したときの予定日を出す */const pd=!x.r&&x.plant?.planted,w=pd?{text:startName(x.plant)+'予定 '+(parse(pd).getFullYear()!==YEAR()?parse(pd).getFullYear()+'年':'')+md(pd),tag:''}:whenText(x.pl);return `<div class="task"><div class="ic" style="background:${CM[x.crop].c}"></div><div class="t"><b>${esc(x.label)}${w.tag?` <span class="late">${w.tag}</span>`:''}</b><span>${esc(w.text)}</span></div>${x.placed?`<button class="ghost" data-plant="${x.placed.id}">配置済み</button>`:`<button class="ghost" data-plantplan="${x.r.id}">植える</button>`}</div>`}).join('')}</div>
+ ${past?pastList():`${(()=>{const todo=calRows(false).filter(x=>x.st==='todo'&&todoYr(x)===fY);return todo.length?`<h2 class="hq">計画中でまだ植えていない野菜<small>${todo.length}件</small>${helpBtn('todo','計画中でまだ植えていない野菜の説明')}</h2>
+ ${helpBox('todo','<p>上で選んでいる年に種まき（または植え付け）をする計画だけを出しています。計画はカレンダータブで立てられます。「植える」で畑に配置すると、植えるまでは見取り図に薄く表示されます。「今日やること」で種まき・植え付けの「済」を押すと「栽培中」になります。まだ始めていない配置は、畑の作付けを押して「取りやめ」で計画に戻せます。</p>')}
+ <div class="list">${todo.map(x=>{/* 計画のない配置済みの作付けは、配置したときの予定日の旬を、計画と同じ書き方で出す */const pd=!x.r&&x.plant?.planted,w=pd?{text:startName(x.plant)+' '+(parse(pd).getFullYear()!==YEAR()?parse(pd).getFullYear()+'年':'')+junName(junOf(pd)),tag:''}:whenText(x.pl);return `<div class="task"><div class="ic" style="background:${CM[x.crop].c}"></div><div class="t"><b>${esc(x.label)}${w.tag?` <span class="late">${w.tag}</span>`:''}</b><span>${esc(w.text)}</span></div>${x.placed?`<button class="ghost" data-plant="${x.placed.id}">配置済み</button>`:`<button class="ghost" data-plantplan="${x.r.id}">植える</button>`}</div>`}).join('')}</div>
 `:''})()}
  <h2>畑とプランター<small>作付け ${S.plants.filter(vis).length}件</small></h2>
  ${GB.map(b=>{const ps=S.plants.filter(p=>p.bed===b.id&&pVis(p));return `<section class="bed ${b.kind}"><header><h3>${esc(b.name)}<small>${b.kind==='pot'?'プランター':'畝・花壇'}</small></h3><button class="ghost" data-editbed="${b.id}">編集</button></header>
@@ -805,6 +805,8 @@ function rotItems(){const T=rotTarget();
   // 赤の濃さ：目安の年数のうち、どれだけ間があいたか（今年・栽培中が一番濃く、あくほど薄く）
   return[...others.map(h=>({...h,op:.35,lab:'',col:'#8a8a80'})),...hs.sort((a,b)=>a.yr-b.yr).map(h=>({...h,red:true,lv:Math.max(0,T.r-(h.now?0:Math.max(0,fY-h.yr)))/T.r,lab:cropShort(h.crop)+' '+(h.now?'栽培中':h.yr)}))]}
  return allRot().sort((a,b)=>a.yr-b.yr).map(h=>({...h,op:Math.max(.3,1-(fY-h.yr)*.15),lab:cropShort(h.crop)+' '+(h.now?'栽培中':h.yr),pend:h.plan}))}
+// 「計画中でまだ植えていない野菜」の行が何年のものか：計画は種まき（なければ植え付け・収穫）の年、計画のない配置は予定日の年
+function todoYr(x){if(!x.r)return parse(x.plant.planted).getFullYear();const r=x.r,a=r.s.length?r.s:r.p.length?r.p:r.h;return r.y+(a.length?Math.floor(a[0]/36):0)}
 // 過去5年の作付け（終えたものと、見ている年までに植えた・配置したもの）
 function allRot(){const out=[];
  for(const h of PAST()){const hy=parse(h.to).getFullYear();if(h.g===S.gid&&hy<=fY&&fY-hy<ROT_YRS)out.push({crop:h.crop,yr:hy,x:h.x,y:h.y,w:h.w,h:h.h})}
@@ -1426,7 +1428,7 @@ function askBox(msg,{ok='OK',cancel='キャンセル',input=null,danger=false}={
  const ta=d.querySelector('textarea');if(ta)ta.value=input;
  d.addEventListener('close',()=>{const yes=d.returnValue==='ok';d.remove();bgLock();res(ta?(yes?ta.value:null):yes)},{once:true});
  tapOutside(d,()=>d.close('no'));
- document.body.appendChild(d);d.showModal();bgLock();(ta||d.querySelector('[value=ok]')).focus()})}
+ document.body.appendChild(d);d.showModal();bgLock();/* 入力欄にはカーソルを置かない（キーボードで上の文が隠れるため） */d.querySelector('[value=ok]').focus()})}
 
 // ---- ダイアログ
 const dlg=document.getElementById('dlg'),frm=document.getElementById('frm');
@@ -1609,7 +1611,7 @@ function plantForm(p,bedId,area,pre={}){
    <svg id="f-pv" role="img" aria-label="植え付けのイメージ"></svg><p class="hint" id="f-sum" style="margin:0"></p></div>
   <label>追肥（何日ごと・0で無し）<input id="f-fert" type="number" min="0" name="fert" value="${p.fert}"></label>
   <div class="warn" id="rw"></div>
-  ${isNew?'':TB('f-log','pen','記録')+TB('f-end','end','終了',' danger')+TB('f-quit','stop','中止')}`,
+  ${isNew?'':p.pend?TB('f-unplace','undo','取りやめ'):TB('f-log','pen','記録')+TB('f-end','end','終了',' danger')+TB('f-quit','stop','中止')}`,
  fd=>{const rw=frm.querySelector('#rw');
   if(!A){rw.textContent=NOSPACE;rw.scrollIntoView({block:'center'});return false}
   const ov=overlaps(fd.get('bed'),A,p.id);
@@ -1644,7 +1646,11 @@ function plantForm(p,bedId,area,pre={}){
   cs.onchange=()=>{sp=spOf(cs.value);if(isNew)frm.querySelector('#f-fert').value=CM[cs.value].fe;ps.innerHTML=planOpts(cs.value,firstPlan(cs.value),p.id);syncPlan();plan()};
   bs.onchange=()=>{const nb=bedOf(bs.value);A=nb?freeArea(nb,p.id):null;areaMoved=true;plan()};
   if(area)dlg.addEventListener('close',()=>{if(cur()==='beds')render()},{once:true});
-  if(!isNew){frm.querySelector('#f-end').onclick=()=>{dlg.close();mutate(p.crop+'の栽培を終了しました',()=>{const x=S.plants.find(q=>q.id===p.id),rid=links().byPlant[p.id],r=S.plans.find(y=>y.id===rid);if(r)r.done=true;pastAdd(x,todayS());S.plants=S.plants.filter(q=>q.id!==p.id)})};
+  // 配置しただけでまだ始めていない作付け：中止ではなく、配置を取りやめる（計画は「計画中でまだ植えていない野菜」に戻る）
+  if(!isNew&&p.pend)frm.querySelector('#f-unplace').onclick=async()=>{const r=S.plans.find(y=>y.id===links().byPlant[p.id]);
+   if(!await askBox(`${CM[p.crop].b}の配置を取りやめますか？`+(r?'\n\n計画はそのまま残り、「計画中でまだ植えていない野菜」に戻ります。':'\n\n計画のない作付けなので、畑から消えます。'),{ok:'取りやめる'}))return;
+   dlg.close();mutate(CM[p.crop].b+'の配置を取りやめました',()=>{S.plants=S.plants.filter(q=>q.id!==p.id)})};
+  if(!isNew&&!p.pend){frm.querySelector('#f-end').onclick=()=>{dlg.close();mutate(p.crop+'の栽培を終了しました',()=>{const x=S.plants.find(q=>q.id===p.id),rid=links().byPlant[p.id],r=S.plans.find(y=>y.id===rid);if(r)r.done=true;pastAdd(x,todayS());S.plants=S.plants.filter(q=>q.id!==p.id)})};
    frm.querySelector('#f-quit').onclick=async()=>{const rid=links().byPlant[p.id];if(await quitCrop(p,S.plans.find(y=>y.id===rid)))dlg.close()};
    frm.querySelector('#f-log').onclick=()=>{dlg.close();logForm(null,p)}}});
 }
