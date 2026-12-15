@@ -1514,7 +1514,8 @@ function plantForm(p,bedId,area,pre={}){
  const plan0=isNew?(pre.plan||firstPlan(p.crop)):(p.plan||L0.byPlant[p.id]||'-');
  // 計画から配置するときは「まだ植えていない（配置だけ）」で始め、日付は計画の種まき・植え付けの時期にする（「今日」の植えた・まいたから来たときは植えたものとする）
  const pend0=isNew?(plan0!=='-'&&!pre.go):!!p.pend;
- if(isNew&&pend0){const r=S.plans.find(x=>x.id===plan0),k=r?.p.length?'p':'s',a=r?.[k]?.[0];if(a!=null){const dd=junDate(r,a);p.planted=dd<todayS()?todayS():dd}}
+ const planDate=id=>{const r=S.plans.find(x=>x.id===id),k=r?.p.length?'p':'s',a=r?.[k]?.[0];if(a==null)return null;const dd=junDate(r,a);return dd<todayS()?todayS():dd};
+ if(isNew&&pend0)p.planted=planDate(plan0)||p.planted;
  // A＝植える範囲。新しく植える区画に空きがなければ null（保存できない）
  let A=area?{...area}:p.area?{...p.area}:b?freeArea(b,p.id):null,areaMoved=isNew,sp=p.k?{k:p.k,j:p.j,row:p.row}:spOf(p.crop);
  open(`<h3>${isNew?'野菜を植える':esc(label(p))}</h3>
@@ -1553,7 +1554,11 @@ function plantForm(p,bedId,area,pre={}){
    rw.textContent=[rotationWarn(bs.value,cs.value),ov.length?`この範囲は ${ov.join('、')} の作付けと重なっています。${areaMoved?'このままでは保存できません。':'作付けの配置で動かすか、範囲を狭めてください。'}`:''].filter(Boolean).join(' ')};
   plan();
   ki.onchange=()=>{sp.k=clamp(+ki.value||sp.k,3,500);plan()};ji.onchange=()=>{sp.j=clamp(+ji.value||sp.j,5,500);plan()};
-  cs.onchange=()=>{sp=spOf(cs.value);if(isNew)frm.querySelector('#f-fert').value=CM[cs.value].fe;frm.querySelector('#f-plan').innerHTML=planOpts(cs.value,firstPlan(cs.value),p.id);plan()};
+  // 新しく植えるとき、作付け計画を選び直したら「配置だけ」と日付も合わせ直す（計画あり＝配置だけ・計画の時期、計画なし＝植えた・今日）。
+  // 以前は最初の野菜（トマト）の計画に合わせた「配置だけ」と先の日付が残り、計画なしの野菜がその先の年にだけ出ていた
+  const ps=frm.querySelector('#f-plan'),syncPlan=()=>{if(!isNew||pre.go)return;const id=ps.value,on=id!=='-';pc.checked=on;frm.querySelector('#f-planted').value=on?(planDate(id)||todayS()):todayS();pc.onchange()};
+  ps.addEventListener('change',syncPlan);
+  cs.onchange=()=>{sp=spOf(cs.value);if(isNew)frm.querySelector('#f-fert').value=CM[cs.value].fe;ps.innerHTML=planOpts(cs.value,firstPlan(cs.value),p.id);syncPlan();plan()};
   bs.onchange=()=>{const nb=bedOf(bs.value);A=nb?freeArea(nb,p.id):null;areaMoved=true;plan()};
   if(area)dlg.addEventListener('close',()=>{if(cur()==='beds')render()},{once:true});
   if(!isNew){frm.querySelector('#f-end').onclick=()=>{dlg.close();mutate(p.crop+'の栽培を終了しました',()=>{const x=S.plants.find(q=>q.id===p.id),rid=links().byPlant[p.id],r=S.plans.find(y=>y.id===rid);if(r)r.done=true;bedOf(x.bed)?.history.push({id:uid(),crop:x.crop,from:x.planted,to:todayS(),area:x.area?{...x.area}:undefined});S.plants=S.plants.filter(q=>q.id!==p.id)})};
