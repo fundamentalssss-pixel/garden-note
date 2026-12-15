@@ -1935,7 +1935,8 @@ view.addEventListener('click',e=>{
  else if(el=q('#cyprev')||q('#cynext')||q('#cynow')){calY=el.id==='cynow'?YEAR():calY+(el.id==='cynext'?1:-1);const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('[data-start]')){const p=S.plants.find(x=>x.id===el.dataset.start);if(p)mutate(label(p)+'の'+startName(p)+'を記録しました（栽培中になりました）',()=>startPlant(p,t))}
  else if(el=q('[data-plantplan]')){const r=S.plans.find(x=>x.id===el.dataset.plantplan);if(!S.beds.length)toast('先に畝やプランターを追加してください',false);else if(r)plantForm(null,(S.beds.find(b=>freeArea(b))||S.beds[0]).id,null,{crop:r.crop,plan:r.id,go:!!el.dataset.go})}
- else if(el=q('[data-day]')){selDay=el.dataset.day;const y=scrollY;render();scrollTo(0,y)}
+ else if(el=q('[data-day]')){selDay=el.dataset.day;const y=scrollY;render();scrollTo(0,y);// その日の見出しが画面の上に来るまで、ゆっくり下へ動かす（表の位置によっては、下の予定が画面の外で何も起きないように見えるため）
+  const h=document.getElementById('daylog')?.closest('h2');if(h)requestAnimationFrame(()=>scrollTo({top:h.getBoundingClientRect().top+scrollY-8,behavior:'smooth'}))}
  else if(el=q('#mprev')||q('#mnext')){const d=new Date(mY,mM+(el.id==='mnext'?1:-1),1);mY=d.getFullYear();mM=d.getMonth();const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('#mtoday')){const d=new Date();mY=d.getFullYear();mM=d.getMonth();selDay=todayS();const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('#daylog'))logForm(null,null,null,selDay);
