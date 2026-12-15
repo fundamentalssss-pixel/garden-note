@@ -268,7 +268,7 @@ textarea{min-height:90px;resize:vertical}
 .day span{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
 .day i{width:8px;height:8px;border-radius:50%;display:block}
 .day i.sq{border-radius:2px;background:var(--leaf)}
-.task.rt-row .ic{background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)}.rt-row.rt-fin .ic{background:var(--line);color:var(--mute)}.rt-row .ic svg{width:22px;height:22px}.rt-row .t>span{display:block}.rt-tag{font-style:normal;font-size:11px;font-weight:700;margin-left:8px;padding:1px 7px;border-radius:999px;vertical-align:2px;border:1px solid var(--leaf);color:var(--leaf)}.rt-fin .rt-tag{border-color:transparent;background:var(--line);color:var(--mute)}.rt-fin{opacity:.6}
+.task.rt-row .ic{background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)}.rt-row.rt-fin .ic{background:var(--line);color:var(--mute)}.rt-row .ic svg{width:22px;height:22px}.rt-row .t>span{display:block}.rt-tag{font-style:normal;font-size:11px;font-weight:700;margin-left:8px;padding:1px 7px;border-radius:999px;vertical-align:2px;border:1px solid var(--leaf);color:var(--leaf)}.rt-tag.dn{border-color:transparent;background:var(--line);color:var(--mute)}.rt-tag+.rt-tag{margin-left:4px}.rt-dt{color:var(--ink);font-weight:700}.rt-fin{opacity:.6}
 .rt-s{display:flex;align-items:center;gap:6px}.rt-s select{width:auto}.rt-bs{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}.rt-bs legend{font-size:13px;color:var(--mute);padding:0 4px}.rt-b{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}.rt-b input{width:auto;min-height:0}.rt-cp{display:grid;gap:10px}.rt-cp .rt-b{align-items:flex-start}.rt-cp .rt-b input{margin-top:4px}.rt-cp small{display:block;color:var(--mute);font-size:12px;line-height:1.5}
 .day i.ring{background:none;border:2px solid var(--tomato)}
 :root{--w-sun:light-dark(#ffe27a,#6e5c12);--w-cloud:light-dark(#cfd4d9,#474d53);--w-rain:light-dark(#a8dcf5,#1e5470);--w-snow:light-dark(#f4f7fc,#8a95a6);--w-none:var(--bg)}
@@ -1835,7 +1835,7 @@ function rtDates(r,from,to){const out=[];if(to>rtEnd(r))to=rtEnd(r);if(!r.every)
 // 次の予定日（今日より前のこともある＝遅れ）。一回のみで済んでいれば null
 function rtNext(r){if(!r.every)return r.last?null:r.start;let d=r.last?addD(r.last,r.every):r.start;for(let i=0;i<400&&!rtInSeason(r,d);i++)d=addD(d,r.every);return d>rtEnd(r)?null:d}
 function vRoutines(){const L=(S.routines||[]).filter(r=>rtY(r)===calY);
- return `<h2 class="hq">その他の管理<button type="button" class="ghost hb" id="addrt">＋ 作業を追加</button><button type="button" class="ghost hb hic" id="rtcopy" title="前の年から写す" aria-label="前の年から写す">${PIC.copy}</button>${helpBtn('rt','その他の管理の説明')}</h2>${helpBox('rt','<p>栽培している野菜に関係なく、畑全体や一部の畝で行う作業です（定期的なものも、一回のみのものも）。行う日は「今日」と月ごとのカレンダーに出ます。</p><p>一覧では、これから行う作業は緑の時計の印と「予定」、済んだ作業（一回のみで済んだもの・その年の予定が終わったもの）は✓と「済」で薄く出ます。予定を先に、近い順に並びます。</p><p>作業は年ごとです。上で選んだ年の作業だけが出て、予定もその年の12月31日までです（11月〜2月のように年をまたぐ時期は、その年の1〜2月と11〜12月）。次の年も行う作業は、次の年を選んで追加するか、見出しの横の写すボタン（四角が2つ重なった絵）で、前の年の作業をまとめて写せます。</p>')}
+ return `<h2 class="hq">その他の管理<button type="button" class="ghost hb" id="addrt">＋ 作業を追加</button><button type="button" class="ghost hb hic" id="rtcopy" title="前の年から写す" aria-label="前の年から写す">${PIC.copy}</button>${helpBtn('rt','その他の管理の説明')}</h2>${helpBox('rt','<p>栽培している野菜に関係なく、畑全体や一部の畝で行う作業です（定期的なものも、一回のみのものも）。行う日は「今日」と月ごとのカレンダーに出ます。</p><p>一覧では、これから行う作業は緑の時計の印と「予定」、済んだ作業（一回のみで済んだもの・その年の予定が終わったもの）は✓と「済」で薄く出ます。くり返す作業を今日済ませると「今日 済」の札が付き、次の回が「予定」として出ます。予定を先に、近い順に並びます。</p><p>作業は年ごとです。上で選んだ年の作業だけが出て、予定もその年の12月31日までです（11月〜2月のように年をまたぐ時期は、その年の1〜2月と11〜12月）。次の年も行う作業は、次の年を選んで追加するか、見出しの横の写すボタン（四角が2つ重なった絵）で、前の年の作業をまとめて写せます。</p>')}
  ${L.length?`<div class="list">${rtRows(L)}</div>`:`<p class="hint">${calY}年のその他の管理はまだありません。</p>`}`}
 // 一覧の行：予定（これから・今日・遅れ）は緑の時計の印と「予定」（月ごとのカレンダーの■予定と同じ緑）、済んだもの（一回のみで済・この年の予定が終わった・過ぎた年）は✓と「済」で薄く。予定を先に、近い順
 const RT_CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
@@ -1843,9 +1843,10 @@ function rtRows(L){const t=todayS(),past=calY<YEAR();
  const xs=L.map(r=>{const n=past?null:rtNext(r);return{r,n,d:n?diff(n,t):0}}).sort((a,b)=>(!a.n-!b.n)||(a.n&&b.n?(a.n<b.n?-1:a.n>b.n?1:0):0));
  return xs.map(({r,n,d})=>{const det=`${rtEvery(r.every)}${r.every?'・'+rtSeason(r):''}・${esc(rtTarget(r))}`;
   const lastS=r.last?(r.every?'前回 '+md(r.last)+' 済':md(r.last)+' に済'):'';
-  const st=n?`<span class="${d<0?'late':''}">${r.every?'次は ':''}${md(n)}${d<0?'（'+(-d)+'日遅れ）':d===0?'（今日）':''}</span>${r.every&&r.last?' · '+lastS:''}`
+  const dt=n&&r.every&&r.last===t;// くり返す作業を今日済ませた（一覧では次の回が予定になるが、今日の分は済と分かるように）
+  const st=n?(dt?'<strong class="rt-dt">今日 済</strong> · ':'')+`<span class="${d<0?'late':''}">${r.every?'次は ':''}${md(n)}${d<0?'（'+(-d)+'日遅れ）':d===0?'（今日）':''}</span>${r.every&&r.last&&!dt?' · '+lastS:''}`
    :past?(r.last?(r.every?'最後に済 '+md(r.last):lastS):'済の記録なし'):r.every?(r.last?lastS+' · ':'')+'この年の予定は終わり':lastS;
-  return `<div class="task rt-row${n?'':' rt-fin'}" data-rt="${r.id}" role="button" tabindex="0"><div class="ic">${n?RT_CLOCK:ICON.task}</div><div class="t"><b>${esc(r.name)}<em class="rt-tag">${n?'予定':'済'}</em></b><span>${det}</span><span class="rt-st">${st}</span></div></div>`}).join('')}
+  return `<div class="task rt-row${n?'':' rt-fin'}" data-rt="${r.id}" role="button" tabindex="0"><div class="ic">${n?RT_CLOCK:ICON.task}</div><div class="t"><b>${esc(r.name)}${dt?'<em class="rt-tag dn">今日 済</em>':''}<em class="rt-tag${n?'':' dn'}">${n?'予定':'済'}</em></b><span>${det}</span><span class="rt-st">${st}</span></div></div>`}).join('')}
 // 前の年（calY-1）の作業を、日付を1年ずらして calY へまとめて写す。選んだものだけ。この年に同じ名前の作業があるものは、はじめは選ばない
 function rtCopyForm(){const y=calY,src=(S.routines||[]).filter(r=>rtY(r)===y-1),have=new Set((S.routines||[]).filter(r=>rtY(r)===y).map(r=>r.name));
  if(!src.length){toast(`${y-1}年にはその他の管理の作業がありません`,false);return}
