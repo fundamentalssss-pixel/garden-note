@@ -71,6 +71,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:0 14px;min-height:40px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#bc-dir{display:flex;gap:8px}.bc-pw{display:flex;align-items:center;gap:10px;margin-top:6px}.bc-pw input[type=range]{flex:1;min-width:0;padding:0}.bc-pw input[type=number]{width:5em;flex:none}.bc-pv{width:100%;height:auto;max-height:260px;display:block}
 .entry{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 .entry .meta{font-size:13px;color:var(--mute)}
 .entry b{font-weight:900}
@@ -1772,7 +1773,7 @@ function bedForm(b,rect){
   <label>種類<select id="b-kind" name="kind"><option value="plot"${b.kind==='plot'?' selected':''}>畝・花壇</option><option value="pot"${b.kind==='pot'?' selected':''}>プランター・鉢</option></select></label>
   <div class="two"><label><span class="tl" data-t="横（cm）"></span><input id="b-w" type="number" min="20" step="10" name="w" value="${b.w}" required${lk?' readonly style="opacity:.6"':''}></label><label><span class="tl" data-t="縦（cm）"></span><input id="b-h" type="number" min="20" step="10" name="h" value="${b.h}" required${lk?' readonly style="opacity:.6"':''}></label></div>
   <p class="hint" id="b-sl" style="margin:-6px 0 0"></p>${lk?`<p class="hint" style="margin:0">${BEDLOCK}</p>`:''}
-  ${isNew?'':'<div id="b-delrow"></div>'+TB('b-del','trash','削除',' danger')}`,
+  ${isNew?'':'<div id="b-delrow"></div>'+TB('b-copy','copy','コピー')+TB('b-del','trash','削除',' danger')}`,
  fd=>{const o=Object.fromEntries(fd);o.name=o.name.trim()||(isNew?autoBedName(o.kind):b.name);o.w=clamp(+o.w||90,20,G.w);o.h=clamp(+o.h||90,20,G.h);if(lk){o.w=b.w;o.h=b.h}
   // ほかの畝と重ならないか確かめる。位置を決めずに追加するときは、空いている所を探して置く
   let pos={x:b.x,y:b.y};const bad=P=>{const c=bedConflicts({...P,w:o.w,h:o.h},o.kind,b.id);return c.block.length||c.join.length};
@@ -1786,6 +1787,7 @@ function bedForm(b,rect){
    info.textContent=pot?'':`植え付けに使う天面の大きさです。周りに${SLOPE}cmの法面を取るので、畝全体は ${(+wi.value||0)+2*SLOPE}×${(+hi.value||0)+2*SLOPE}cm になります。`};
   ks.onchange=wi.oninput=hi.oninput=upd;upd();
   if(isNew)return;
+  frm.querySelector('#b-copy').onclick=()=>{dlg.close();bedCopyForm(bedOf(b.id))};
   const del=()=>{dlg.close();mutate(b.name+'を削除しました',()=>{S.beds=S.beds.filter(x=>x.id!==b.id);S.plants=S.plants.filter(p=>p.bed!==b.id)})};
   // 収穫が終わっていない（栽培中の）野菜があるときは、削除の前に確かめる
   frm.querySelector('#b-del').onclick=()=>{const ps=S.plants.filter(p=>p.bed===b.id);if(!ps.length)return del();
@@ -1793,6 +1795,48 @@ function bedForm(b,rect){
     <div class="row" style="margin-top:8px"><button type="button" class="ghost danger" id="b-del2">それでも削除する</button><button type="button" class="ghost" id="b-keep">やめる</button></div></div>`;
    frm.querySelector('#b-del2').onclick=del;frm.querySelector('#b-keep').onclick=()=>dlg.close();frm.querySelector('#b-delrow').scrollIntoView({block:'center'})}});
  if(rect)dlg.addEventListener('close',()=>{if(cur()==='beds')render()},{once:true});
+}
+// ---- 畝のコピー：同じ大きさの畝を、長い辺の側に通路をあけて並べる（植えてある野菜は写さない）
+// 通路幅＝となりの畝の外形（法面の裾）との間。S.pathW＝いつもの通路幅（チェックで覚える）。スライダーは30〜60cm、範囲の外は入力欄で
+const PATH_DEF=40;
+function bedCopyForm(b){
+ const G=S.garden,sl=slope(b),horiz=b.w>=b.h,step=(horiz?b.h:b.w)+2*sl;// 1本ずらす量＝畝全体の幅＋通路
+ const dirs=horiz?[[-1,'上へ'],[1,'下へ']]:[[-1,'左へ'],[1,'右へ']];
+ let pw=S.pathW||PATH_DEF,n=1;
+ // 置ける本数（菜園の端まで。ほかの畝との重なりは見ない）で、多い方の向きを最初に選ぶ
+ const room=d=>{const lo=horiz?b.y:b.x,len=horiz?b.h:b.w,G2=horiz?G.h:G.w;let k=0;while(true){const a=lo+d*(k+1)*(step+pw);if(a-sl<0||a+len+sl>G2)break;k++}return k};
+ let dir=room(1)>=room(-1)?1:-1;
+ const at=i=>{const o=dir*i*(step+pw);return horiz?{x:b.x,y:b.y+o,w:b.w,h:b.h}:{x:b.x+o,y:b.y,w:b.w,h:b.h}};
+ const inG=T=>{const F=fp(b,T);return F.x>=0&&F.y>=0&&F.x+F.w<=G.w&&F.y+F.h<=G.h};
+ const okAt=T=>{const c=bedConflicts(T,b.kind,null);return inG(T)&&!c.block.length&&!c.join.length};
+ let draw=()=>{};// 図と案内を描き直す（開いたあとに中身を入れる）
+ open(`<h3>畝をコピー</h3>
+  <p class="hint" style="margin:0">「${esc(b.name)}」（${b.kind==='pot'?'':'天面 '}${b.w}×${b.h}cm）と同じ大きさの${b.kind==='pot'?'プランター':'畝'}を、長い辺の側に並べて作ります。植えてある野菜は写しません。</p>
+  <div class="pft" id="bc-dir" role="group" aria-label="並べる向き" style="--c:var(--leaf)">${dirs.map(([d,t])=>`<button type="button" class="chip" data-d="${d}">${t}</button>`).join('')}</div>
+  <label>本数<input id="bc-n" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></label>
+  <label>通路幅（${b.kind==='pot'?'となりとの間':'法面の裾から裾まで'}）<span class="bc-pw"><input id="bc-r" type="range" min="30" max="60" step="5" aria-label="通路幅のスライダー（30〜60cm）"><input id="bc-v" type="number" min="10" max="300" step="5" inputmode="numeric" aria-label="通路幅（cm）"><span>cm</span></span></label>
+  <p class="hint" style="margin:-6px 0 0">スライダーは30〜60cm。それより狭い・広い通路は右の欄に入力してください。</p>
+  <label class="rt-b"><input type="checkbox" id="bc-def">この幅をいつもの通路幅にする（次のコピーで最初に出ます）</label>
+  <svg id="bc-pv" class="bc-pv" role="img" aria-label="コピーする位置の図"></svg>
+  <p class="hint" id="bc-msg" style="margin:0"></p>`,
+ ()=>{const Ts=Array.from({length:n},(_,i)=>at(i+1));
+  if(!Ts.every(okAt)){draw();frm.querySelector('#bc-msg').scrollIntoView({block:'center'});return false}
+  mutate(n+'本コピーしました',()=>{for(const T of Ts)S.beds.push({id:uid(),g:b.g,name:autoBedName(b.kind),kind:b.kind,...T});if(frm.querySelector('#bc-def').checked)S.pathW=pw})},
+ ()=>{const r=frm.querySelector('#bc-r'),v=frm.querySelector('#bc-v'),ni=frm.querySelector('#bc-n'),pv=frm.querySelector('#bc-pv'),msg=frm.querySelector('#bc-msg'),def=frm.querySelector('#bc-def');
+  r.value=clamp(pw,30,60);v.value=pw;def.checked=!!S.pathW&&S.pathW===pw;
+  draw=()=>{frm.querySelectorAll('#bc-dir [data-d]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.d===dir)));
+   const Ts=Array.from({length:n},(_,i)=>at(i+1)),bad=Ts.map(T=>!okAt(T)),u=Math.max(G.w,G.h);
+   const box=(T,fill,op=1,stroke='')=>{const F=fp(b,T);return `<g opacity="${op}">${sl?`<rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" fill="var(--slope)"/>`:''}<rect x="${T.x}" y="${T.y}" width="${T.w}" height="${T.h}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="${u/150}"`:''}/></g>`};
+   pv.setAttribute('viewBox',`0 0 ${G.w} ${G.h}`);
+   pv.innerHTML=`<rect width="${G.w}" height="${G.h}" fill="var(--card)" stroke="var(--line)" stroke-width="${u/300}"/>${gBeds().filter(x=>x.id!==b.id).map(x=>box(x,'var(--soil)',.35)).join('')}${box(b,'var(--soil)')}${Ts.map((T,i)=>box(T,bad[i]?'var(--tomato)':'var(--leaf)',.85)).join('')}`;
+   const first=bad.indexOf(true);
+   msg.innerHTML=first<0?`${n}本の${b.kind==='pot'?'プランター':'畝'}を、通路${pw}cmをあけて${dirs.find(([d])=>d===dir)[1].replace('へ','')}に並べます。`:`<span class="late">${first===0?'この向きには置けません':first+1+'本目'}（${inG(Ts[first])?'ほかの畝と重なります':'菜園の外に出ます'}）。${first>0?'この向きには'+first+'本まで置けます。':'向きか通路幅を変えてください。'}</span>`};
+  frm.querySelector('#bc-dir').onclick=e=>{const x=e.target.closest('[data-d]');if(!x)return;dir=+x.dataset.d;draw()};
+  ni.oninput=()=>{n=clamp(Math.round(+ni.value)||1,1,20);draw()};
+  r.oninput=()=>{pw=+r.value;v.value=pw;draw()};
+  v.oninput=()=>{const x=Math.round(+v.value);if(!(x>=10&&x<=300))return;pw=x;r.value=clamp(x,30,60);draw()};
+  v.onchange=()=>{v.value=pw};
+  draw()});
 }
 // 画像を縮小（長辺 max px の JPEG）
 function shrink(file,max,q=.75){return new Promise((ok,ng)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(im.src);
