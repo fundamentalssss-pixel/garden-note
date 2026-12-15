@@ -170,6 +170,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pe-ib.hlp[aria-pressed=true]{background:var(--bg)}
 .pe-help{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;font-size:13px;color:var(--ink);line-height:1.6}.pe-help p{margin:0 0 6px}.pe-help p:last-child{margin:0}.pe-help ul{margin:0 0 6px;padding-left:18px}
 .pe-tk{display:grid;gap:6px}.pe-tkh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}.pe-tkh small{color:var(--mute);font-size:11px;flex:1}.pe-tkh button{min-height:32px;padding:0 10px;font-size:12px}
+.pe-tr.pe-on{background:color-mix(in srgb,var(--c) 11%,var(--card));border-radius:8px;border-top-color:transparent;padding:6px;margin:0 -6px}
 .pe-tr{display:grid;grid-template-columns:5.4em 1fr;align-items:start;gap:6px;border-top:1px solid var(--line);padding-top:6px}.pe-tn b{font-size:12px;line-height:1.3;color:var(--c)}
 .pe-tv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px}.pe-tv select{min-height:32px;padding:0 4px;font-size:13px;width:auto}.pe-tv label{display:flex;align-items:center;gap:2px;margin:0;font-size:13px}.pe-tv input{width:2.9em;min-height:32px;padding:0 3px;text-align:right;font-size:14px}.pe-tv .mute{color:var(--mute)}
 .pe-tn{display:grid;gap:4px}.pe-t0{align-items:center;padding-top:2px}.pe-t0 .pe-tn b{padding:0}.pe-tz{min-height:28px;padding:0 10px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--mute);font-size:12px}.pe-tb{display:flex;gap:4px}.pe-tb button{width:30px;min-height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px;line-height:1}.pe-tb button:disabled{opacity:.35}.pe-tw{flex-basis:100%;color:var(--mute);font-size:11px}
@@ -188,7 +189,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .day em u{flex:1;height:4px;border-radius:2px;text-decoration:none}
 .key{font-size:13px;color:var(--mute);margin:6px 0 10px;display:flex;gap:14px;flex-wrap:wrap}
 .key b{font-weight:700}
-.hq{display:flex;align-items:center}.hq .kq{margin-left:auto;min-height:32px;min-width:36px;padding:0;display:grid;place-items:center;color:var(--mute)}.hq .kq svg{width:20px;height:20px}.hq .kq[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.hq{display:flex;align-items:center;gap:6px}.hq .kq{margin-left:auto;min-height:32px;min-width:36px;padding:0;display:grid;place-items:center;color:var(--mute)}.hq .kq svg{width:20px;height:20px}.pe-tkh .kq{min-height:32px;min-width:36px;padding:0;display:grid;place-items:center;color:var(--mute)}.pe-tkh .kq svg{width:18px;height:18px}.pe-tkh .kq[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.hq .kq[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
 .kh{margin:0 0 10px}
 .key .kg{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline}
 .key .kg em{font-style:normal;font-weight:700;color:var(--ink,inherit);margin-right:-6px}
@@ -713,18 +715,18 @@ function bindMap(){
 function vBeds(){
  const G=S.garden,GB=gBeds();
 // 見取り図の切り替え（庭・花壇など）。大きさは図の中に書く
- return `<h2>菜園の見取り図</h2>
+ return `<h2 class="hq">菜園の見取り図${helpBtn('map','見取り図の使い方')}</h2>
+ ${helpBox('map',`<p><b>畝の管理</b>：空いている所を指でなぞると畝やプランターを追加。ドラッグで移動、赤い丸で大きさ変更、タップで名前や寸法を編集できます（10cm単位）。作物を配置中の畝は、移動と大きさの変更はできません。ほかの畝とは重ねられません。幅（または長さ）がそろった畝の端まで描く・動かすと、連結・拡張できます。<b>作付け（半透明）や収穫済みの範囲（斜線）をタップすると、その部分だけ畝を撤去できます。</b></p><p><b>作付けの配置</b>：畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、赤い丸で範囲の変更、タップで野菜や株間を編集できます。畝の幅の方向は「全幅」か「半分」にそろい、半分ずつに別の野菜を植えられます。</p>`)}
  <div class="chips gsw">${S.gardens.map(g=>`<button class="chip" data-gid="${g.id}" aria-pressed="${g.id===S.gid}">${esc(g.name)}</button>`).join('')}<button class="chip" id="gadd">＋ 見取り図を追加</button></div>
  <div class="tools mt"><button class="ghost" id="gset">名前・<wbr>大きさ・<wbr>下絵</button><button class="ghost${mode==='beds'?' on':''}" data-mode="beds">${mode==='beds'?'畝の管理を<wbr>終える':'畝の管理'}</button><button class="ghost${mode==='crops'?' on':''}" data-mode="crops">${mode==='crops'?'作付けの<wbr>配置を<wbr>終える':'作付けの<wbr>配置'}</button>${AI?'<button class="ghost wide" id="ai">写真から自動作成</button>':''}</div>
- ${mode?`<p class="hint">${mode==='beds'?'空いている所を指でなぞると畝やプランターを追加。ドラッグで移動、赤い丸で大きさ変更、タップで名前や寸法を編集できます（10cm単位）。作物を配置中の畝は、移動と大きさの変更はできません。ほかの畝とは重ねられません。幅（または長さ）がそろった畝の端まで描く・動かすと、連結・拡張できます。<b>作付け（半透明）や収穫済みの範囲（斜線）をタップすると、その部分だけ畝を撤去できます。</b>'
-  :mode==='crops'?'畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、赤い丸で範囲の変更、タップで野菜や株間を編集できます。畝の幅の方向は「全幅」か「半分」にそろい、半分ずつに別の野菜を植えられます。':''}</p>`:''}
  ${mode==='beds'&&GB.length?'<div class="row" style="margin:0 0 8px"><button class="ghost danger" id="bedclear">この見取り図の畝をすべて削除</button></div>':''}
  ${GB.some(b=>GB.some(o=>o.id!==b.id&&hit(fp(b),fp(o))))?'<p class="warn">法面まで含めて重なっている畝があります（赤い点線）。「畝の管理」で離すか、幅をそろえて連結してください。</p>':''}
  ${S.plants.some(p=>p.area&&overlaps(p.bed,p.area,p.id).length)?'<p class="warn">範囲が重なっている作付けがあります（赤い点線）。「作付けの配置」で空いている所へ動かすか、赤い丸で範囲を狭めてください。</p>':''}
  <div class="map${mode?' editing':''}"><svg id="map" viewBox="0 0 ${G.w} ${G.h}" role="img" aria-label="菜園の見取り図">${mapInner(G,GB,{mode})}</svg></div>
- ${(()=>{const todo=calRows(false).filter(x=>x.st==='todo');return todo.length?`<h2>計画中でまだ植えていない野菜<small>${todo.length}件</small></h2>
+ ${(()=>{const todo=calRows(false).filter(x=>x.st==='todo');return todo.length?`<h2 class="hq">計画中でまだ植えていない野菜<small>${todo.length}件</small>${helpBtn('todo','計画中でまだ植えていない野菜の説明')}</h2>
+ ${helpBox('todo','<p>計画はカレンダータブで立てられます。「植える」で畑に配置すると、植えるまでは見取り図に薄く表示されます。「今日やること」で種まき・植え付けの「済」を押すと「栽培中」になります。</p>')}
  <div class="list">${todo.map(x=>{const w=whenText(x.pl);return `<div class="task"><div class="ic" style="background:${CM[x.crop].c}"></div><div class="t"><b>${esc(x.label)}${w.tag?` <span class="late">${w.tag}</span>`:''}</b><span>${esc(w.text)}</span></div>${x.placed?`<button class="ghost" data-plant="${x.placed.id}">配置済み</button>`:`<button class="ghost" data-plantplan="${x.r.id}">植える</button>`}</div>`}).join('')}</div>
- <p class="hint">計画はカレンダータブで立てられます。「植える」で畑に配置すると、植えるまでは見取り図に薄く表示されます。「今日やること」で種まき・植え付けの「済」を押すと「栽培中」になります。</p>`:''})()}
+`:''})()}
  <h2>畑とプランター<small>作付け ${S.plants.filter(p=>GB.some(b=>b.id===p.bed)).length}件</small></h2>
  ${GB.map(b=>{const ps=S.plants.filter(p=>p.bed===b.id);return `<section class="bed ${b.kind}"><header><h3>${esc(b.name)}<small>${b.kind==='pot'?'プランター':'畝・花壇'}</small></h3><button class="ghost" data-editbed="${b.id}">編集</button></header>
   <div class="plants">${ps.map(p=>{const h=harvestInfo(p),c=CM[p.crop];return `<button class="plant" data-plant="${p.id}"><span class="nm"><i style="background:${c?.c||'#888'}"></i>${esc(p.crop)}</span><span>${esc(p.name)||'&nbsp;'}</span><span>${p.count?(p.row?p.count+'条':p.count+'株')+' · ':''}${p.pend?md(p.planted)+'に'+startName(p)+'予定・未着手':md(p.planted)+'から '+diff(todayS(),p.planted)+'日目'}</span>${h&&!p.pend?`<div class="bar"><i style="width:${h.pct}%"></i></div><span>${h.left>0?'収穫まで約'+h.left+'日':'収穫期'}</span>`:''}</button>`}).join('')}
@@ -998,10 +1000,19 @@ function whenText(pl){const a=pl.s.length?pl.s:pl.p,k=pl.s.length?'種まき':'�
  const d=a[0]-nowAbs(pl);
  return{text:[pl.s.length?'種まき '+absName(pl,pl.s[0]):'',pl.p.length?'植え付け '+absName(pl,pl.p[0]):''].filter(Boolean).join(' / '),tag:d===0?k+'の時期です':d>0&&d<=3?'もうすぐ'+k:d<0&&d>=-3?k+'の時期を過ぎています':''}}
 let calY=YEAR();// 作付け計画の表で見ている年
-// 見出しの右端の「？」：押すと説明を開閉する（開いているものを helpOpen に持つ。保存はしない）
-const helpOpen=new Set();
-const helpBtn=(k,lab)=>`<button class="ghost kq" data-help="${k}" aria-pressed="${helpOpen.has(k)}" aria-expanded="${helpOpen.has(k)}" aria-label="${lab}">${PIC.help}</button>`;
-const helpBox=(k,html)=>helpOpen.has(k)?`<div class="pe-help kh">${html}</div>`:'';
+// 説明文は「？」にしまう。data-hq＝開閉する説明の枠の id。開くのは1つだけで、説明の外をタップすると閉じる（そのタップはほかの操作にしない）
+// helpBtn：見出しの右端の「？」（見出しに class="hq"）、helpBox：その説明の枠、helpTop：ダイアログの上のアイコン列の「説明」
+const helpBtn=(k,lab)=>`<button type="button" class="ghost kq" data-hq="h-${k}" aria-pressed="false" aria-expanded="false" aria-label="${lab}">${PIC.help}</button>`;
+const helpBox=(k,html)=>`<div class="pe-help kh" id="h-${k}" hidden>${html}</div>`;
+const helpTop=k=>IB('h-'+k+'-b','help','説明',' hlp').replace('<button ',`<button data-top data-hq="h-${k}" aria-pressed="false" aria-expanded="false" `);
+{const box=b=>document.getElementById(b.dataset.hq),set=(b,on)=>{const x=box(b);if(x)x.hidden=!on;b.setAttribute('aria-pressed',on);b.setAttribute('aria-expanded',on)};
+ document.addEventListener('click',e=>{const t=e.target,b=t.closest?.('[data-hq]'),open=[...document.querySelectorAll('[data-hq]')].filter(x=>box(x)&&!box(x).hidden);
+  if(b){const on=!!box(b)?.hidden;open.forEach(x=>set(x,false));set(b,on);e.preventDefault();e.stopPropagation();return}
+  if(!open.length||open.some(x=>box(x).contains(t)))return;
+  open.forEach(x=>set(x,false));e.preventDefault();e.stopPropagation()},true);
+ // 押した瞬間に動くもの（見取り図・作付け計画の時期の操作など）も、説明が開いている間は動かさない（指を離した時に説明だけ閉じる）
+ document.addEventListener('pointerdown',e=>{const t=e.target;if(t.closest?.('[data-hq]'))return;const open=[...document.querySelectorAll('[data-hq]')].filter(x=>box(x)&&!box(x).hidden);
+  if(open.length&&!open.some(x=>box(x).contains(t)))e.stopPropagation()},true)}
 function vCal(){
  const nj=junOf(todayS()),m=Math.floor(nj/3)+1,isNow=calY===YEAR(),has=S.plans.length||S.plants.length,all=!calMine,rows=calRows(all,calY);// 計画が1つもないときも、全野菜の標準は並べない（計画と見分けにくいため）
  // 1行1段：背景に標準の適期の帯（重ねる）、自分の計画は旬1マスの印（種・植・収）と、計画の始まりから終わりまでの細い線
@@ -1030,7 +1041,7 @@ function planForm(o={}){
  let crop=o.r?.crop||o.crop||'トマト',pl=o.r?{st:styleOf(CM[crop],o.r),y:o.r.y,t:tCopy(o.r.t),s:[...o.r.s],p:[...o.r.p],h:[...o.r.h],ack:{...(o.r.ack||{})}}:stdPick(CM[crop],undefined,y0),drag=null,ask=null,chg=null;// chg＝栽培方法を切り替えるかの確認（植え付けを外したとき）
  // 上の帯：題名と、標準に戻す・コピー・削除・閉じる・保存のアイコン（下まで動かさなくても押せるように、画面の上に固定）
  const ib=(id,ic,lab,cls='')=>`<button type="button" class="pe-ib${cls}" id="${id}" title="${lab}" aria-label="${lab}">${PIC[ic]}<span>${lab}</span></button>`;
- open(`<div class="pe-hd"><div class="pe-ibs">${ib('pl-help','help','説明',' hlp')}${ib('pl-std','reset','標準')}${ib('pl-fav','star','毎年',' fav')}${ib('pl-copy','copy','コピー')}${!isNew&&o.r.done?ib('pl-undone','undo','未着手'):''}${(pt&&!pt.pend)||(!isNew&&o.r.sown&&!o.r.done)?ib('pl-quit','stop','中止'):''}${ib('pl-del','trash','削除',' danger')}
+ open(`<div class="pe-hd"><div class="pe-ibs"><button type="button" class="pe-ib hlp" id="pl-help" data-hq="pl-hf" title="説明" aria-label="説明" aria-pressed="false">${PIC.help}<span>説明</span></button>${ib('pl-std','reset','標準')}${ib('pl-fav','star','毎年',' fav')}${ib('pl-copy','copy','コピー')}${!isNew&&o.r.done?ib('pl-undone','undo','未着手'):''}${(pt&&!pt.pend)||(!isNew&&o.r.sown&&!o.r.done)?ib('pl-quit','stop','中止'):''}${ib('pl-del','trash','削除',' danger')}
    ${ib('cancel','close','閉じる')}<button class="pe-ib primary" value="ok" title="保存" aria-label="保存">${PIC.ok}<span>保存</span></button></div></div>
   <div class="pe-help" id="pl-hf" hidden><p><b>上のアイコン</b></p><ul>
    <li><b>説明</b>：この説明を出す・閉じる（時期の決め方の説明は、年の横の？）</li>
@@ -1050,17 +1061,16 @@ function planForm(o={}){
   // お気に入り（毎年育てる）：画面の中で切り替え、保存したときに反映する
   // 冬越しのない野菜は1年の中だけで計画する（下の段＝次の年は薄くして置けない）。すでに次の年にかかっている計画はそのまま扱えるようにする
   let two;const twoSet=()=>{two=winters(CM[crop])||planJs(pl).some(j=>j>35)};twoSet();const lim=()=>two?MAXJ:35;
-  let helpG=false;// 時期の決め方の説明を開いているか
-  const hb=frm.querySelector('#pl-help'),hf=frm.querySelector('#pl-hf');hb.onclick=()=>{hf.hidden=!hf.hidden;hb.setAttribute('aria-pressed',!hf.hidden)};
+  let helpG=false;// 時期の決め方の説明を開いているか（「？」で開閉）
   // 細かい作業の予定：作業ごとに「種まき／植え付けから」「何日後」を回数分だけ入れる（＋−で回数を変える）。初めは野菜ごとの標準の日数
   const tk=frm.querySelector('#pl-tk'),tOpen=new Set();// 行わない作業は1行にたたみ、「行わない」をタップした作業だけ回数の設定を出す
   const tkDraw=()=>{if(!tValid(pl.t))pl.t=tDefault(CM[crop],pl);
    const has=b=>pl[b]?.length>0;for(const v of Object.values(pl.t))if(!has(v.b)&&has(v.b==='s'?'p':'s'))v.b=v.b==='s'?'p':'s';// 栽培方法を変えて基準の作業がなくなったら、もう一方から数える
    const tj=tJuns(pl),bs=['s','p'].filter(has);
-   tk.innerHTML=`<div class="pe-tkh"><b>作業の予定</b><small>日数は目安。成長に合わせて前後します${S.my?.[crop]?.t!=null?"（あなたの標準の日数）":TCHK.has(CM[crop].b)?"":"（この野菜の標準の日数は資料で未確認）"}</small><button type="button" class="ghost" id="pl-tstd">標準の日数</button></div>`+TASKS.map(([k,n,col])=>{const v=pl.t[k]||{b:bs.includes('p')?'p':bs[0]||'s',d:[]};
+   tk.innerHTML=`<div class="pe-tkh"><b>作業の予定</b><button type="button" class="ghost kq" data-hq="pl-ht" aria-pressed="false" aria-label="作業の予定の説明">${PIC.help}</button><small>${S.my?.[crop]?.t!=null?"あなたの標準の日数":TCHK.has(CM[crop].b)?"":"この野菜の標準の日数は資料で未確認"}</small><button type="button" class="ghost" id="pl-tstd">標準の日数</button></div><div class="pe-help" id="pl-ht" hidden><p>日数は目安です。成長に合わせて前後します。色の付いた作業は予定に入るもの、「行わない」は予定に入れないものです。「行わない」を押すと回数を設定できます。</p></div>`+TASKS.map(([k,n,col])=>{const v=pl.t[k]||{b:bs.includes('p')?'p':bs[0]||'s',d:[]};
     const base=bs.length>1?`<select data-tb="${k}" aria-label="${n}の基準">${bs.map(b=>`<option value="${b}"${v.b===b?' selected':''}>${b==='s'?'種まき':'植え付け'}</option>`).join('')}</select>`:`<span>${v.b==='s'?'種まき':'植え付け'}</span>`;
     if(!v.d.length&&!tOpen.has(k))return `<div class="pe-tr pe-t0" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv"><button type="button" class="pe-tz" data-tz="${k}" aria-label="${n}の予定を入れる">行わない</button></div></div>`;
-    return `<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす（0回で「行わない」に戻す）">−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`${base}から${tInputs(k,n,v.d,v.b==='s'?'種まき':'植え付け')}`:'<span class="mute">行わない</span>'}
+    return `<div class="pe-tr${v.d.length?' pe-on':''}" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす（0回で「行わない」に戻す）">−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`${base}から${tInputs(k,n,v.d,v.b==='s'?'種まき':'植え付け')}`:'<span class="mute">行わない</span>'}
      ${tj[k]?.length?`<small class="pe-tw">→ ${tj[k].map(a=>absName(pl,a)).join('・')}</small>`:''}</div></div>`}).join('')};
   tk.onclick=e=>{const z=e.target.closest('[data-tz]');if(z){tOpen.add(z.dataset.tz);tkDraw();return}const b=e.target.closest('[data-tn]');if(e.target.id==='pl-tstd'){pl.t=tDefault(CM[crop],pl);tkDraw();return}if(!b)return;
    const k=b.dataset.tn,v=pl.t[k]||(pl.t[k]={b:pl.p.length?'p':'s',d:[]});
@@ -1071,10 +1081,11 @@ function planForm(o={}){
   const favs=new Set(S.favs||[]),fb=frm.querySelector('#pl-fav');
   const favShow=()=>{const on=favs.has(crop);fb.setAttribute('aria-pressed',on);fb.title=on?'毎年育てる野菜です（押すと外します）':'毎年育てる野菜にする'};
   fb.onclick=()=>{favs.has(crop)?favs.delete(crop):favs.add(crop);favShow()};
-  const draw=()=>{favShow();const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k=>cj[k].includes(j));return ks.length?`<span class="bd bdc">${ks.map(k=>`<u class="${k}"></u>`).join("")}</span>`:""},nA=nowAbs(pl),oth=S.plans.filter(r=>r.crop===crop&&r.id!==o.r?.id),oj=new Set(oth.flatMap(r=>planJs(r).map(j=>j+36*(r.y-pl.y))));
+  const draw=()=>{favShow();const og=ed.querySelector('#pl-hg');if(og)helpG=!og.hidden;// 時期の決め方の説明は、描き直しても開いたまま（外をタップすると閉じる）
+const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k=>cj[k].includes(j));return ks.length?`<span class="bd bdc">${ks.map(k=>`<u class="${k}"></u>`).join("")}</span>`:""},nA=nowAbs(pl),oth=S.plans.filter(r=>r.crop===crop&&r.id!==o.r?.id),oj=new Set(oth.flatMap(r=>planJs(r).map(j=>j+36*(r.y-pl.y))));
    const row=yi=>`<div class="pe-g${yi&&!two?' off':''}" data-yr="${yi}"${yi&&!two?' title="冬越しのない野菜は次の年に計画を置けません"':''}><em class="pe-yl">${pl.y+yi}</em>${Array.from({length:36},(_,j)=>{const a=j+36*yi,mk=ACT.filter(([k])=>pl[k][0]===a);
     return `<div class="pc${j%3===0?' j0':''}${a===nA?' now':''}">${bandHtml(bd[j])}${cHtml(j)}${mk.length?`<span class="mk">${mk.map(([k,nm])=>`<s class="${k}${drag?.k===k?' grab':''}">${nm[0]}</s>`).join('')}</span>`:''}${oth.length?`<i class="oth${oj.has(a)?' on':''}"></i>`:''}</div>`}).join('')}</div>`;
-   ed.innerHTML=`<div class="pe-yr"><button type="button" data-ys="-1" aria-label="計画を1年前へ">‹</button><b>${pl.y}年〜${pl.y+1}年</b><button type="button" data-ys="1" aria-label="計画を1年後へ">›</button><button type="button" class="pe-q" id="pl-hgb" aria-pressed="${helpG}" aria-label="時期の決め方の説明">${PIC.help}</button></div><div class="pe-help" id="pl-hg"${helpG?"":" hidden"}></div><div class="pe-m">${Array.from({length:12},(_,i)=>`<b class="${nA>=0&&nA<72&&i===Math.floor(nA%36/3)?'now':''}">${i+1}</b>`).join('')}</div>
+   ed.innerHTML=`<div class="pe-yr"><button type="button" data-ys="-1" aria-label="計画を1年前へ">‹</button><b>${pl.y}年〜${pl.y+1}年</b><button type="button" data-ys="1" aria-label="計画を1年後へ">›</button><button type="button" class="pe-q" id="pl-hgb" data-hq="pl-hg" aria-pressed="${helpG}" aria-label="時期の決め方の説明">${PIC.help}</button></div><div class="pe-help" id="pl-hg"${helpG?"":" hidden"}></div><div class="pe-m">${Array.from({length:12},(_,i)=>`<b class="${nA>=0&&nA<72&&i===Math.floor(nA%36/3)?'now':''}">${i+1}</b>`).join('')}</div>
    ${row(0)}${row(1)}`;
    // 一般的でない育て方は、その育て方らしい作業（直播きは種まき、育苗・苗植え付けは植え付け）を置いた時に注意を出す
    const c=CM[crop],sg=gapFor(c,pl),w=planWarn(c,pl),off=offOf(pl.st),odd=rareStyle(c,pl.st),oddP=odd&&(pl.st==='direct'?pl.s.length:pl.p.length)>0;
@@ -1121,7 +1132,7 @@ function planForm(o={}){
    if(!g||!diff.length){ask=null;return}
    const names=diff.map(a=>a[1]).join('と');
    ask={q,warn:g,q2:`${names}を標準日数に合わせますか？<br>→ ${diff.map(([x,n])=>`${n} <b>${absName(q,q[x][0])}</b>`).join('・')}`}};
-  ed.onpointerdown=e=>{if(e.target.closest('#pl-hgb')){helpG=!helpG;draw();return}const yb=e.target.closest('[data-ys]');if(yb){pl.y+=+yb.dataset.ys;ask=null;draw();return}
+  ed.onpointerdown=e=>{if(e.target.closest('#pl-hgb'))return;const yb=e.target.closest('[data-ys]');if(yb){pl.y+=+yb.dataset.ys;ask=null;draw();return}
    if(!e.target.closest('.pe-g'))return;const k=grabAt(e);e.preventDefault();if(!k)return;
    ask=null;chg=null;drag={k,last:pl[k][0],from:pl[k][0]};draw();ed.setPointerCapture(e.pointerId)};
   // 動かした印の位置 v（通しの旬 0〜71）に合わせて、ほかの作業を動かす
@@ -1284,25 +1295,26 @@ const PROF=[
 const prof=()=>S.prof||(S.prof={});
 function vSettings(){
  const P=prof();
- return `<h2>菜園の基本情報</h2>
+ return `<h2 class="hq">菜園の基本情報${helpBtn('basic','菜園の基本情報の説明')}</h2>
+ ${helpBox('basic','<p>所在地は天気、地域は種まき・収穫時期の目安に使います。所在地を設定すると、カレンダーに毎日の天気と気温が出ます。</p>')}
  <div class="basic"><div><span>所在地</span><b>${S.loc?esc(S.loc.name):'<em class="late">未設定</em>'}</b></div><div><span>地域</span><b>${REGIONS[region()][0]}</b></div><button class="ghost" id="basic">変更</button></div>
- <p class="hint">${S.loc?'所在地は天気、地域は種まき・収穫時期の目安に使います。':'所在地を設定すると、カレンダーに毎日の天気と気温が出ます。'}</p>
- <h2>栽培のスタイル</h2>
- <p class="hint">あなたの育て方や都合を登録しておけます。当てはまるものを選んでください（もう一度押すと外れます）。</p>
+ <h2 class="hq">栽培のスタイル${helpBtn('prof','栽培のスタイルの説明')}</h2>
+ ${helpBox('prof','<p>あなたの育て方や都合を登録しておけます。当てはまるものを選んでください（もう一度押すと外れます）。</p>')}
  ${PROF.map(([k,t,multi,opts])=>`<div class="pf"><b>${t}${multi?'<small>いくつでも</small>':''}</b><div class="pfo">${opts.map(([v,n])=>`<button class="chip" data-pk="${k}" data-pv="${v}" aria-pressed="${multi?(P[k]||[]).includes(v):P[k]===v}">${n}</button>`).join('')}</div></div>`).join('')}
  <div class="pf"><label for="pf-note"><b>そのほか（自由に）</b></label><textarea id="pf-note" placeholder="例：庭の東側は午後から日陰になる。腰が悪いので高畝が楽。">${esc(P.note||'')}</textarea></div>
- <h2>自分の標準</h2>
- <p class="hint">作付け計画でデフォルトで表示される標準的な作業計画（種苗会社などから情報収集して作成）について、自分の経験に合わせて編集ができます。また、一覧にない野菜を追加したい場合、オリジナルの作型として保存できます。</p>
+ <h2 class="hq">自分の標準${helpBtn('my','自分の標準の説明')}</h2>
+ ${helpBox('my','<p>作付け計画でデフォルトで表示される標準的な作業計画（種苗会社などから情報収集して作成）について、自分の経験に合わせて編集ができます。また、一覧にない野菜を追加したい場合、オリジナルの作型として保存できます。</p>')}
  ${(()=>{const ns=Object.keys(S.my||{}).filter(n=>CM[n]),ed=ns.filter(n=>!CM[n].cus),cu=ns.filter(n=>CM[n].cus);
   const what=n=>[S.my[n].w?'作業適期':'','nd' in S.my[n]||'d' in S.my[n]?'日数':'',S.my[n].t!=null?'作業の予定':''].filter(Boolean).join('・');
-  return `<div class="my-k"><h3>標準の計画を書き換える</h3><p class="hint">一覧にある野菜の標準（作業適期・日数・作業の予定）を、自分のやり方に置き換えます。作付け計画ではこちらが標準になります。書き換えた後も、いつでも元の標準に戻せます。</p>
+  return `<div class="my-k"><h3 class="hq">標準の計画を書き換える${helpBtn('myw','標準の計画を書き換えるの説明')}</h3>${helpBox('myw','<p>一覧にある野菜の標準（作業適期・日数・作業の予定）を、自分のやり方に置き換えます。作付け計画ではこちらが標準になります。書き換えた後も、いつでも元の標準に戻せます。</p>')}
   ${ed.length?`<div class="my-l">${ed.map(n=>`<div class="my-row"><button class="my-i" data-my="${esc(n)}"><b>${esc(n)}</b><small>書き換え：${what(n)}</small></button><button class="ghost my-rv" data-myrv="${esc(n)}">元の標準に戻す</button></div>`).join('')}</div>`:''}
   <button class="ghost" id="my-add">＋ 野菜を選んで書き換える</button></div>
-  <div class="my-k"><h3>オリジナルの作型を追加する</h3><p class="hint">元の野菜の標準はそのまま残し、写しを別の名前の作型として加えます。作付け計画の野菜の一覧に、元の野菜と並んで出ます。オリジナルの作型は、一覧にある野菜を元にして作ります。一覧にない種類の野菜でも、性質の近い野菜を選んで写し、名前と時期を変えて使う形です。</p>
+  <div class="my-k"><h3 class="hq">オリジナルの作型を追加する${helpBtn('myc','オリジナルの作型の説明')}</h3>${helpBox('myc','<p>元の野菜の標準はそのまま残し、写しを別の名前の作型として加えます。作付け計画の野菜の一覧に、元の野菜と並んで出ます。オリジナルの作型は、一覧にある野菜を元にして作ります。一覧にない種類の野菜でも、性質の近い野菜を選んで写し、名前と時期を変えて使う形です。</p>')}
   ${cu.length?`<div class="my-l">${cu.map(n=>`<button class="my-i" data-my="${esc(n)}"><b>${esc(n)}</b><small>${esc(CM[n].from)}から</small></button>`).join('')}</div>`:''}
   <button class="ghost" id="cus-add">＋ オリジナルの作型を作る</button></div>`})()}
- <h2>データ</h2>
- <p class="foot" style="margin-top:0">データはこの端末のブラウザにだけ保存されます。<button class="ghost" id="backup">バックアップ・復元</button></p>`;
+ <h2 class="hq">データ${helpBtn('data','データの説明')}</h2>
+ ${helpBox('data','<p>データはこの端末のブラウザにだけ保存されます。ほかの端末やブラウザには引き継がれないので、ときどきバックアップを書き出しておくと安心です。</p>')}
+ <div class="row"><button class="ghost" id="backup">バックアップ・復元</button></div>`;
 }
 
 // ---- 描画と画面切り替え
@@ -1385,12 +1397,11 @@ function myForm(name){let crop=CM[name]?name:'',w,t,dd,cw,sp;
    :`<button type="button" class="pe-tz" data-cadd="${k}">＋ 条件つき（マルチ・トンネルなど）</button>`};
  const jOpts=sel=>Array.from({length:36},(_,j)=>`<option value="${j}"${j===sel?' selected':''}>${junName(j)}</option>`).join('');
  const body=()=>{const c=CM[crop];if(!c)return '<p class="hint">編集する野菜を選んでください。</p>';
-  return `<h4 class="my-h">作業適期<small>${S.my?.[crop]?.w?'あなたの設定':REGIONS[region()][0]+'の標準'}から変えます</small></h4>`+ACT.map(([k,n,col])=>`<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv">${w[k].map(([a,b],i)=>`<span class="my-r"><select data-wk="${k}" data-i="${i}" data-e="0" aria-label="${n}の始め">${jOpts(a)}</select>〜<select data-wk="${k}" data-i="${i}" data-e="1" aria-label="${n}の終わり">${jOpts(b)}</select><button type="button" class="my-x" data-wdel="${k}" data-i="${i}" aria-label="${n}のこの期間を消す">×</button></span>`).join('')}<button type="button" class="pe-tz" data-wadd="${k}">${w[k].length?'＋ 期間':'なし（＋ 期間）'}</button>${condRow(k,n)}</div></div>`).join('')
-  +`<p class="hint" style="margin:0 0 4px">条件つき：マルチやトンネルなどを使えば、適期の少し前（後）でもできる時期です。計画の画面に斜線で出し、その時期に置いたときは条件を案内します。</p>`
+  return `<h4 class="my-h hq">作業適期<small>${S.my?.[crop]?.w?'あなたの設定':REGIONS[region()][0]+'の標準'}から変えます</small>${helpBtn('cond','条件つきの時期の説明')}</h4>${helpBox('cond','<p>条件つき：マルチやトンネルなどを使えば、適期の少し前（後）でもできる時期です。計画の画面に斜線で出し、その時期に置いたときは条件を案内します。</p>')}`+ACT.map(([k,n,col])=>`<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv">${w[k].map(([a,b],i)=>`<span class="my-r"><select data-wk="${k}" data-i="${i}" data-e="0" aria-label="${n}の始め">${jOpts(a)}</select>〜<select data-wk="${k}" data-i="${i}" data-e="1" aria-label="${n}の終わり">${jOpts(b)}</select><button type="button" class="my-x" data-wdel="${k}" data-i="${i}" aria-label="${n}のこの期間を消す">×</button></span>`).join('')}<button type="button" class="pe-tz" data-wadd="${k}">${w[k].length?'＋ 期間':'なし（＋ 期間）'}</button>${condRow(k,n)}</div></div>`).join('')
   +`<h4 class="my-h">株間・条間<small>植えるときに最初に入る間隔</small></h4><div class="pe-tr"><div class="pe-tn"><b>間隔</b></div><div class="pe-tv"><label>${sp.row?'間引き後の株間':'株間'}<input type="number" inputmode="numeric" min="3" max="500" value="${sp.k}" data-sp="k" aria-label="株間（cm）">cm</label><label>条間<input type="number" inputmode="numeric" min="5" max="500" value="${sp.j}" data-sp="j" aria-label="条間（cm）">cm</label></div></div>`
   +`<h4 class="my-h">標準の日数<small>時期を自動で並べるときの間隔</small></h4>${okStyle(c,"nursery")||dd.nd!==""?`<div class="pe-tr"><div class="pe-tn"><b>育苗</b></div><div class="pe-tv"><label>種まきから植え付けまで<input type="number" inputmode="numeric" min="1" max="400" value="${dd.nd}" data-dd="nd" aria-label="育苗日数">日</label></div></div>`:""}<div class="pe-tr"><div class="pe-tn"><b>収穫まで</b></div><div class="pe-tv"><label>${c.hf==="s"?"種まき":"植え付け"}から<input type="number" inputmode="numeric" min="1" max="400" value="${dd.d}" data-dd="d" aria-label="収穫までの日数">日</label></div></div>`
   +`<h4 class="my-h">作業の予定<small>計画に最初に入る回数と日数</small></h4>`+TASKS.map(([k,n,col])=>{const v=t[k]||{b:'p',d:[]};
-   return `<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす"${v.d.length?'':' disabled'}>−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`<select data-tb="${k}" aria-label="${n}の基準"><option value="s"${v.b==='s'?' selected':''}>種まき</option><option value="p"${v.b==='p'?' selected':''}>植え付け</option></select>から${tInputs(k,n,v.d,v.b==='s'?'種まき':'植え付け')}`:'<span class="mute">行わない</span>'}</div></div>`}).join('')
+   return `<div class="pe-tr${v.d.length?' pe-on':''}" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす"${v.d.length?'':' disabled'}>−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`<select data-tb="${k}" aria-label="${n}の基準"><option value="s"${v.b==='s'?' selected':''}>種まき</option><option value="p"${v.b==='p'?' selected':''}>植え付け</option></select>から${tInputs(k,n,v.d,v.b==='s'?'種まき':'植え付け')}`:'<span class="mute">行わない</span>'}</div></div>`}).join('')
   +(c.cus?`<p class="hint">${esc(c.from)}を元にしたオリジナルの作型です。</p>`:'')};
  open(`<div class="pe-hd"><h3 id="my-ttl">標準の書き換え</h3><div class="pe-ibs">${IB('my-reset','reset','元に戻す')}${IB('cus-del','trash','削除',' danger')}${IB('cancel','close','閉じる')}<button class="pe-ib primary" value="ok" title="保存" aria-label="保存">${PIC.ok}<span>保存</span></button></div></div><label>野菜${cropPick('my-crop',crop)}</label><div id="my-b" class="pe-tk"></div>`,()=>{const c=CM[crop];if(!c){toast('野菜を選んでください',false);return false}
    const W={};for(const k of KS)W[k]=w[k].filter(r=>r.length===2);
@@ -1433,16 +1444,21 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
   inp._items=items;inp._act=Math.max(0,items.findIndex(x=>x[0]===inp.value));if(k)inp._act=0;
   L.innerHTML=items.length?items.map(([v,n,f],i)=>`<span class="cp-o${i===inp._act?' on':''}" role="option" data-v="${esc(v)}" aria-selected="${i===inp._act}">${esc(n)}${f?`<small>${esc(f)}</small>`:''}</span>`).join(''):'<span class="cp-none">見つかりません</span>';
   L.hidden=false;inp.setAttribute('aria-expanded','true');pop(L,true);place(inp);L.querySelector('.on')?.scrollIntoView({block:'nearest'})};
- // 一覧はいつも入力欄の上に開く（スマホでは下がキーボードに隠れるため。スクロールしても下へは移らない）。
+ // 一覧はふだん入力欄の上に開く（スマホでは下がキーボードに隠れるため）。欄が画面の上の方にあって上に場所が足りないときだけ、
+ // 欄の下（キーボードより上の見えている範囲）に開く。開いた向きは、その向きの場所がなくなるまで変えない（スクロールで上下に跳ねないように）
  // 欄が見えている範囲の外へ出たら閉じる
  const place=inp=>{const L=list(inp);if(L.hidden)return;const vv=window.visualViewport,top=vv?vv.offsetTop:0,bot=top+(vv?vv.height:innerHeight),r=inp.getBoundingClientRect();
-  const h=Math.min(320,r.top-top-10);if(r.bottom>bot||h<80){hide(inp);return}// 上に一覧を出す場所がなくなったら閉じる
+  if(r.bottom>bot||r.top<top){hide(inp);return}
+  const up=r.top-top-10,dn=bot-r.bottom-10;
+  if(L._below==null)L._below=up<Math.min(200,L.scrollHeight)&&dn>up;
+  else if((L._below?dn:up)<80&&(L._below?up:dn)>=80)L._below=!L._below;
+  const h=Math.min(320,L._below?dn:up);if(h<80){hide(inp);return}
   // 画面に対して置く（ダイアログの端で切れないように）
-  Object.assign(L.style,{position:'fixed',left:Math.max(4,Math.min(r.left,innerWidth-Math.min(innerWidth*.92,360)-4))+'px',minWidth:r.width+'px',maxHeight:h+'px',top:'auto',bottom:innerHeight-r.top+4+'px'})};
+  Object.assign(L.style,{position:'fixed',left:Math.max(4,Math.min(r.left,innerWidth-Math.min(innerWidth*.92,360)-4))+'px',minWidth:r.width+'px',maxHeight:h+'px',top:L._below?r.bottom+4+'px':'auto',bottom:L._below?'auto':innerHeight-r.top+4+'px'})};
  document.addEventListener('scroll',e=>{if(!e.target.classList?.contains('cp-list'))placeAll()},true);
  const placeAll=()=>{for(const L of document.querySelectorAll('.cp-list:not([hidden])'))place(L.closest('.cp').querySelector('.cp-in'))};
  window.visualViewport?.addEventListener('resize',placeAll);
- const hide=inp=>{const L=list(inp);pop(L,false);L.hidden=true;inp.setAttribute('aria-expanded','false')};
+ const hide=inp=>{const L=list(inp);pop(L,false);L.hidden=true;L._below=null;inp.setAttribute('aria-expanded','false')};
  // 一覧は画面の一番上の層（popover）に出し、ダイアログの枠を越えて上へ広げられるようにする（iPhone ではダイアログの枠で切れるため）
  const pop=(L,on)=>{if(!L.showPopover)return;try{if(on&&!L.matches(':popover-open'))L.showPopover();else if(!on&&L.matches(':popover-open'))L.hidePopover()}catch(e){}};
  // ダイアログを閉じたら、開いたままの一覧も閉じる
@@ -1668,14 +1684,14 @@ function judgeRegion(pref,elev){
 // 基本情報：所在地と地域（めったに変えない、アプリ全体の前提）
 function basicForm(){
  let loc=S.loc||null;
- open(`<h3>菜園の基本情報</h3>
-  <p class="hint" style="margin:0">最初に一度だけ設定すれば、天気やカレンダーに使われます。引っ越しなどで栽培地が変わったときに変更してください。</p>
+ open(`<h3>菜園の基本情報</h3>${helpTop('basicf')}
+  <div class="pe-help" id="h-basicf" hidden><p>最初に一度だけ設定すれば、天気やカレンダーに使われます。引っ越しなどで栽培地が変わったときに変更してください。</p><p>所在地を選ぶと、地域を自動で判定します。判定のあとで手で変えることもできます。</p></div>
   <label for="g-q">所在地（天気の取得に使います）</label>
   <p class="hint" id="g-cur" style="margin:-8px 0 0">${loc?'いまの設定：'+esc(loc.name):'まだ設定されていません'}</p>
   <div class="row"><input id="g-q" placeholder="市区町村名（例：さいたま市）" style="flex:1 1 12em"><button type="button" class="ghost" id="g-search">検索</button><button type="button" class="ghost" id="g-geo">現在地を使う</button></div>
   <div class="locres" id="g-res"></div>
   <label>地域（種まき・収穫時期の目安に使います）<select id="g-rg" name="region">${Object.entries(REGIONS).map(([k,v])=>`<option value="${k}"${k===region()?' selected':''}>${v[0]}（${v[1]}）</option>`).join('')}</select></label>
-  <p class="hint" id="g-auto" style="margin:-8px 0 0">所在地を選ぶと、地域を自動で判定します。判定のあとで手で変えることもできます。</p>`,
+  <p class="hint" id="g-auto" style="margin:-8px 0 0"></p>`,
  fd=>{mutate('基本情報を更新しました',()=>{if(REGIONS[fd.get('region')])S.region=fd.get('region');S.loc=loc})},
  ()=>{const res=frm.querySelector('#g-res'),cur=frm.querySelector('#g-cur'),qi=frm.querySelector('#g-q');
   const auto=frm.querySelector('#g-auto'),rs=frm.querySelector('#g-rg');
@@ -1703,11 +1719,11 @@ function basicForm(){
 // 見取り図の設定：名前・大きさ・下絵。isNew＝新しい見取り図を足す（庭・花壇・ベランダなど）
 function gardenForm(isNew){
  const G=isNew?{name:'',w:400,h:300,bg:'',op:.5}:S.garden,nb=isNew?0:gBeds().length;let bg=G.bg||'';
- open(`<h3>${isNew?'見取り図を追加':'見取り図の設定'}</h3>
+ open(`<h3>${isNew?'見取り図を追加':'見取り図の設定'}</h3>${helpTop('gf')}
+  <div class="pe-help" id="h-gf" hidden><p>下絵：真上から撮った写真や、地図アプリの航空写真のスクリーンショットを敷くと、なぞって区画を描けます。写真の縦横比に合わせて大きさを調整してください。</p></div>
   <label>名前<input id="g-n" name="name" value="${esc(G.name||'')}" ${isNew?`placeholder="空欄なら「${autoGardenName()}」" maxlength="20">`:'placeholder="例：庭の畑、南の花壇、ベランダ" maxlength="20" required>'}</label>
   <div class="two"><label>横幅（m）<input id="g-w" type="number" min="1" max="50" step="0.1" name="w" value="${G.w/100}" required></label><label>奥行き（m）<input id="g-h" type="number" min="1" max="50" step="0.1" name="h" value="${G.h/100}" required></label></div>
   <label>下絵にする写真<input id="g-bg" type="file" accept="image/*"></label>
-  <p class="hint">真上から撮った写真や、地図アプリの航空写真のスクリーンショットを敷くと、なぞって区画を描けます。写真の縦横比に合わせて大きさを調整してください。</p>
   <img id="g-prev" alt="" style="max-height:140px;border-radius:10px;${bg?'':'display:none'}" src="${esc(bg)}">
   <label>下絵の濃さ<input id="g-op" type="range" min="0.1" max="1" step="0.05" name="op" value="${G.op||.5}"></label>
   <div class="row"><button type="button" class="ghost" id="g-ratio">写真の縦横比に合わせる</button><button type="button" class="ghost danger" id="g-rm">下絵を外す</button></div>
@@ -1726,8 +1742,8 @@ function gardenForm(isNew){
 }
 function aiForm(){
  let res=null,files=[];
- open(`<h3>写真から見取り図を作る</h3>
-  <p class="hint" style="margin:0">菜園全体が入るように、高い所や斜め上から撮った写真を1〜4枚選んでください。地図アプリの航空写真のスクリーンショットも使えます。</p>
+ open(`<h3>写真から見取り図を作る</h3>${helpTop('ai')}
+  <div class="pe-help" id="h-ai" hidden><p>菜園全体が入るように、高い所や斜め上から撮った写真を1〜4枚選んでください。地図アプリの航空写真のスクリーンショットも使えます。</p></div>
   <label>写真<input id="ai-f" type="file" accept="image/*" multiple></label>
   <label>おおよその大きさ・メモ（任意）<input id="ai-n" name="note" placeholder="例：横5m×奥行き4m、畝は3本、写真の奥が北"></label>
   <div id="ai-out"></div>`,
@@ -1887,7 +1903,6 @@ view.addEventListener('click',e=>{
    const a=k.split(':'),i=+a.pop(),T=+a.pop(),n=a.slice(1).join(':');favRoll(T,n);save();const r2=S.plans.filter(x=>x.crop===n&&x.y===T)[i];if(r2)planForm({r:r2});else render()}
   else if(k.startsWith('plant:')){const p=S.plants.find(x=>x.id===k.slice(6));if(p)planForm({crop:p.crop,link:p.id})}else if(k.startsWith('crop:'))planForm({crop:k.slice(5),y:calY})}
  else if(el=q('#addplan')||q('#caladd'))planForm({y:calY});
- else if(el=q('[data-help]')){const k=el.dataset.help;helpOpen.has(k)?helpOpen.delete(k):helpOpen.add(k);const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('#cyprev')||q('#cynext')||q('#cynow')){calY=el.id==='cynow'?YEAR():calY+(el.id==='cynext'?1:-1);const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('[data-start]')){const p=S.plants.find(x=>x.id===el.dataset.start);if(p)mutate(label(p)+'の'+startName(p)+'を記録しました（栽培中になりました）',()=>startPlant(p,t))}
  else if(el=q('[data-plantplan]')){const r=S.plans.find(x=>x.id===el.dataset.plantplan);if(!S.beds.length)toast('先に畝やプランターを追加してください',false);else if(r)plantForm(null,(S.beds.find(b=>freeArea(b))||S.beds[0]).id,null,{crop:r.crop,plan:r.id,go:!!el.dataset.go})}
