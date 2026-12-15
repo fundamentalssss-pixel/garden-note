@@ -64,6 +64,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .plant .nm{font-weight:900;font-size:17px;display:flex;align-items:center;gap:6px}
 .plant .nm i{width:12px;height:12px;border-radius:50%;flex:none}
 .plant span{font-size:13px;color:var(--mute)}
+.plant .cr{font-size:12px;color:var(--mute);margin:-2px 0 2px 18px;line-height:1.3}.plant .cr:empty{display:none}
 .bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--leaf)}
 .addp{border:2px dashed color-mix(in srgb,var(--soil) 45%,transparent);background:none;border-radius:14px;min-height:76px;color:var(--soil);font-weight:700}
@@ -625,8 +626,8 @@ const overlaps=(bed,a,except)=>S.plants.filter(q=>q.bed===bed&&q.id!==except&&q.
 const ovArea=(bed,a,except)=>overlaps(bed,a,except).reduce((s,q)=>{const c=q.area;return s+Math.max(0,Math.min(a.x+a.w,c.x+c.w)-Math.max(a.x,c.x))*Math.max(0,Math.min(a.y+a.h,c.y+c.h)-Math.max(a.y,c.y))},0);
 const NOSPACE='この区画には空きがありません。ほかの作付けを狭めるか、別の区画を選んでください。';
 // 1つの作付けを区画内の座標で描く：色付きの範囲＋株の位置（すじまきは条の線）
-// 見取り図に出す名前：結びついた作付け計画に呼び名があれば呼び名、なければ野菜の種類・栽培方法
-const mapName=p=>(p.id&&S.plans.find(r=>r.id===links().byPlant[p.id])?.name)||p.crop;
+// 見取り図に出す名前：品種・呼び名があればそれ（作付けのもの。なければ結びついた計画のもの）、なければ野菜の種類・栽培方法
+const mapName=p=>p.name||(p.id&&S.plans.find(r=>r.id===links().byPlant[p.id])?.name)||p.crop;
 function plantSvg(p,fs,sw,bad){
  const a=p.area,c=CM[p.crop]?.c||'#888',ar=arrP(p),vert=a.h>a.w*1.3,L=vert?a.h:a.w,T=vert?a.w:a.h;
  const raw=mapName(p)+' '+(p.row?ar.rows+'条':ar.total+'株'),em=[...raw].reduce((s,ch)=>s+(/[　-鿿＀-￯]/.test(ch)?1:.6),0);
@@ -767,7 +768,7 @@ function vBeds(){
 `:''})()}
  <h2>畑とプランター<small>作付け ${S.plants.filter(vis).length}件</small></h2>
  ${GB.map(b=>{const ps=S.plants.filter(p=>p.bed===b.id&&pVis(p));return `<section class="bed ${b.kind}"><header><h3>${esc(b.name)}<small>${b.kind==='pot'?'プランター':'畝・花壇'}</small></h3></header>
-  <div class="plants">${ps.map(p=>{const h=harvestInfo(p),c=CM[p.crop];return `<button class="plant" data-plant="${p.id}"><span class="nm"><i style="background:${c?.c||'#888'}"></i>${esc(p.crop)}</span><span>${esc(p.name)||'&nbsp;'}</span><span>${p.count?(p.row?p.count+'条':p.count+'株')+' · ':''}${p.pend?md(p.planted)+'に'+startName(p)+'予定・未着手':md(p.planted)+'から '+diff(todayS(),p.planted)+'日目'}</span>${h&&!p.pend?`<div class="bar"><i style="width:${h.pct}%"></i></div><span>${h.left>0?'収穫まで約'+h.left+'日':'収穫期'}</span>`:''}</button>`}).join('')}
+  <div class="plants">${ps.map(p=>{const h=harvestInfo(p),c=CM[p.crop];return `<button class="plant" data-plant="${p.id}"><span class="nm"><i style="background:${c?.c||'#888'}"></i>${esc(p.name||c?.b||p.crop)}</span><small class="cr">${esc(p.name?p.crop:c?varPart(c):'')}</small><span>${p.count?(p.row?p.count+'条':p.count+'株')+' · ':''}${p.pend?md(p.planted)+'に'+startName(p)+'予定':diff(todayS(),p.planted)+'日目'}</span>${h&&!p.pend?`<div class="bar"><i style="width:${h.pct}%"></i></div><span>${h.left>0?'収穫まで約'+h.left+'日':'収穫期'}</span>`:''}</button>`}).join('')}
   ${freeArea(b)?`<button class="addp" data-addplant="${b.id}">＋ 野菜を植える</button>`:''}</div></section>`}).join('')}
  <button class="primary" id="addbed">＋ 区画・プランターを追加</button>`}`;
 }
@@ -1141,7 +1142,7 @@ function planForm(o={}){
    <li><b>コピー</b>：保存してから、写しを作って別の行にする</li>${(pt&&!pt.pend)||(!isNew&&o.r.sown&&!o.r.done)?'<li><b>中止</b>：病害虫などで栽培をやめる。計画は「中止」として表に残ります。畑の配置とこの先の予定は消えますが、作業記録は残ります</li>':''}${!isNew&&o.r.done?'<li><b>未着手</b>：終えた計画を未着手に戻す</li>':''}
    <li><b>削除</b>：この計画の行ごと削除。畑の配置と、この計画の作業記録も消えます（保存前の新しい計画は保存せずに閉じる）</li></ul>
    <p>${pt?.pend?`<b>畑に配置済み（未着手）</b>：${esc(bedOf(pt.bed)?.name||'')}・${md(pt.planted)}に${startName(pt)}の予定。「今日やること」で済を押すと栽培中になります。`:pt?`<b style="color:var(--leaf)">畑で栽培中</b>：${esc(bedOf(pt.bed)?.name||'')}・${md(pt.planted)}に植えました（カレンダーの▲）。`:o.r?.done?(o.r.quit?md(o.r.quit.d)+'に栽培を中止しました'+(o.r.quit.why?'（'+esc(o.r.quit.why)+'）':'')+'。':'この計画は栽培を終えました。'):(o.r?.sown?'育苗中：'+md(o.r.sown)+'に種をまきました。':'')+'まだ植えていません。畑タブの「計画中でまだ植えていない野菜」から植えられます。'}</p></div>
-  <label class="pe-nm">呼び名（任意）<input id="pl-name" value="${esc(o.r?.name||'')}"></label>
+  <label class="pe-nm">品種・呼び名<input id="pl-name" value="${esc(o.r?.name||pt?.name||'')}" placeholder="例：桃太郎"></label>
   <div class="pe-top"><label>野菜の種類・栽培方法${cropPick('pl-crop',crop)}</label><div class="pft pe-st" id="pl-st" role="group" aria-label="育て方"></div></div>
   <div class="pe" id="pl-ed"></div>
   <div class="pe-msg" id="pl-msg"></div>
@@ -1258,6 +1259,7 @@ const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k
   // 保存：新しい計画は行を足し、元にした作付けがあれば結びつける
   commit=(msg)=>{normPl(pl);const v={crop,st:pl.st,name:ni.value.trim(),y:pl.y,s:[...pl.s],p:[...pl.p],h:[...pl.h],ack:pl.ack||{},t:tCopy(pl.t)};let id=o.r?.id;
    mutate(msg||(isNew?'作付け計画を追加しました':'作付け計画を保存しました'),()=>{if(isNew){id=uid();S.plans.push({id,...v});const p=o.link&&S.plants.find(x=>x.id===o.link);if(p)p.plan=id}else{const r=S.plans.find(x=>x.id===id);Object.assign(r,v);delete r.auto}
+    const lp=links().byPlan[id];if(lp)lp.name=v.name;// 品種・呼び名は、結びついた畑の作付けと同じにする
     // お気に入りの付け外しを反映：外した野菜は自動で作った先の計画を取り下げ、付けた野菜は来年の分まで計画を作る
     for(const n of S.favs||[])if(!favs.has(n))favDrop(n);S.favs=[...favs];favRoll()});return id};
   // コピー：いまの計画をいったん保存してから、写しを作って開く（新しい計画でも使える）
@@ -1615,7 +1617,7 @@ function plantForm(p,bedId,area,pre={}){
  // A＝植える範囲。新しく植える区画に空きがなければ null（保存できない）
  let A=area?{...area}:p.area?{...p.area}:b?freeArea(b,p.id):null,areaMoved=isNew,sp=p.k?{k:p.k,j:p.j,row:p.row,zz:!!p.zz}:spOf(p.crop);
  open(`<h3>${isNew?'野菜を植える':esc(label(p))}</h3>
-  <div class="two"><label>野菜${cropPick('f-crop',p.crop,{name:'crop'})}</label><label>品種・メモ<input id="f-name" name="name" value="${esc(p.name)}" placeholder="例：桃太郎"></label></div>
+  <div class="two"><label>野菜${cropPick('f-crop',p.crop,{name:'crop'})}</label><label>品種・呼び名<input id="f-name" name="name" value="${esc(p.name||S.plans.find(r=>r.id===plan0)?.name||'')}" placeholder="例：桃太郎"></label></div>
   <label>作付け計画<select id="f-plan" name="plan">${planOpts(p.crop,plan0,p.id)}</select></label>
   <div class="two"><label>場所<select id="f-bed" name="bed">${bedOpts(p.bed)}</select></label><label><span id="f-pl-l">${pend0?'植える予定日':'植えた日'}</span><input id="f-planted" type="date" name="planted" value="${p.planted}" required></label></div>
   <label class="rt-b"><input type="checkbox" id="f-pend" name="pend"${pend0?' checked':''}>まだ植えていない（配置だけ。「今日やること」の済で栽培中になります）</label>
@@ -1630,7 +1632,8 @@ function plantForm(p,bedId,area,pre={}){
   const ov=overlaps(fd.get('bed'),A,p.id);
   if(ov.length&&areaMoved){rw.textContent=`この範囲は ${ov.map(q=>q.crop).join('、')} の作付けと重なるため植えられません。${NOSPACE}`;rw.scrollIntoView({block:'center'});return false}
   const o=Object.fromEntries(fd),pend=!!o.pend;delete o.pend;o.fert=+o.fert;Object.assign(o,{area:A,k:sp.k,j:sp.j,row:sp.row,zz:!sp.row&&!!sp.zz||undefined,count:cntP(sp,A)});
-  mutate(isNew?o.crop+(pend?'を配置しました（未着手）':'を植えました'):'更新しました',()=>{if(isNew){const np={id:uid(),...o,lastFert:o.planted,...(pend?{pend:true}:{})};S.plants.push(np);if(!pVis(np))fY=parse(np.planted).getFullYear()}/* 見ている年に出ない日付なら、その年の見取り図へ */else{const x=S.plants.find(x=>x.id===p.id);Object.assign(x,o);if(x.pend&&!pend)startPlant(x,o.planted);else if(pend)x.pend=true}})},
+  mutate(isNew?o.crop+(pend?'を配置しました（未着手）':'を植えました'):'更新しました',()=>{if(isNew){const np={id:uid(),...o,lastFert:o.planted,...(pend?{pend:true}:{})};S.plants.push(np);if(!pVis(np))fY=parse(np.planted).getFullYear()}/* 見ている年に出ない日付なら、その年の見取り図へ */else{const x=S.plants.find(x=>x.id===p.id);Object.assign(x,o);if(x.pend&&!pend)startPlant(x,o.planted);else if(pend)x.pend=true}
+   const x=S.plants.find(x=>x.id===(isNew?S.plants[S.plants.length-1].id:p.id)),r=S.plans.find(r=>r.id===links().byPlant[x.id]);if(r)r.name=x.name})},// 品種・呼び名は、結びついた作付け計画と同じにする
  ()=>{const pc=frm.querySelector('#f-pend');pc.onchange=()=>{frm.querySelector('#f-pl-l').textContent=pc.checked?'植える予定日':'植えた日'};
   const cs=frm.querySelector('#f-crop'),bs=frm.querySelector('#f-bed'),rw=frm.querySelector('#rw'),ki=frm.querySelector('#f-k'),ji=frm.querySelector('#f-j');
   const pYr=()=>{const v=frm.querySelector('#f-planted').value;return v?parse(v).getFullYear():YEAR()};// 連作の注意は、植える（予定の）年で見る
@@ -1671,7 +1674,9 @@ function plantForm(p,bedId,area,pre={}){
   ki.onchange=()=>{sp.k=clamp(+ki.value||sp.k,3,500);plan()};ji.onchange=()=>{sp.j=clamp(+ji.value||sp.j,5,500);plan()};
   // 新しく植えるとき、作付け計画を選び直したら「配置だけ」と日付も合わせ直す（計画あり＝配置だけ・計画の時期、計画なし＝植えた・今日）。
   // 以前は最初の野菜（トマト）の計画に合わせた「配置だけ」と先の日付が残り、計画なしの野菜がその先の年にだけ出ていた
-  const ps=frm.querySelector('#f-plan'),syncPlan=()=>{if(!isNew||pre.go)return;const id=ps.value,on=id!=='-';pc.checked=on||fY>YEAR();frm.querySelector('#f-planted').value=on?(planDate(id)||fDay()):fDay();pc.onchange()};
+  const ps=frm.querySelector('#f-plan'),ni=frm.querySelector('#f-name');let pn=S.plans.find(r=>r.id===ps.value)?.name||'';
+  ps.addEventListener('change',()=>{const n=S.plans.find(r=>r.id===ps.value)?.name||'';if(!ni.value.trim()||ni.value.trim()===pn)ni.value=n;pn=n});
+  const syncPlan=()=>{if(!isNew||pre.go)return;const id=ps.value,on=id!=='-';pc.checked=on||fY>YEAR();frm.querySelector('#f-planted').value=on?(planDate(id)||fDay()):fDay();pc.onchange()};
   ps.addEventListener('change',syncPlan);
   cs.onchange=()=>{sp={...spOf(cs.value),zz:sp.zz};if(isNew)frm.querySelector('#f-fert').value=CM[cs.value].fe;ps.innerHTML=planOpts(cs.value,firstPlan(cs.value),p.id);syncPlan();plan()};
   bs.onchange=()=>{const nb=bedOf(bs.value);A=nb?freeArea(nb,p.id):null;areaMoved=true;plan()};
