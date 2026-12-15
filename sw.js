@@ -13,11 +13,12 @@ self.addEventListener('activate', e => {
 });
 
 // 自分のファイルは「まずネット、だめならキャッシュ」。更新がすぐ反映され、圏外でも開ける。
+// 公開ページはブラウザに10分ほど覚えられるので、毎回「新しくなっていないか」を確かめに行く（no-cache）
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
       .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))
   );
