@@ -570,8 +570,6 @@ const absA=(b,a)=>a?{x:b.x+a.x,y:b.y+a.y,w:a.w,h:a.h}:{x:b.x,y:b.y,w:b.w,h:b.h};
 // 作付け p の栽培を終えたら、畑の中の位置とともに残す
 // 畝の中に収まる、過去の作付け（area は畝の左上から）
 const pastIn=b=>PAST().filter(h=>h.g===b.g&&h.x>=b.x&&h.y>=b.y&&h.x+h.w<=b.x+b.w&&h.y+h.h<=b.y+b.h).map(h=>({...h,area:{x:h.x-b.x,y:h.y-b.y,w:h.w,h:h.h}}));
-// 畝に重なる、過去の作付け（新しい順）
-const pastOn=b=>PAST().filter(h=>h.g===b.g&&hit(h,fp(b))).sort((a,c)=>a.to<c.to?1:-1);
 // ---- 畑タブの年：fY＝見ている年。今年より前は見るだけ（過去の作付けと、その年に残した途中経過の畝の形）。今年と先の年は今の見取り図を編集できる
 // 作付けがどの年に畑にあるか：植えた（植える予定の）年から、収穫の目安の年（まだ育てていれば今年）まで。カレンダーの作付け計画と同じ考え方
 let fY=new Date().getFullYear(),rotCrop='',rotFam='';
@@ -767,10 +765,9 @@ function vBeds(){
  <div class="list">${todo.map(x=>{/* 計画のない配置済みの作付けは、配置したときの予定日の旬を、計画と同じ書き方で出す */const pd=!x.r&&x.plant?.planted,w=pd?{text:startName(x.plant)+' '+(parse(pd).getFullYear()!==YEAR()?parse(pd).getFullYear()+'年':'')+junName(junOf(pd)),tag:''}:whenText(x.pl);return `<div class="task"><div class="ic" style="background:${CM[x.crop].c}"></div><div class="t"><b>${esc(x.label)}${w.tag?` <span class="late">${w.tag}</span>`:''}</b><span>${esc(w.text)}</span></div>${x.placed?`<button class="ghost" data-plant="${x.placed.id}">配置済み</button>`:`<button class="ghost" data-plantplan="${x.r.id}">植える</button>`}</div>`}).join('')}</div>
 `:''})()}
  <h2>畑とプランター<small>作付け ${S.plants.filter(vis).length}件</small></h2>
- ${GB.map(b=>{const ps=S.plants.filter(p=>p.bed===b.id&&pVis(p));return `<section class="bed ${b.kind}"><header><h3>${esc(b.name)}<small>${b.kind==='pot'?'プランター':'畝・花壇'}</small></h3><button class="ghost" data-editbed="${b.id}">編集</button></header>
+ ${GB.map(b=>{const ps=S.plants.filter(p=>p.bed===b.id&&pVis(p));return `<section class="bed ${b.kind}"><header><h3>${esc(b.name)}<small>${b.kind==='pot'?'プランター':'畝・花壇'}</small></h3></header>
   <div class="plants">${ps.map(p=>{const h=harvestInfo(p),c=CM[p.crop];return `<button class="plant" data-plant="${p.id}"><span class="nm"><i style="background:${c?.c||'#888'}"></i>${esc(p.crop)}</span><span>${esc(p.name)||'&nbsp;'}</span><span>${p.count?(p.row?p.count+'条':p.count+'株')+' · ':''}${p.pend?md(p.planted)+'に'+startName(p)+'予定・未着手':md(p.planted)+'から '+diff(todayS(),p.planted)+'日目'}</span>${h&&!p.pend?`<div class="bar"><i style="width:${h.pct}%"></i></div><span>${h.left>0?'収穫まで約'+h.left+'日':'収穫期'}</span>`:''}</button>`}).join('')}
-  <button class="addp" data-addplant="${b.id}">＋ 野菜を植える</button></div>
-  ${pastOn(b).length?`<p class="foot" style="margin:8px 0 0">過去：${pastOn(b).slice(0,4).map(h=>esc(h.crop)+'（'+parse(h.to).getFullYear()+(h.quit?'・中止':'')+'）').join('、')}</p>`:''}</section>`}).join('')}
+  ${freeArea(b)?`<button class="addp" data-addplant="${b.id}">＋ 野菜を植える</button>`:''}</div></section>`}).join('')}
  <button class="primary" id="addbed">＋ 区画・プランターを追加</button>`}`;
 }
 // 野菜の短い名前（見取り図の文字用）
@@ -2021,7 +2018,6 @@ view.addEventListener('click',e=>{
  else if(el=q('#ai'))aiForm();
  else if(el=q('[data-plant]'))plantForm(S.plants.find(x=>x.id===el.dataset.plant));
  else if(el=q('[data-addplant]'))plantForm(null,el.dataset.addplant);
- else if(el=q('[data-editbed]'))bedForm(bedOf(el.dataset.editbed));
  else if(el=q('#addbed'))bedForm();
  else if(el=q('[data-f]')){filt=el.dataset.f;render()}
  else if(el=q('[data-cal]')){calMine=el.dataset.cal==='1';render()}
