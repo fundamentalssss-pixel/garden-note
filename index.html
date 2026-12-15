@@ -1457,7 +1457,9 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
   const h=Math.min(320,L._below?dn:up);if(h<80)return off();
   L.style.visibility='';
   // 画面に対して置く（ダイアログの端で切れないように）
-  Object.assign(L.style,{position:'fixed',left:Math.max(4,Math.min(r.left,innerWidth-Math.min(innerWidth*.92,360)-4))+'px',minWidth:r.width+'px',maxHeight:h+'px',top:L._below?r.bottom+4+'px':'auto',bottom:L._below?'auto':innerHeight-r.top+4+'px'})};
+  // 位置は画面の上端からの距離で決める（iPhone ではキーボードが出ると innerHeight だけが縮み、下端からの指定ではキーボードの裏に出てしまうため）
+  Object.assign(L.style,{position:'fixed',left:Math.max(4,Math.min(r.left,innerWidth-Math.min(innerWidth*.92,360)-4))+'px',minWidth:r.width+'px',maxHeight:h+'px',bottom:'auto'});
+  L.style.top=(L._below?r.bottom+4:r.top-4-L.offsetHeight)+'px'};
  document.addEventListener('scroll',e=>{if(!e.target.classList?.contains('cp-list'))placeAll()},true);
  const placeAll=()=>{for(const L of document.querySelectorAll('.cp-list:not([hidden])'))place(L.closest('.cp').querySelector('.cp-in'))};
  window.visualViewport?.addEventListener('resize',placeAll);window.visualViewport?.addEventListener('scroll',placeAll);// iPhone でキーボードが出て画面が動いたとき
