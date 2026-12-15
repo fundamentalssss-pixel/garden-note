@@ -1836,9 +1836,10 @@ function rtNext(r){if(!r.every)return r.last?null:r.start;let d=r.last?addD(r.la
 function vRoutines(){const L=(S.routines||[]).filter(r=>rtY(r)===calY);
  return `<h2 class="hq">その他の管理${helpBtn('rt','その他の管理の説明')}</h2>${helpBox('rt','<p>栽培している野菜に関係なく、畑全体や一部の畝で行う作業です（定期的なものも、一回のみのものも）。行う日は「今日」と月ごとのカレンダーに出ます。</p><p>作業は年ごとです。上で選んだ年の作業だけが出て、予定もその年の12月31日までです（11月〜2月のように年をまたぐ時期は、その年の1〜2月と11〜12月）。次の年も行う作業は、次の年を選んで追加するか、「前の年から写す」でまとめて写せます。</p>')}
  ${L.length?`<div class="list">${L.map(r=>{const past=calY<YEAR(),n=rtNext(r),d=n?diff(n,todayS()):0;return `<div class="task${n&&!past?'':' rt-fin'}" data-rt="${r.id}" role="button" tabindex="0"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(r.name)}</b><span>${rtEvery(r.every)}${r.every?'・'+rtSeason(r):''}・${esc(rtTarget(r))} · </span><span class="${d<0?'late':''}">${past?(r.last?md(r.last)+(r.every?'に最後に済':'に済'):'済の記録なし'):n?(r.every?'次は':'')+md(n)+(d<0?'（'+(-d)+'日遅れ）':d===0?'（今日）':''):r.every?'この年の予定は終わり':md(r.last)+'に済'}</span></div></div>`}).join('')}</div>`:`<p class="hint">${calY}年のその他の管理はまだありません。</p>`}
- <div class="row" style="margin-top:8px"><button class="ghost" id="addrt">＋ 作業を追加</button>${(S.routines||[]).some(r=>rtY(r)===calY-1)?`<button class="ghost" id="rtcopy">前の年から写す</button>`:''}</div>`}
+ <div class="row" style="margin-top:8px"><button class="ghost" id="addrt">＋ 作業を追加</button><button class="ghost" id="rtcopy">前の年から写す</button></div>`}
 // 前の年（calY-1）の作業を、日付を1年ずらして calY へまとめて写す。選んだものだけ。この年に同じ名前の作業があるものは、はじめは選ばない
 function rtCopyForm(){const y=calY,src=(S.routines||[]).filter(r=>rtY(r)===y-1),have=new Set((S.routines||[]).filter(r=>rtY(r)===y).map(r=>r.name));
+ if(!src.length){toast(`${y-1}年にはその他の管理の作業がありません`,false);return}
  const sh0=d=>{const[,m,dd]=d.split('-');return y+'-'+m+'-'+(m==='02'&&dd==='29'?'28':dd)};
  // 時期を決めた定期の作業は、その年の時期の初めの日から（前の年に途中から始めた作業も、その年は時期のはじめから）
  const sh=r=>r.every&&r.season?y+'-'+String(r.season[0]>r.season[1]?1:r.season[0]).padStart(2,'0')+'-01':sh0(r.start);
