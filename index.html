@@ -323,7 +323,7 @@ textarea{min-height:90px;resize:vertical}
  <a href="#settings" data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>設定</a>
 </nav>
 
-<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<dialog id="dlg"><form id="frm" method="dialog" autocomplete="off"></form></dialog>
 <div id="toast" role="status"><span id="tmsg"></span><button type="button" id="undo">元に戻す</button></div>
 
 <script>
@@ -1422,7 +1422,7 @@ function askBox(msg,{ok='OK',cancel='キャンセル',input=null,danger=false}={
  const d=document.createElement('dialog');d.className='askbox';
  // 文字を入れるときはキーボードで下が隠れるので、ボタンを入力欄より上に置く
  const row=`<div class="row"><button value="no" class="ghost">${esc(cancel)}</button><button value="ok" class="primary${danger?' dng':''}">${esc(ok)}</button></div>`;
- d.innerHTML=`<form method="dialog"><p>${esc(msg)}</p>${input!=null?row+'<textarea rows="2"></textarea>':row}</form>`;
+ d.innerHTML=`<form method="dialog" autocomplete="off"><p>${esc(msg)}</p>${input!=null?row+'<textarea rows="2"></textarea>':row}</form>`;
  const ta=d.querySelector('textarea');if(ta)ta.value=input;
  d.addEventListener('close',()=>{const yes=d.returnValue==='ok';d.remove();bgLock();res(ta?(yes?ta.value:null):yes)},{once:true});
  tapOutside(d,()=>d.close('no'));
@@ -2042,6 +2042,9 @@ view.addEventListener('click',e=>{
 });
 render();
 // オフラインでも開けるようにする（自分のサイトで公開したときだけ動く）
+// 入力欄には自動入力（パスワード・カード・住所など）を出さないよう、すべてに autocomplete="off" を付ける（あとから描いた欄も）
+const acOff=()=>{for(const e of document.querySelectorAll('input:not([autocomplete]),textarea:not([autocomplete])'))e.setAttribute('autocomplete','off')};
+acOff();new MutationObserver(acOff).observe(document.body,{childList:true,subtree:true});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // 写真から自動作成（Claude に画像を渡せる環境でだけボタンを出す）
 (async()=>{try{const s=await window.claude?.use?.('sample');if(!s)return;const l=await s.limits?.();if(l&&!l.images)return;AI=s;if(cur()==='beds')render()}catch(e){}})();
