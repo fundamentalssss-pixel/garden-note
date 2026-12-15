@@ -1981,7 +1981,10 @@ function addMenu(){
 function backupForm(){
  open(`<h3>バックアップ・復元</h3><p style="margin:0;font-size:14px;color:var(--mute)">下の文字をコピーして保存しておけば、別の端末やブラウザに貼り付けて復元できます。</p>
   <textarea id="bk" name="data" style="min-height:160px">${esc(JSON.stringify(S))}</textarea><div class="row"><button type="button" class="ghost" id="bk-copy">コピー</button><button type="button" class="ghost" id="bk-paste">貼り付け</button><button type="button" class="ghost" id="bk-clear">空にする</button></div>`,
- fd=>{try{const o=JSON.parse(fd.get('data'));if(!o.beds)throw 0;mutate('復元しました',()=>{S=o})}catch(e){toast('データの形式が正しくありません',false);return false}},
+ fd=>{// スマホで写すと崩れやすい所を直してから読む：前後の余分な文字、折り返しで入った改行、“ ” などの引用符
+  let t=String(fd.get('data')||'').replace(/[“”„‟″＂]/g,'"').replace(/[\r\n\u2028\u2029]+/g,'');const end=t.trim().endsWith('}')||/\}\s*\S{0,20}$/.test(t.trim()),a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a)t=t.slice(a,b+1);
+  try{const o=JSON.parse(t);if(!o.beds)throw 0;mutate('復元しました',()=>{S=o})}
+  catch(e){const n=String(fd.get('data')||'').length;toast(!n?'貼り付けた文字がありません':`読み込めませんでした（${n}文字）。`+(end?'ほかの文字が混ざっているようです':'途中で切れているようです。最後まで写せているか確かめてください'),false);return false}},
  ()=>{frm.querySelector('.primary span').textContent='復元';frm.querySelector('#bk-copy').onclick=async()=>{try{await navigator.clipboard.writeText(frm.querySelector('#bk').value);toast('コピーしました',false)}catch(e){frm.querySelector('#bk').select();toast('選択しました。手動でコピーしてください',false)}};
   const bk=frm.querySelector('#bk');
   frm.querySelector('#bk-clear').onclick=()=>{bk.value='';bk.focus()};
