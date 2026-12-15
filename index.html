@@ -1859,7 +1859,7 @@ function rtCopyForm(){const y=calY,src=(S.routines||[]).filter(r=>rtY(r)===y-1),
  fd=>{const ids=new Set(fd.getAll('cp'));if(!ids.size){toast('写す作業を選んでください',false);return false}
   const bs=new Set(S.beds.map(b=>b.id));
   mutate(ids.size+'件の作業を写しました',()=>{for(const r of src)if(ids.has(r.id))S.routines.push({...r,id:uid(),start:sh(r),season:r.season?[...r.season]:null,beds:(r.beds||[]).filter(id=>bs.has(id)),last:null})})})}
-function rtForm(r){const isNew=!r;r=r||{name:'',every:7,start:calY===YEAR()?todayS():calY+'-01-01',season:null,beds:[],last:null};const y=rtY(r),yr=`min="${y}-01-01" max="${y}-12-31"`;
+function rtForm(r){const isNew=!r;r=r||{name:'',every:0,start:calY===YEAR()?todayS():calY+'-01-01',season:null,beds:[],last:null};const y=rtY(r),yr=`min="${y}-01-01" max="${y}-12-31"`;
  const mo=(nm,v,first)=>`<select name="${nm}"><option value="">${first}</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}"${v===i+1?' selected':''}>${i+1}月</option>`).join('')}</select>`;
  const beds=S.beds.map(b=>`<label class="rt-b"><input type="checkbox" name="bed" value="${b.id}"${(r.beds||[]).includes(b.id)?' checked':''}>${S.gardens?.length>1?esc(gOf(b)?.name||'')+'・':''}${esc(b.name)}</label>`).join('');
  open(`<h3>${isNew?'作業を追加':'作業を編集'}<small>${y}年</small></h3>
