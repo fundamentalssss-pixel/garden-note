@@ -187,7 +187,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pe-tip{margin:0;font-weight:700;height:1.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .day em{display:flex;gap:1px;width:100%;padding:0 3px}
 .day em u{flex:1;height:4px;border-radius:2px;text-decoration:none}
-.key{font-size:13px;color:var(--mute);margin:6px 0 10px;display:flex;gap:14px;flex-wrap:wrap}
+.key{font-size:13px;color:var(--mute);margin:6px 0 10px;display:flex;gap:2px 14px;flex-wrap:wrap;line-height:1.35}.key .kl{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:3px}.key .wkey{display:flex}.key .wkey span{display:inline-flex;align-items:center;gap:3px;font-weight:700}.key .wkey i{width:10px;height:10px;border-radius:3px;display:inline-block}.wxcr{font-size:11px;color:var(--mute);text-align:right;margin:2px 0 0}.wxcr a{color:var(--mute)}
 .key b{font-weight:700}
 .hq{display:flex;align-items:center;gap:6px}.hq .hb{margin-left:auto;min-height:32px;padding:0 10px;font-size:14px;font-weight:500;white-space:nowrap;flex:none}.hq .hb+.hb,.hq .hb~.kq{margin-left:0}.hq .hic{min-width:36px;padding:0;display:grid;place-items:center;color:var(--mute)}.hq>small{white-space:nowrap}@media(max-width:359px){h2.hq{font-size:17px;gap:4px}.hq>small{font-size:12px;margin-left:2px}.hq .hb{padding:0 7px;font-size:13px}.hq .hic{min-width:32px}}.hq .hic svg{width:20px;height:20px}.hq .kq{margin-left:auto;min-height:32px;min-width:36px;padding:0;display:grid;place-items:center;color:var(--mute)}.hq .kq svg{width:20px;height:20px}.pe-tkh .kq{min-height:32px;min-width:36px;padding:0;display:grid;place-items:center;color:var(--mute)}.pe-tkh .kq svg{width:18px;height:18px}.pe-tkh .kq[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
 .hq .kq[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
@@ -1264,9 +1264,8 @@ function vMonth(){
  const e=ev[selDay]||{logs:[],tasks:[],harv:[]},sd=parse(selDay),wk='日月火水木金土'[sd.getDay()];
  loadWx(mY,mM);
  const sx=S.loc&&WX.loc===locKey()?WX.days[selDay]:null;
- const wxLine=!S.loc?'<div class="wxbar">設定タブで所在地を入れると、毎日の天気と最高・最低気温が表示されます。</div>'
-  :`<div class="wxbar">${esc(S.loc.name)}の天気${wxErr?` · <span class="late">${wxErr}</span>`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></div>
-  <div class="wxbar wkey"><span><i style="background:var(--w-sun)"></i>晴れ</span><span><i style="background:var(--w-cloud)"></i>曇り</span><span><i style="background:var(--w-rain)"></i>雨</span><span><i style="background:var(--w-snow)"></i>雪</span><span><i class="half"></i>左上が午前（6〜12時）・右下が午後（12〜18時）</span><span>色の薄い日は予報</span></div>`;
+ // 天気の凡例（色）は凡例の行に、説明（午前・午後・予報・所在地）は「？」に。取得できなかった知らせだけは出す
+ const wxOn=S.loc&&WX.loc===locKey(),wxLine=S.loc&&wxErr?`<div class="wxbar"><span class="late">${wxErr}</span></div>`:'';
  const sj=junOf(selDay),sp=sd.getFullYear()===mY&&sd.getMonth()===mM?jc[sj]:jp(sj);
  // 計画画面で置いた細かい作業（追肥・土寄せなど）も、その旬の予定として出す
  const jt=j=>TASKS.map(([k,nm,col])=>[k,nm,col,pcs.filter(x=>x.pl.t?.[k]?.includes(j)).map(x=>x.label)]).filter(x=>x[3].length);
@@ -1275,14 +1274,14 @@ function vMonth(){
   ...(e.rt||[]).map(r=>`<div class="task" data-rt="${r.id}" role="button" tabindex="0"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(r.name)}</b><span>その他の管理・${esc(rtTarget(r))}</span></div></div>`),
   ...e.harv.map(p=>`<div class="task"><div class="ic" style="background:${CM[p.crop].c}"></div><div class="t"><b>${esc(label(p))}の収穫目安</b><span>${esc(bedOf(p.bed)?.name)} · ${md(p.planted)}に植えた株</span></div></div>`),
   ...e.logs.map(l=>`<div class="entry" data-log="${l.id}"><div><div class="meta"><span class="tag" style="background:${TYPES[l.type][1]}">${TYPES[l.type][0]}</span>${esc(bedOf(l.bed)?.name||'')}</div><b>${esc(l.crop||'')}${l.qty?' '+esc(l.qty)+'kg':''}</b><p>${esc(l.text)}</p></div>${l.photo?`<img src="${esc(l.photo)}" alt="">`:''}</div>`)];
- return `<h2>月ごとのカレンダー</h2>
+ return `<h2 class="hq">月ごとのカレンダー${helpBtn('mon','月ごとのカレンダーの説明')}</h2>${helpBox('mon',`<p>日付の下の丸は記録（水やり・追肥・収穫・観察・作業）、■は予定（「＋ 予定」で入れたものと、その他の管理）、○は収穫の目安です。日付の下の線は旬ごとの作付け計画（種まき・植え付け・収穫）です。日付をタップすると、下にその日の記録や予定が出ます。見出しの横の「＋ 記録」「＋ 予定」で、その日の記録を書いたり予定を入れたりできます。</p>${S.loc?`<p>${esc(S.loc.name)}の天気を日付の背景の色で出します。左上が午前（6〜12時）、右下が午後（12〜18時）の天気です。色の薄い日は予報です。所在地は設定タブで変えられます。</p>`:'<p>設定タブで所在地を入れると、毎日の天気と最高・最低気温が表示されます。</p>'}`)}
  <div class="mhead"><button class="ghost" id="mprev" aria-label="前の月">‹</button><b>${mY}年${mM+1}月</b><button class="ghost" id="mnext" aria-label="次の月">›</button><button class="ghost" id="mtoday">今日</button></div>
- <div class="key"><span class="kg"><em>記録：</em><b style="color:${TYPES.water[1]}">● 水やり</b><b style="color:${TYPES.fert[1]}">● 追肥</b><b style="color:${TYPES.harvest[1]}">● 収穫</b><b style="color:${TYPES.note[1]}">● 観察</b><b style="color:${TYPES.work[1]}">● 作業</b></span><span class="kg"><em>予定：</em><b style="color:var(--leaf)">■ 予定</b><b style="color:var(--tomato)">○ 収穫目安</b></span><span>日付の下の線は旬ごとの計画（<b style="color:var(--soil)">種まき</b>・<b style="color:var(--leaf)">植え付け</b>・<b style="color:var(--tomato)">収穫</b>）</span></div>
+ <div class="key"><span class="kg"><em>記録：</em><b style="color:${TYPES.water[1]}">● 水やり</b><b style="color:${TYPES.fert[1]}">● 追肥</b><b style="color:${TYPES.harvest[1]}">● 収穫</b><b style="color:${TYPES.note[1]}">● 観察</b><b style="color:${TYPES.work[1]}">● 作業</b></span><span class="kg"><em>予定：</em><b style="color:var(--leaf)">■ 予定</b><b style="color:var(--tomato)">○ 収穫目安</b></span><span class="kg"><em>計画：</em><b style="color:var(--soil)"><u class="kl" style="background:var(--soil)"></u>種まき</b><b style="color:var(--leaf)"><u class="kl" style="background:var(--leaf)"></u>植え付け</b><b style="color:var(--tomato)"><u class="kl" style="background:var(--tomato)"></u>収穫</b></span>${S.loc?`<span class="kg wkey"><em>天気：</em><span><i style="background:var(--w-sun)"></i>晴れ</span><span><i style="background:var(--w-cloud)"></i>曇り</span><span><i style="background:var(--w-rain)"></i>雨</span><span><i style="background:var(--w-snow)"></i>雪</span></span>`:''}</div>
  ${wxLine}
  <div class="mcal">${'日月火水木金土'.split('').map((x,i)=>`<div class="wk${i===0?' sun':i===6?' sat':''}">${x}</div>`).join('')}${cells.join('')}</div>
- <h2>${sd.getMonth()+1}月${sd.getDate()}日（${wk}）</h2>
- <div class="list">${items.length?items.join(''):'<div class="empty">この日の記録や予定はありません。</div>'}</div>
- <div class="row" style="margin-top:8px"><button class="ghost" id="daylog">この日の記録を書く</button><button class="ghost" id="daytask">この日に予定を入れる</button></div>`;
+ ${wxOn?'<div class="wxcr"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></div>':''}
+ <h2 class="hq">${sd.getMonth()+1}月${sd.getDate()}日（${wk}）<button type="button" class="ghost hb" id="daylog">＋ 記録</button><button type="button" class="ghost hb" id="daytask">＋ 予定</button></h2>
+ <div class="list">${items.length?items.join(''):'<div class="empty">この日の記録や予定はありません。</div>'}</div>`;
 }
 
 // ---- 画面：設定（めったに変えない情報と、育て方の好み）
