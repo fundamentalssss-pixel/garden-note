@@ -650,8 +650,8 @@ function plantSvg(p,fs,sw,bad){
  const r=clamp(Math.min(p.k,p.j)*.22,sw*1.6,fs*.4),lw=clamp(p.j*.25,sw*2,fs*.3);
  // 範囲ごとに切り抜いて、文字や株が隣の作付けにはみ出さないようにする
  return `<g data-pid="${p.id}"${p.pend?' opacity=".45"':''}><svg x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" overflow="hidden"><rect width="${a.w}" height="${a.h}" fill="${c}" fill-opacity=".32" stroke="${c}" stroke-width="${sw*3}"/>
- ${p.row?'':ar.pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${ar.c/2}" fill="#fff8ee" fill-opacity=".14" stroke="#fff8ee" stroke-opacity=".85" stroke-width="${sw*1.2}"/>`).join('')}
- ${ar.pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fff8ee" stroke-width="${sw*.6}"/>`).join('')}
+ ${p.row?'':ar.pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${ar.c/2}" fill="#fff8ee" fill-opacity=".16"/>`).join('')}
+ ${ar.pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('')}
  ${ar.lines.map(([x1,y1,x2,y2])=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${lw}" stroke-linecap="round"/>`).join('')}
  <text transform="translate(${a.w/2} ${a.h/2})${vert?' rotate(90)':''}" y="${f*.35}" font-size="${f}" text-anchor="middle" fill="#fff" stroke="rgb(0 0 0/.6)" stroke-width="${f*.18}" paint-order="stroke" font-weight="700">${lab}</text></svg>${bad?`<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" fill="none" stroke="var(--tomato)" stroke-width="${sw*4}" stroke-dasharray="${sw*10} ${sw*6}"/>`:''}</g>`;
 }
