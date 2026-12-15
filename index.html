@@ -1797,12 +1797,12 @@ function bedForm(b,rect){
  if(rect)dlg.addEventListener('close',()=>{if(cur()==='beds')render()},{once:true});
 }
 // ---- 畝のコピー：同じ大きさの畝を、長い辺の側に通路をあけて並べる（植えてある野菜は写さない）
-// 通路幅＝となりの畝の外形（法面の裾）との間。S.pathW＝いつもの通路幅（チェックで覚える）。スライダーは30〜60cm、範囲の外は入力欄で
+// 通路幅＝となりの畝の外形（法面の裾）との間。10cm刻み。S.pathW＝いつもの通路幅（チェックで覚える）。スライダーは30〜60cm、範囲の外は入力欄で
 const PATH_DEF=40;
 function bedCopyForm(b){
  const G=S.garden,sl=slope(b),horiz=b.w>=b.h,step=(horiz?b.h:b.w)+2*sl;// 1本ずらす量＝畝全体の幅＋通路
  const dirs=horiz?[[-1,'上へ'],[1,'下へ']]:[[-1,'左へ'],[1,'右へ']];
- let pw=S.pathW||PATH_DEF,n=1;
+ let pw=Math.max(10,sn(S.pathW||PATH_DEF)),n=1;
  // 置ける本数（菜園の端まで。ほかの畝との重なりは見ない）で、多い方の向きを最初に選ぶ
  const room=d=>{const lo=horiz?b.y:b.x,len=horiz?b.h:b.w,G2=horiz?G.h:G.w;let k=0;while(true){const a=lo+d*(k+1)*(step+pw);if(a-sl<0||a+len+sl>G2)break;k++}return k};
  let dir=room(1)>=room(-1)?1:-1;
@@ -1814,8 +1814,8 @@ function bedCopyForm(b){
   <p class="hint" style="margin:0">「${esc(b.name)}」（${b.kind==='pot'?'':'天面 '}${b.w}×${b.h}cm）と同じ大きさの${b.kind==='pot'?'プランター':'畝'}を、長い辺の側に並べて作ります。植えてある野菜は写しません。</p>
   <div class="pft" id="bc-dir" role="group" aria-label="並べる向き" style="--c:var(--leaf)">${dirs.map(([d,t])=>`<button type="button" class="chip" data-d="${d}">${t}</button>`).join('')}</div>
   <label>本数<input id="bc-n" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></label>
-  <label>通路幅（${b.kind==='pot'?'となりとの間':'法面の裾から裾まで'}）<span class="bc-pw"><input id="bc-r" type="range" min="30" max="60" step="5" aria-label="通路幅のスライダー（30〜60cm）"><input id="bc-v" type="number" min="10" max="300" step="5" inputmode="numeric" aria-label="通路幅（cm）"><span>cm</span></span></label>
-  <p class="hint" style="margin:-6px 0 0">スライダーは30〜60cm。それより狭い・広い通路は右の欄に入力してください。</p>
+  <label>通路幅（${b.kind==='pot'?'となりとの間':'法面の裾から裾まで'}）<span class="bc-pw"><input id="bc-r" type="range" min="30" max="60" step="10" aria-label="通路幅のスライダー（30〜60cm）"><input id="bc-v" type="number" min="10" max="300" step="10" inputmode="numeric" aria-label="通路幅（cm）"><span>cm</span></span></label>
+  <p class="hint" style="margin:-6px 0 0">10cm刻みです。スライダーは30〜60cm。それより狭い・広い通路は右の欄に入力してください。</p>
   <label class="rt-b"><input type="checkbox" id="bc-def">この幅をいつもの通路幅にする（次のコピーで最初に出ます）</label>
   <svg id="bc-pv" class="bc-pv" role="img" aria-label="コピーする位置の図"></svg>
   <p class="hint" id="bc-msg" style="margin:0"></p>`,
@@ -1834,7 +1834,7 @@ function bedCopyForm(b){
   frm.querySelector('#bc-dir').onclick=e=>{const x=e.target.closest('[data-d]');if(!x)return;dir=+x.dataset.d;draw()};
   ni.oninput=()=>{n=clamp(Math.round(+ni.value)||1,1,20);draw()};
   r.oninput=()=>{pw=+r.value;v.value=pw;draw()};
-  v.oninput=()=>{const x=Math.round(+v.value);if(!(x>=10&&x<=300))return;pw=x;r.value=clamp(x,30,60);draw()};
+  v.oninput=()=>{const x=sn(+v.value);if(!(x>=10&&x<=300))return;pw=x;r.value=clamp(x,30,60);draw()};
   v.onchange=()=>{v.value=pw};
   draw()});
 }
