@@ -175,7 +175,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pe-tv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px}.pe-tv select{min-height:32px;padding:0 4px;font-size:13px;width:auto}.pe-tv label{display:flex;align-items:center;gap:2px;margin:0;font-size:13px}.pe-tv input{width:2.9em;min-height:32px;padding:0 3px;text-align:right;font-size:14px}.pe-tv .mute{color:var(--mute)}
 .pe-tn{display:grid;gap:4px}.pe-t0{align-items:center;padding-top:2px}.pe-t0 .pe-tn b{padding:0}.pe-tz{min-height:28px;padding:0 10px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--mute);font-size:12px}.pe-tb{display:flex;gap:4px}.pe-tb button{width:30px;min-height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px;line-height:1}.pe-tb button:disabled{opacity:.35}.pe-tw{flex-basis:100%;color:var(--mute);font-size:11px}
 .pe-win{border-color:var(--soil)!important;background:color-mix(in srgb,var(--soil) 10%,transparent)!important}
-.yrnav{display:flex;align-items:center;gap:6px}.yrnav b{font-size:17px}.yrnav .ghost{min-width:40px;padding:0 10px}
+.yrnav{display:flex;align-items:center;gap:6px}.yrnav b{font-size:17px}.yrnav.ytop{justify-content:center;margin:14px 0 -6px}.yrnav.ytop b{font-size:22px;font-weight:900;min-width:90px;text-align:center}.yrnav .ghost{min-width:40px;padding:0 10px}
 .cal td:first-child,.cal th:first-child{width:6.2em;max-width:6.2em;overflow:hidden}
 .cal td:first-child b,.cal td:first-child small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal td:first-child b{font-size:14px}
@@ -214,7 +214,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 @media(min-width:600px){dialog{border-radius:20px;margin:auto}}
 #frm:focus{outline:none}
 dialog form{padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
-dialog h3{margin:0;font-size:22px;font-weight:900}
+dialog h3{margin:0;font-size:22px;font-weight:900}dialog h3>small{font-size:14px;color:var(--mute);font-weight:500;margin-left:8px}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 input,select,textarea{font-size:16px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;min-height:44px;width:100%}
 textarea{min-height:90px;resize:vertical}
@@ -425,7 +425,7 @@ function dueList(){
   // 水やりは土の乾き具合を見て行うもの（日数で決めると過湿・根腐れのもと）なので、予定にはしない。記録はできる
   if(p.fert>0){const d=diff(t,addD(p.lastFert,p.fert));if(d>=0)out.push({k:'fert',p,late:d})}
  }
- for(const r of S.routines||[]){const n=rtNext(r);if(!n)continue;const d=diff(t,n);if(d>=0)out.push({k:'rt',r,late:d})}
+ for(const r of S.routines||[]){if(rtY(r)!==YEAR())continue;const n=rtNext(r);if(!n)continue;const d=diff(t,n);if(d>=0)out.push({k:'rt',r,late:d})}
  for(const k of S.tasks){const d=diff(t,k.due);if(d>=0)out.push({k:'task',task:k,late:d})}
  return out.sort((a,b)=>b.late-a.late);
 }
@@ -1019,8 +1019,9 @@ function vCal(){
  const cell=(x,j,sd,pj)=>{const mk=x.r?ACT.filter(([k])=>x.pl[k].includes(j)):[],sp=x.span&&j>=x.span[0]&&j<=x.span[1];
   return `<td class="m${j%3===0?' j0':''}${isNow&&j===nj?' now':''}">${bandHtml(sd[j])}${sp?`<i class="spn${j===x.span[0]&&!x.span[2]?' a':''}${j===x.span[1]&&!x.span[3]?' b':''}"></i>`:''}${mk.length?`<span class="mk">${mk.map(([k,n])=>`<s class="${k}">${n[0]}</s>`).join('')}</span>`:''}${j===pj?'<i class="act"></i>':''}</td>`};
  const rg=region();
- return `<h2 class="hq">作付け計画<small>${REGIONS[rg][0]}</small>${helpBtn('cal','作付け計画の表の説明')}</h2>
- <div class="row"><div class="yrnav"><button class="ghost" id="cyprev" aria-label="前の年">‹</button><b>${calY}年</b><button class="ghost" id="cynext" aria-label="次の年">›</button>${isNow?'':'<button class="ghost" id="cynow">今年</button>'}</div><button class="ghost" id="addplan">＋ 計画を追加</button></div>
+ return `<div class="yrnav ytop"><button class="ghost" id="cyprev" aria-label="前の年">‹</button><b>${calY}年</b><button class="ghost" id="cynext" aria-label="次の年">›</button>${isNow?'':'<button class="ghost" id="cynow">今年</button>'}</div>
+ <h2 class="hq">作付け計画<small>${REGIONS[rg][0]}</small>${helpBtn('cal','作付け計画の表の説明')}</h2>
+ <div class="row"><button class="ghost" id="addplan">＋ 計画を追加</button></div>
 
  <div class="key"><b style="color:var(--soil)">種 種まき</b><b style="color:var(--leaf)">植 植え付け</b><b style="color:var(--tomato)">収 収穫</b><b>▲ 実際に植えた時期</b></div>
  ${helpBox('cal',`<p><b>★は毎年育てる野菜（毎年の計画が自動で入ります）。行をタップすると作付け計画を編集できます。</b>薄く表示した行はまだ植えていない計画です。細い線は計画の始まりから終わりまでで、端が切れているのは前の年から続く・次の年へ続く計画です。背景の薄い帯は${REGIONS[rg][0]}（${REGIONS[rg][1]}）の標準の適期です。地域は設定タブで変えられます。</p><p>計画は月ごとのカレンダーと、畑タブの「計画中でまだ植えていない野菜」にも表示されます。畑タブの「野菜を植える」で「作付け計画なし」を選んで植えた野菜は、種まき・植え付けの時期が空のまま表に出ます。その行をタップすると、計画を設定できます。</p>`)}
@@ -1824,31 +1825,31 @@ const RT_EVERY=[[0,'一回のみ'],[1,'毎日'],[2,'2日ごと'],[3,'3日ごと'
 function rtEvery(n){return(RT_EVERY.find(x=>x[0]===n)||[0,n+'日ごと'])[1]}
 function rtInSeason(r,ds){if(!r.season||!r.every)return true;const m=parse(ds).getMonth()+1,[a,b]=r.season;return a<=b?m>=a&&m<=b:m>=a||m<=b}
 function rtSeason(r){return r.season?(r.season[0]===r.season[1]?r.season[0]+'月':r.season[0]+'月〜'+r.season[1]+'月'):'通年'}
+const rtY=r=>parse(r.start).getFullYear(),rtEnd=r=>rtY(r)+'-12-31';// その他の管理は年ごと：最初の日の年の作業で、予定はその年の12月31日まで
 function rtTarget(r){const ns=(r.beds||[]).map(id=>bedOf(id)?.name).filter(Boolean);return ns.length?ns.join('・'):'畑全体'}
-const rtYmd=n=>(parse(n).getFullYear()!==YEAR()?parse(n).getFullYear()+'/':'')+md(n);
 // from〜to の予定日（時期の外は飛ばす。一回のみは、まだ済んでいなければその日だけ）
-function rtDates(r,from,to){const out=[];if(!r.every)return !r.last&&r.start>=from&&r.start<=to?[r.start]:out;
+function rtDates(r,from,to){const out=[];if(to>rtEnd(r))to=rtEnd(r);if(!r.every)return !r.last&&r.start>=from&&r.start<=to?[r.start]:out;
  const a=r.last?addD(r.last,r.every):r.start;if(!a||a>to)return out;
  let d=from>a?addD(a,Math.ceil(diff(from,a)/r.every)*r.every):a;for(let i=0;d<=to&&i<400;i++,d=addD(d,r.every))if(rtInSeason(r,d))out.push(d);return out}
 // 次の予定日（今日より前のこともある＝遅れ）。一回のみで済んでいれば null
-function rtNext(r){if(!r.every)return r.last?null:r.start;let d=r.last?addD(r.last,r.every):r.start;for(let i=0;i<400&&!rtInSeason(r,d);i++)d=addD(d,r.every);return d}
-function vRoutines(){const L=S.routines||[];
- return `<h2 class="hq">その他の管理${helpBtn('rt','その他の管理の説明')}</h2>${helpBox('rt','<p>栽培している野菜に関係なく、畑全体や一部の畝で行う作業です（定期的なものも、一回のみのものも）。行う日は「今日」と月ごとのカレンダーに出ます。</p>')}
- ${L.length?`<div class="list">${L.map(r=>{const n=rtNext(r),d=n?diff(n,todayS()):0;return `<div class="task${n?'':' rt-fin'}" data-rt="${r.id}" role="button" tabindex="0"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(r.name)}</b><span>${rtEvery(r.every)}${r.every?'・'+rtSeason(r):''}・${esc(rtTarget(r))} · </span><span class="${d<0?'late':''}">${n?(r.every?'次は':'')+rtYmd(n)+(d<0?'（'+(-d)+'日遅れ）':d===0?'（今日）':''):rtYmd(r.last)+'に済'}</span></div></div>`}).join('')}</div>`:''}
+function rtNext(r){if(!r.every)return r.last?null:r.start;let d=r.last?addD(r.last,r.every):r.start;for(let i=0;i<400&&!rtInSeason(r,d);i++)d=addD(d,r.every);return d>rtEnd(r)?null:d}
+function vRoutines(){const L=(S.routines||[]).filter(r=>rtY(r)===calY);
+ return `<h2 class="hq">その他の管理${helpBtn('rt','その他の管理の説明')}</h2>${helpBox('rt','<p>栽培している野菜に関係なく、畑全体や一部の畝で行う作業です（定期的なものも、一回のみのものも）。行う日は「今日」と月ごとのカレンダーに出ます。</p><p>作業は年ごとです。上で選んだ年の作業だけが出て、予定もその年の12月31日までです（11月〜2月のように年をまたぐ時期は、その年の1〜2月と11〜12月）。次の年も行う作業は、次の年を選んで追加してください。</p>')}
+ ${L.length?`<div class="list">${L.map(r=>{const past=calY<YEAR(),n=rtNext(r),d=n?diff(n,todayS()):0;return `<div class="task${n&&!past?'':' rt-fin'}" data-rt="${r.id}" role="button" tabindex="0"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(r.name)}</b><span>${rtEvery(r.every)}${r.every?'・'+rtSeason(r):''}・${esc(rtTarget(r))} · </span><span class="${d<0?'late':''}">${past?(r.last?md(r.last)+(r.every?'に最後に済':'に済'):'済の記録なし'):n?(r.every?'次は':'')+md(n)+(d<0?'（'+(-d)+'日遅れ）':d===0?'（今日）':''):r.every?'この年の予定は終わり':md(r.last)+'に済'}</span></div></div>`}).join('')}</div>`:`<p class="hint">${calY}年のその他の管理はまだありません。</p>`}
  <div class="row" style="margin-top:8px"><button class="ghost" id="addrt">＋ 作業を追加</button></div>`}
-function rtForm(r){const isNew=!r;r=r||{name:'',every:7,start:todayS(),season:null,beds:[],last:null};
+function rtForm(r){const isNew=!r;r=r||{name:'',every:7,start:calY===YEAR()?todayS():calY+'-01-01',season:null,beds:[],last:null};const y=rtY(r),yr=`min="${y}-01-01" max="${y}-12-31"`;
  const mo=(nm,v,first)=>`<select name="${nm}"><option value="">${first}</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}"${v===i+1?' selected':''}>${i+1}月</option>`).join('')}</select>`;
  const beds=S.beds.map(b=>`<label class="rt-b"><input type="checkbox" name="bed" value="${b.id}"${(r.beds||[]).includes(b.id)?' checked':''}>${S.gardens?.length>1?esc(gOf(b)?.name||'')+'・':''}${esc(b.name)}</label>`).join('');
- open(`<h3>${isNew?'作業を追加':'作業を編集'}</h3>
+ open(`<h3>${isNew?'作業を追加':'作業を編集'}<small>${y}年</small></h3>
   <label>やること<input name="name" required value="${esc(r.name)}"></label>
   <div class="two"><label>間隔<select name="every" id="rt-ev">${RT_EVERY.map(([n,l])=>`<option value="${n}"${r.every===n?' selected':''}>${l}</option>`).join('')}${RT_EVERY.some(x=>x[0]===r.every)?'':`<option value="${r.every}" selected>${r.every}日ごと</option>`}</select></label>
-  <label><span id="rt-st">最初の日</span><input type="date" name="start" value="${r.start}" required></label></div>
+  <label><span id="rt-st">最初の日</span><input type="date" name="start" value="${r.start}" ${yr} required></label></div>
   <label id="rt-sea">行う時期<span class="rt-s">${mo('sa',r.season?.[0],'通年')}<span>〜</span>${mo('sb',r.season?.[1],'—')}</span></label>
   <fieldset class="rt-bs"><legend>対象の畝（選ばなければ畑全体）</legend>${beds||'<span class="mute">畝がまだありません（畑全体になります）</span>'}</fieldset>
-  ${isNew?'':`<label><span id="rt-ls">前回行った日</span><input type="date" name="last" value="${r.last||''}"></label>`}
+  ${isNew?'':`<label><span id="rt-ls">前回行った日</span><input type="date" name="last" value="${r.last||''}" ${yr}></label>`}
   ${isNew?'':TB('rt-del','trash','削除',' danger')}`,
  fd=>{const name=String(fd.get('name')||'').trim();if(!name){toast('やることを入れてください',false);return false}
-  const ev=Math.max(0,+fd.get('every')||0),sa=+fd.get('sa')||0,sb=+fd.get('sb')||0,v={name,every:ev,start:fd.get('start')||todayS(),season:ev&&sa?(sb?[sa,sb]:[sa,sa]):null,beds:fd.getAll('bed'),last:isNew?null:(fd.get('last')||null)};
+  const ev=Math.max(0,+fd.get('every')||0),sa=+fd.get('sa')||0,sb=+fd.get('sb')||0,st=String(fd.get('start')||''),v={name,every:ev,start:st.startsWith(y+'-')?st:r.start,season:ev&&sa?(sb?[sa,sb]:[sa,sa]):null,beds:fd.getAll('bed'),last:isNew?null:(fd.get('last')||null)};
   mutate(isNew?'作業を追加しました':'保存しました',()=>{S.routines=S.routines||[];if(isNew)S.routines.push({id:uid(),...v});else Object.assign(S.routines.find(x=>x.id===r.id),v)})},
  ()=>{const es=frm.querySelector('#rt-ev'),sync=()=>{const once=es.value==='0';frm.querySelector('#rt-st').textContent=once?'行う日':'最初の日';frm.querySelector('#rt-sea').style.display=once?'none':'';const ls=frm.querySelector('#rt-ls');if(ls)ls.textContent=once?'行った日':'前回行った日'};es.onchange=sync;sync();
   const del=frm.querySelector('#rt-del');if(del)del.onclick=async()=>{if(!await askBox(`「${r.name}」を削除しますか？（日記の記録は残ります）`,{ok:'削除する',danger:true}))return;dlg.close();mutate('削除しました',()=>{S.routines=S.routines.filter(x=>x.id!==r.id)})}});
