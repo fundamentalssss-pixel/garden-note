@@ -125,7 +125,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .pe-st{flex:none;flex-wrap:nowrap}.pe-st .chip{--c:var(--leaf);padding:0 12px}.pe-st .chip:disabled{opacity:.35;cursor:not-allowed}
 .pe-off{color:var(--mute)}
 .cp{position:relative;display:block}.cp-in{width:100%}
-.cp-list{margin-top:4px;width:100%;overscroll-behavior:contain;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:grid}.cp-list[hidden]{display:none}
+.cp-list{margin-bottom:4px;width:100%;overscroll-behavior:contain;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column}.cp-list>:first-child{margin-top:auto}.cp-list[hidden]{display:none}
 .cp-list{padding:0;color:var(--ink)}
 .cp-o{padding:6px 12px;line-height:1.35;display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer;font-weight:400}.cp-o small{white-space:nowrap;color:var(--mute);font-size:12px}.cp-o.on{background:color-mix(in srgb,var(--leaf) 14%,transparent)}.cp-none{padding:6px 12px;color:var(--mute)}
 .pe{display:grid;gap:2px;user-select:none;-webkit-user-select:none}
@@ -764,7 +764,7 @@ function vBeds(){
  <div class="chips snaps"><span class="snl">途中経過：</span>${ys.map(x=>`<button class="chip" data-snap="${x.id}">${md(x.date)}${x.memo?' '+esc(x.memo):''}</button>`).join('')}${isNow?'<button class="chip" id="snapadd">＋ この時点を残す</button>':ys.length?'':'<span class="mute">なし</span>'}</div>
  ${past?pastList():`${(()=>{const todo=calRows(false).filter(x=>x.st==='todo');return todo.length?`<h2 class="hq">計画中でまだ植えていない野菜<small>${todo.length}件</small>${helpBtn('todo','計画中でまだ植えていない野菜の説明')}</h2>
  ${helpBox('todo','<p>計画はカレンダータブで立てられます。「植える」で畑に配置すると、植えるまでは見取り図に薄く表示されます。「今日やること」で種まき・植え付けの「済」を押すと「栽培中」になります。</p>')}
- <div class="list">${todo.map(x=>{const w=whenText(x.pl);return `<div class="task"><div class="ic" style="background:${CM[x.crop].c}"></div><div class="t"><b>${esc(x.label)}${w.tag?` <span class="late">${w.tag}</span>`:''}</b><span>${esc(w.text)}</span></div>${x.placed?`<button class="ghost" data-plant="${x.placed.id}">配置済み</button>`:`<button class="ghost" data-plantplan="${x.r.id}">植える</button>`}</div>`}).join('')}</div>
+ <div class="list">${todo.map(x=>{/* 計画のない配置済みの作付けは、配置したときの予定日を出す */const pd=!x.r&&x.plant?.planted,w=pd?{text:startName(x.plant)+'予定 '+(parse(pd).getFullYear()!==YEAR()?parse(pd).getFullYear()+'年':'')+md(pd),tag:''}:whenText(x.pl);return `<div class="task"><div class="ic" style="background:${CM[x.crop].c}"></div><div class="t"><b>${esc(x.label)}${w.tag?` <span class="late">${w.tag}</span>`:''}</b><span>${esc(w.text)}</span></div>${x.placed?`<button class="ghost" data-plant="${x.placed.id}">配置済み</button>`:`<button class="ghost" data-plantplan="${x.r.id}">植える</button>`}</div>`}).join('')}</div>
 `:''})()}
  <h2>畑とプランター<small>作付け ${S.plants.filter(vis).length}件</small></h2>
  ${GB.map(b=>{const ps=S.plants.filter(p=>p.bed===b.id&&pVis(p));return `<section class="bed ${b.kind}"><header><h3>${esc(b.name)}<small>${b.kind==='pot'?'プランター':'畝・花壇'}</small></h3><button class="ghost" data-editbed="${b.id}">編集</button></header>
@@ -1527,18 +1527,26 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
   const items=[...(inp.dataset.empty&&!k?[['',inp.dataset.empty,'']]:[]),...cpMatch(k).map(c=>[c.n,c.n,inRegion(c)?c.f:'この地域は時期なし'])];
   inp._items=items;inp._act=Math.max(0,items.findIndex(x=>x[0]===inp.value));if(k)inp._act=0;
   L.innerHTML=items.length?items.map(([v,n,f],i)=>`<span class="cp-o${i===inp._act?' on':''}" role="option" data-v="${esc(v)}" aria-selected="${i===inp._act}">${esc(n)}${f?`<small>${esc(f)}</small>`:''}</span>`).join(''):'<span class="cp-none">見つかりません</span>';
-  const was=L.hidden;if(was){/* 隣に欄が並ぶ行なら、行の下に幅いっぱいで出す */const row=inp.closest('.two,.pe-top,.rotrow'),cp=inp.closest('.cp');(row&&cp.offsetWidth<row.offsetWidth*.8?row:cp).after(L)}L.hidden=false;inp.setAttribute('aria-expanded','true');fit(inp);L.querySelector('.on')?.scrollIntoView({block:'nearest'});if(was)lift(inp)};
- // 一覧は浮かせず、欄のすぐ下にページの一部として出す（ページと一緒に動くので、スクロールしても欄からずれない・欄にかぶらない）。
- // 開いたら、欄（と見出し）が見えている範囲の上の方に来るまで画面を動かし、欄とキーボードの間に一覧を収める
+  const was=L.hidden;if(was){const sc=scroller(inp);inp._sv={sc,top:sc?sc.scrollTop:scrollY};/* 隣に欄が並ぶ行なら、行の上に幅いっぱいで出す */const row=inp.closest('.two,.pe-top,.rotrow'),cp=inp.closest('.cp');(row&&cp.offsetWidth<row.offsetWidth*.8?row:cp).before(L)}L.hidden=false;inp.setAttribute('aria-expanded','true');if(was)lift(inp);L.querySelector('.on')?.scrollIntoView({block:'nearest'})};
+ // 一覧は浮かせず、欄の上にページの一部として出す（ページと一緒に動くので、スクロールしても欄からずれない・欄にかぶらない）。
+ // 開いたら、欄がキーボード（iPhone の自動入力の帯を含む）のすぐ上に来るまで画面を動かし、その上の空きを一覧に使う。
+ // 一覧の高さは開いている間は変えない（文字を打って候補が減っても欄が動かないように）。候補は欄の側（下）に寄せる
+ const KB=76;// キーボードの上に浮かぶ自動入力の帯（iPhone）の分
  const vis=()=>{const vv=window.visualViewport;return{top:vv?vv.offsetTop:0,bot:vv?vv.offsetTop+vv.height:innerHeight}};
- // 一覧の高さ：欄の下からキーボードの上までの空き（狭すぎるときは3行ほど。ページを動かせば見える）
- const fit=inp=>{const L=list(inp);if(L.hidden)return;let{bot}=vis();const r=inp.getBoundingClientRect(),nv=!inp.closest('dialog')&&document.getElementById('nav')?.getBoundingClientRect();if(nv&&nv.top<bot)bot=nv.top;/* 下のタブの帯が見えていれば、その上まで */L.style.maxHeight=Math.round(Math.max(120,Math.min(320,bot-r.bottom-14)))+'px'};
+ const scroller=inp=>[inp.closest('dialog form'),inp.closest('dialog')].find(b=>b&&b.scrollHeight>b.clientHeight)||null;
+ const place=inp=>{const L=list(inp);if(L.hidden||document.activeElement!==inp)return;const{top,bot}=vis(),hd=inp.closest('dialog')?.querySelector('.pe-hd'),
+   nv=!inp.closest('dialog')&&document.getElementById('nav')?.getBoundingClientRect(),lim=hd?hd.getBoundingClientRect().bottom:top,
+   fb=Math.min(bot-KB,nv&&nv.top<bot?nv.top-8:bot),r=inp.getBoundingClientRect(),F=r.bottom-L.getBoundingClientRect().bottom;// F＝一覧の下から欄の下まで（見出しと欄）
+  L.style.height=L.style.maxHeight=Math.round(Math.max(60,Math.min(360,fb-lim-F-8)))+'px';
+  const dy=inp.getBoundingClientRect().bottom-fb,sc=scroller(inp);if(Math.abs(dy)>4)(sc||window).scrollBy(0,dy);
+  // ページの端で動かしきれず、一覧の上が見えている範囲からはみ出したら、その分だけ低くする
+  const over=lim-L.getBoundingClientRect().top;if(over>0)L.style.height=L.style.maxHeight=Math.round(Math.max(60,L.offsetHeight-over))+'px'};
  // iPhone はキーボードが出る途中で画面を動かすので、出終わるころにも合わせ直す
- const lift=inp=>{const go=()=>{if(list(inp).hidden||document.activeElement!==inp)return;const{top}=vis(),r=inp.getBoundingClientRect(),hd=inp.closest('dialog')?.querySelector('.pe-hd'),want=top+(hd?hd.getBoundingClientRect().bottom-top:0)+36,dy=r.top-want;
-   if(Math.abs(dy)>12){const box=[inp.closest('dialog form'),inp.closest('dialog')].find(b=>b&&b.scrollHeight>b.clientHeight);(box||window).scrollBy({top:dy,behavior:'smooth'})}setTimeout(()=>fit(inp),350)};
-  go();for(const ms of [300,700])setTimeout(go,ms)};
- window.visualViewport?.addEventListener('resize',()=>{for(const L of document.querySelectorAll('.cp-list:not([hidden])'))fit(L._inp)});
- const hide=inp=>{const L=list(inp);L.hidden=true;L.style.maxHeight='';inp.setAttribute('aria-expanded','false')};
+ const lift=inp=>{place(inp);for(const ms of [300,700])setTimeout(()=>place(inp),ms)};
+ window.visualViewport?.addEventListener('resize',()=>{for(const L of document.querySelectorAll('.cp-list:not([hidden])'))place(L._inp)});
+ // 閉じたら、画面の位置を欄を押す前に戻す（キーボードが閉じ終わるころにも）
+ const hide=inp=>{const L=list(inp);L.hidden=true;L.style.height=L.style.maxHeight='';inp.setAttribute('aria-expanded','false');const sv=inp._sv;inp._sv=null;
+  if(sv){const back=()=>sv.sc?sv.sc.scrollTo(0,sv.top):scrollTo(0,sv.top);back();setTimeout(back,350)}};
  // ダイアログを閉じたら、開いたままの一覧も閉じる
  dlg.addEventListener('close',()=>{for(const L of frm.querySelectorAll('.cp-list:not([hidden])'))hide(L._inp)});
  const pick=(inp,v)=>{inp.value=v;hide(inp);const ch=v!==inp.dataset.prev;inp.dataset.prev=v;if(ch)inp.dispatchEvent(new Event('change',{bubbles:true}));inp.blur()};
@@ -1556,7 +1564,9 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
  // 候補は、指（またはマウス）を押して、ほとんど動かさずに離した時に決める。動かした・スクロールした時は決めない。
  // スマホでは一覧に触れた時に入力欄からフォーカスが外れてキーボードが閉じ、その間に一覧が消えて click が別の所に届くことがあるため、
  // click には頼らず、押した候補を覚えておいて離した時に選ぶ。押している間は入力欄から離れても一覧を閉じない
- let tap=null;
+ let tap=null,ghost=0;
+ const eat=e=>{if(Date.now()-ghost<600){e.preventDefault();e.stopPropagation()}};
+ for(const ev of ['touchend','mousedown','click'])document.addEventListener(ev,eat,{capture:true,passive:false});
  const leave=t=>{hide(t);const v=t.value.trim(),m=CROPS.find(c=>kanaKey(c.n)===kanaKey(v));const w=v===''&&t.dataset.empty?'':m?m.n:null;
   if(w===null||!okV(t,w)){t.value=t.dataset.prev||'';return}t.value=w;if(w!==t.dataset.prev){t.dataset.prev=w;t.dispatchEvent(new Event('change',{bubbles:true}))}};
  // 一覧の外を押したら、入力欄から離れて開いたままの一覧を閉じる
@@ -1567,7 +1577,7 @@ if(e.pointerType==='mouse')e.preventDefault();
  document.addEventListener('pointermove',e=>{if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap.moved=true});
  document.addEventListener('pointercancel',()=>{if(tap)tap.moved=true});
  document.addEventListener('pointerup',()=>{if(!tap)return;const t=tap;tap=null;if(t.L.scrollTop!==t.st)t.moved=true;
-  if(!t.moved&&t.o)pick(t.inp,t.o.dataset.v);
+  if(!t.moved&&t.o){ghost=Date.now();pick(t.inp,t.o.dataset.v)}
   else if(!t.o&&!t.moved&&document.activeElement!==t.inp)leave(t.inp)});// スクロールしただけなら一覧を開いたままにする（入力欄から離れていても、次に候補を押せば選べる）
  document.addEventListener('click',e=>{if(e.target.closest?.('.cp-list'))e.preventDefault()},true);// label の中なので、候補を押した後に入力欄へ戻らないように
  // 候補を選ばずに離れたら：ちょうど野菜名なら決定、それ以外は元に戻す（候補を押している間は除く）
