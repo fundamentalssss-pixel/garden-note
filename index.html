@@ -1450,7 +1450,7 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
  // iPhone ではキーボードが出る途中で画面が動き、一瞬だけ欄が外にあると判定されることがあるため（閉じると二度と出なかった）
  const place=inp=>{const L=list(inp);if(L.hidden)return;const vv=window.visualViewport,top=vv?vv.offsetTop:0,bot=top+(vv?vv.height:innerHeight),r=inp.getBoundingClientRect();
   const off=()=>{L.style.visibility='hidden'};
-  if(r.bottom>bot||r.top<top)return off();
+  if(r.top>bot-12||r.bottom<top+12)return off();// 欄の上端（または下端）が少しでも見えていれば出す（開いた直後は欄の下がキーボードの上の帯にかかることがあるため）
   const up=r.top-top-10,dn=bot-r.bottom-10;
   if(L._below==null)L._below=up<Math.min(150,L.scrollHeight)&&dn>up;
   else if((L._below?dn:up)<80&&(L._below?up:dn)>=80)L._below=!L._below;
