@@ -254,7 +254,7 @@ textarea{min-height:90px;resize:vertical}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .tools.mt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .tools.mt .ghost{padding:4px 6px;line-height:1.25;font-size:14px;word-break:keep-all}
-.tools.mt .wide{grid-column:1/-1}.tools.mt.t4{grid-template-columns:repeat(4,minmax(0,1fr))}.snaps{align-items:center;margin:8px 0 0}.snaps .snl{font-size:13px;font-weight:700;color:var(--mute)}.snaps .mute{font-size:13px}.rotbar{margin:0 0 6px}.rotby{align-items:center;margin:0 0 6px}.rotby .snl{font-size:13px;font-weight:700;color:var(--mute)}.rotbar label{display:grid;gap:4px;font-size:14px}
+.tools.mt .wide{grid-column:1/-1}.tools.mt.t4{grid-template-columns:repeat(4,minmax(0,1fr))}.snaps{align-items:center;margin:8px 0 0}.snaps .snl{font-size:13px;font-weight:700;color:var(--mute)}.snaps .mute{font-size:13px}.rotbar{margin:0 0 6px}.rotl{display:block;font-size:14px;margin:0 0 4px}.rotrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:6px}.rotbar label{display:grid;gap:4px;font-size:14px}
 .tools .on{background:var(--tomato);color:#fff;border-color:var(--tomato)}
 .prop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;font-size:15px}
 .mhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
@@ -575,7 +575,7 @@ const pastIn=b=>PAST().filter(h=>h.g===b.g&&h.x>=b.x&&h.y>=b.y&&h.x+h.w<=b.x+b.w
 const pastOn=b=>PAST().filter(h=>h.g===b.g&&hit(h,fp(b))).sort((a,c)=>a.to<c.to?1:-1);
 // ---- 畑タブの年：fY＝見ている年。今年より前は見るだけ（過去の作付けと、その年に残した途中経過の畝の形）。今年と先の年は今の見取り図を編集できる
 // 作付けがどの年に畑にあるか：植えた（植える予定の）年から、収穫の目安の年（まだ育てていれば今年）まで。カレンダーの作付け計画と同じ考え方
-let fY=new Date().getFullYear(),rotCrop='',rotFam='',rotBy='crop';
+let fY=new Date().getFullYear(),rotCrop='',rotFam='';
 function pYrs(p){const c=CM[p.crop],e=addD(p.planted,(c&&(cDD(c)||c.d))||0);return[parse(p.planted).getFullYear(),Math.max(YEAR(),parse(e).getFullYear())]}
 const pVis=(p,y=fY)=>{const[a,b]=pYrs(p);return a<=y&&y<=b};
 // 先の年を見ているときに新しく植える日：その年の今日と同じ日付（植える予定）
@@ -694,10 +694,9 @@ function mapInner(G,beds,o={}){
 }
 function bindMap(){
  const rr=()=>{const y=scrollY;render();scrollTo(0,y)};
- const rc=view.querySelector('#rot-crop');if(rc)rc.addEventListener('change',()=>{rotCrop=rc.value;rr()});
- const rf=view.querySelector('#rot-fam');if(rf)rf.addEventListener('change',()=>{rotFam=rf.value;rr()});
- // 野菜で選んでいたら、その科を引き継ぐ（逆も、科が同じなら野菜を残す）
- for(const x of view.querySelectorAll('[data-rotby]'))x.onclick=()=>{const v=x.dataset.rotby;if(v===rotBy)return;if(v==='fam'&&CM[rotCrop])rotFam=CM[rotCrop].f;if(v==='crop'&&CM[rotCrop]?.f!==rotFam)rotCrop='';rotBy=v;rr()};
+ // 野菜を選ぶと隣の科もそろえる。科を直接選んだら、科が違う野菜は消す
+ const rc=view.querySelector('#rot-crop');if(rc)rc.addEventListener('change',()=>{rotCrop=rc.value;rotFam=CM[rotCrop]?.f||'';rr()});
+ const rf=view.querySelector('#rot-fam');if(rf)rf.addEventListener('change',()=>{rotFam=rf.value;if(CM[rotCrop]?.f!==rotFam)rotCrop='';rr()});
  const svg=view.querySelector('#map');if(!svg)return;
  const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return{x:q.x,y:q.y}};
  // x.bad＝重なって置けない畝（動かしている畝の id、または描いている範囲なら 'draft'）、x.hit＝ぶつかる相手の畝
@@ -758,8 +757,8 @@ function vBeds(){
  if(mode==='rot')svg=mapInner(G,nid(past?pastBeds:GB),{faint:past&&!lastSnap,smallLab:true})+itemsSvg(rotItems(),G);
  else if(past)svg=mapInner(G,pastBeds,{faint:!lastSnap,smallLab:true})+itemsSvg(yearItems(fY).map(it=>({...it,lab:cropShort(it.crop)})),G);
  else svg=mapInner(G,GB,{mode});
- const tools=past?`<div class="tools mt"><button class="ghost${mode==='rot'?' on':''}" data-mode="rot">${mode==='rot'?'連作<wbr>チェックを<wbr>終える':'連作<wbr>チェック'}</button></div>`
-  :`<div class="tools mt t4"><button class="ghost" id="gset">名前・<wbr>大きさ・<wbr>下絵</button><button class="ghost${mode==='beds'?' on':''}" data-mode="beds">${mode==='beds'?'畝の管理を<wbr>終える':'畝の管理'}</button><button class="ghost${mode==='crops'?' on':''}" data-mode="crops">${mode==='crops'?'作付けの<wbr>配置を<wbr>終える':'作付けの<wbr>配置'}</button><button class="ghost${mode==='rot'?' on':''}" data-mode="rot">${mode==='rot'?'連作<wbr>チェックを<wbr>終える':'連作<wbr>チェック'}</button>${AI?'<button class="ghost wide" id="ai">写真から自動作成</button>':''}</div>`;
+ const tools=past?`<div class="tools mt"><button class="ghost${mode==='rot'?' on':''}" data-mode="rot">${mode==='rot'?'連作<wbr>チェック<wbr>を終える':'連作<wbr>チェック'}</button></div>`
+  :`<div class="tools mt t4"><button class="ghost" id="gset">名前・<wbr>大きさ・<wbr>下絵</button><button class="ghost${mode==='beds'?' on':''}" data-mode="beds">${mode==='beds'?'畝の管理を<wbr>終える':'畝の管理'}</button><button class="ghost${mode==='crops'?' on':''}" data-mode="crops">${mode==='crops'?'作付けの<wbr>配置を<wbr>終える':'作付けの<wbr>配置'}</button><button class="ghost${mode==='rot'?' on':''}" data-mode="rot">${mode==='rot'?'連作<wbr>チェック<wbr>を終える':'連作<wbr>チェック'}</button>${AI?'<button class="ghost wide" id="ai">写真から自動作成</button>':''}</div>`;
  return `<div class="yrnav ytop"><button class="ghost" id="fyprev" aria-label="前の年">‹</button><b>${fY}年</b><button class="ghost" id="fynext" aria-label="次の年">›</button>${isNow?'':'<button class="ghost" id="fynow">今年</button>'}</div>
  <h2 class="hq">菜園の見取り図${helpBtn('map','見取り図の使い方')}</h2>
  ${helpBox('map',`<p><b>畝の管理</b>：空いている所を指でなぞると畝やプランターを追加。ドラッグで移動、赤い丸で大きさ変更、タップで名前や寸法を編集できます（10cm単位）。作物を配置中の畝は、移動と大きさの変更はできません。ほかの畝とは重ねられません。幅（または長さ）がそろった畝の端まで描く・動かすと、連結・拡張できます。<b>作付け（半透明）や収穫済みの範囲（斜線）をタップすると、その部分だけ畝を撤去できます。</b></p><p><b>作付けの配置</b>：畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、赤い丸で範囲の変更、タップで野菜や株間を編集できます。畝の幅の方向は「全幅」か「半分」にそろい、半分ずつに別の野菜を植えられます。</p><p><b>年</b>：上で年を切り替えると、その年に畑にある作付けを出します（植えた年から収穫の目安の年まで）。先の年でも配置できます（植える予定になります）。今年より前の年は見るだけで、その年に植えていた場所を出します。畝の形は、その年に「途中経過」を残していればその時の形、なければ今の畝を薄く出します。</p><p><b>途中経過</b>：「＋ この時点を残す」で、今の畝と作付けをまるごと残せます（日付とメモ付き）。残したものをタップすると、その時の見取り図を見られます。</p><p><b>連作チェック</b>：見取り図を連作マップに切り替えます。野菜を選ぶと、同じ科の野菜をあけるべき年数のうちに育てた場所を赤く出します（畝の形を変えていても、場所で判定します）。選ばなければ、過去5年の作付けを年と一緒に出します（色が薄いほど古い）。</p>`)}
@@ -804,7 +803,7 @@ function itemsSvg(items,G){const u=Math.max(G.w,G.h),fs=u/24,sw=u/400;
 const ROT_YRS=5;
 // 連作チェックで調べる科：{f:科, r:目安の年数（科で選んだときは科の中で一番長いもの）, lo:一番短いもの, name:選んだもの}
 function rotTarget(){
- if(rotBy==='fam'){if(!rotFam)return null;const rs=CROPS.filter(c=>c.f===rotFam).map(c=>c.r);return rs.length?{f:rotFam,r:Math.max(...rs),lo:Math.min(...rs),name:rotFam}:null}
+ if(!CM[rotCrop]){if(!rotFam)return null;const rs=CROPS.filter(c=>c.f===rotFam).map(c=>c.r);return rs.length?{f:rotFam,r:Math.max(...rs),lo:Math.min(...rs),name:rotFam}:null}
  const c=CM[rotCrop];return c?{f:c.f,r:c.r,lo:c.r,name:c.b,crop:c}:null}
 // 科ごとの例の野菜（選ぶ欄の説明用）
 function famList(){const m=new Map();for(const c of CROPS){if(!m.has(c.f))m.set(c.f,[]);const l=m.get(c.f);if(!l.includes(c.b))l.push(c.b)}return[...m]}
@@ -821,13 +820,12 @@ function allRot(){const out=[];
  for(const p of S.plants){const b=bedOf(p.bed),py=parse(p.planted).getFullYear();if(b&&b.g===S.gid&&py<=fY&&fY-py<ROT_YRS)out.push({crop:p.crop,yr:py,now:!p.pend,plan:!!p.pend,...absA(b,p.area)})}
  return out}
 function rotBar(){const T=rotTarget(),hs=T?famHits(T.f,T.r,S.gid,null,fY,null):[],yrs=T&&(T.lo<2&&T.lo<T.r?`野菜によって違い、長いもので${T.r}年`:T.lo<T.r?`野菜によって${T.lo}〜${T.r}年`:`${T.r}年`);
- const pick=rotBy==='fam'?`<label>植えたい野菜の科<select id="rot-fam"><option value="">（選ばない）</option>${famList().map(([f,l])=>`<option value="${esc(f)}"${f===rotFam?' selected':''}>${esc(f)}（${esc(l.slice(0,3).join('・'))}${l.length>3?'など':''}）</option>`).join('')}</select></label>`
-  :`<label>植えたい野菜${cropPick('rot-crop',rotCrop,{empty:'（選ばない）'})}</label>`;
- return `<div class="rotbar"><div class="chips rotby"><span class="snl">選び方：</span><button class="chip" data-rotby="crop" aria-pressed="${rotBy==='crop'}">野菜で</button><button class="chip" data-rotby="fam" aria-pressed="${rotBy==='fam'}">科で</button></div>${pick}
+ const ex=T&&!T.crop?famList().find(([f])=>f===T.f)?.[1]||[]:[],fn=T&&(T.crop?esc(T.f):`${esc(T.f)}（${esc(ex.slice(0,3).join('・'))}${ex.length>3?'など':''}）`);
+ return `<div class="rotbar"><span class="rotl">植えたい野菜</span><div class="rotrow">${cropPick('rot-crop',rotCrop,{empty:'（選ばない）'})}<select id="rot-fam" aria-label="科"><option value="">科で選ぶ</option>${famList().map(([f])=>`<option value="${esc(f)}"${f===rotFam?' selected':''}>${esc(f)}</option>`).join('')}</select></div>
   <p class="hint" style="margin:4px 0 6px">${!T?`過去${ROT_YRS}年（${fY-ROT_YRS+1}〜${fY}年）の作付けを、植えた年と一緒に出しています（色が薄いほど古い）。植えたい野菜か科を選ぶと、連作になる場所を赤く出します。`
    :T.r<2?`${esc(T.crop?T.crop.b+'（'+T.f+'）':T.f)}は、連作をあまり気にしなくてよい${T.crop?'野菜':'科'}です。`
-   :hs.length?`<b style="color:var(--tomato)">赤い所</b>：${fY}年から見て${T.r}年のうちに${esc(T.f)}を育てた場所です（間があいた所ほど薄く出しています）。${esc(T.f)}は${yrs}ほど間をあけるのが目安です。なるべく赤くない所に植えましょう。`
-   :`${fY}年から見て${T.r}年のうちに${esc(T.f)}を育てた場所はありません。どこに植えても連作にはなりません。`}</p></div>`}
+   :hs.length?`<b style="color:var(--tomato)">赤い所</b>：${fY}年から見て${T.r}年のうちに${fn}を育てた場所です（間があいた所ほど薄く出しています）。${esc(T.f)}は${yrs}ほど間をあけるのが目安です。なるべく赤くない所に植えましょう。`
+   :`${fY}年から見て${T.r}年のうちに${fn}を育てた場所はありません。どこに植えても連作にはなりません。`}</p></div>`}
 // ---- 途中経過：S.snaps=[{id, g:見取り図, date, memo, w,h（その時の見取り図の大きさ）, beds:[{name,kind,x,y,w,h}], items:[{crop,name,pend,x,y,w,h}]}]
 const snapsOf=y=>(S.snaps||[]).filter(x=>x.g===S.gid&&parse(x.date).getFullYear()===y).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 function snapAdd(){const G=S.garden,GB=gBeds();
