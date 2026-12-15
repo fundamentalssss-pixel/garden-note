@@ -269,7 +269,7 @@ textarea{min-height:90px;resize:vertical}
 .day i{width:8px;height:8px;border-radius:50%;display:block}
 .day i.sq{border-radius:2px;background:var(--leaf)}
 .task.rt-fin{opacity:.55}
-.rt-s{display:flex;align-items:center;gap:6px}.rt-s select{width:auto}.rt-bs{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}.rt-bs legend{font-size:13px;color:var(--mute);padding:0 4px}.rt-b{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}.rt-b input{width:auto;min-height:0}
+.rt-s{display:flex;align-items:center;gap:6px}.rt-s select{width:auto}.rt-bs{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}.rt-bs legend{font-size:13px;color:var(--mute);padding:0 4px}.rt-b{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}.rt-b input{width:auto;min-height:0}.rt-cp{display:grid;gap:10px}.rt-cp .rt-b{align-items:flex-start}.rt-cp .rt-b input{margin-top:4px}.rt-cp small{display:block;color:var(--mute);font-size:12px;line-height:1.5}
 .day i.ring{background:none;border:2px solid var(--tomato)}
 :root{--w-sun:light-dark(#ffe27a,#6e5c12);--w-cloud:light-dark(#cfd4d9,#474d53);--w-rain:light-dark(#a8dcf5,#1e5470);--w-snow:light-dark(#f4f7fc,#8a95a6);--w-none:var(--bg)}
 .day .dt{display:flex;align-items:center;justify-content:center;gap:2px;width:100%}
@@ -1834,9 +1834,20 @@ function rtDates(r,from,to){const out=[];if(to>rtEnd(r))to=rtEnd(r);if(!r.every)
 // 次の予定日（今日より前のこともある＝遅れ）。一回のみで済んでいれば null
 function rtNext(r){if(!r.every)return r.last?null:r.start;let d=r.last?addD(r.last,r.every):r.start;for(let i=0;i<400&&!rtInSeason(r,d);i++)d=addD(d,r.every);return d>rtEnd(r)?null:d}
 function vRoutines(){const L=(S.routines||[]).filter(r=>rtY(r)===calY);
- return `<h2 class="hq">その他の管理${helpBtn('rt','その他の管理の説明')}</h2>${helpBox('rt','<p>栽培している野菜に関係なく、畑全体や一部の畝で行う作業です（定期的なものも、一回のみのものも）。行う日は「今日」と月ごとのカレンダーに出ます。</p><p>作業は年ごとです。上で選んだ年の作業だけが出て、予定もその年の12月31日までです（11月〜2月のように年をまたぐ時期は、その年の1〜2月と11〜12月）。次の年も行う作業は、次の年を選んで追加してください。</p>')}
+ return `<h2 class="hq">その他の管理${helpBtn('rt','その他の管理の説明')}</h2>${helpBox('rt','<p>栽培している野菜に関係なく、畑全体や一部の畝で行う作業です（定期的なものも、一回のみのものも）。行う日は「今日」と月ごとのカレンダーに出ます。</p><p>作業は年ごとです。上で選んだ年の作業だけが出て、予定もその年の12月31日までです（11月〜2月のように年をまたぐ時期は、その年の1〜2月と11〜12月）。次の年も行う作業は、次の年を選んで追加するか、「前の年から写す」でまとめて写せます。</p>')}
  ${L.length?`<div class="list">${L.map(r=>{const past=calY<YEAR(),n=rtNext(r),d=n?diff(n,todayS()):0;return `<div class="task${n&&!past?'':' rt-fin'}" data-rt="${r.id}" role="button" tabindex="0"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(r.name)}</b><span>${rtEvery(r.every)}${r.every?'・'+rtSeason(r):''}・${esc(rtTarget(r))} · </span><span class="${d<0?'late':''}">${past?(r.last?md(r.last)+(r.every?'に最後に済':'に済'):'済の記録なし'):n?(r.every?'次は':'')+md(n)+(d<0?'（'+(-d)+'日遅れ）':d===0?'（今日）':''):r.every?'この年の予定は終わり':md(r.last)+'に済'}</span></div></div>`}).join('')}</div>`:`<p class="hint">${calY}年のその他の管理はまだありません。</p>`}
- <div class="row" style="margin-top:8px"><button class="ghost" id="addrt">＋ 作業を追加</button></div>`}
+ <div class="row" style="margin-top:8px"><button class="ghost" id="addrt">＋ 作業を追加</button>${(S.routines||[]).some(r=>rtY(r)===calY-1)?`<button class="ghost" id="rtcopy">前の年から写す</button>`:''}</div>`}
+// 前の年（calY-1）の作業を、日付を1年ずらして calY へまとめて写す。選んだものだけ。この年に同じ名前の作業があるものは、はじめは選ばない
+function rtCopyForm(){const y=calY,src=(S.routines||[]).filter(r=>rtY(r)===y-1),have=new Set((S.routines||[]).filter(r=>rtY(r)===y).map(r=>r.name));
+ const sh0=d=>{const[,m,dd]=d.split('-');return y+'-'+m+'-'+(m==='02'&&dd==='29'?'28':dd)};
+ // 時期を決めた定期の作業は、その年の時期の初めの日から（前の年に途中から始めた作業も、その年は時期のはじめから）
+ const sh=r=>r.every&&r.season?y+'-'+String(r.season[0]>r.season[1]?1:r.season[0]).padStart(2,'0')+'-01':sh0(r.start);
+ open(`<h3>前の年から写す<small>${y-1}年 → ${y}年</small></h3>
+  <p class="hint" style="margin:0">写す作業を選んでください。日付は1年後にずらします（時期を決めた作業は、その時期の初めの日から）。「前回行った日」は空にします。</p>
+  <div class="rt-cp">${src.map(r=>`<label class="rt-b"><input type="checkbox" name="cp" value="${r.id}"${have.has(r.name)?'':' checked'}><span><b>${esc(r.name)}</b><small>${rtEvery(r.every)}${r.every?'・'+rtSeason(r):''}・${esc(rtTarget(r))} · ${r.every?'最初の日':'行う日'} ${md(sh(r))}${have.has(r.name)?'<br>（'+y+'年にも同じ名前の作業があります）':''}</small></span></label>`).join('')}</div>`,
+ fd=>{const ids=new Set(fd.getAll('cp'));if(!ids.size){toast('写す作業を選んでください',false);return false}
+  const bs=new Set(S.beds.map(b=>b.id));
+  mutate(ids.size+'件の作業を写しました',()=>{for(const r of src)if(ids.has(r.id))S.routines.push({...r,id:uid(),start:sh(r),season:r.season?[...r.season]:null,beds:(r.beds||[]).filter(id=>bs.has(id)),last:null})})})}
 function rtForm(r){const isNew=!r;r=r||{name:'',every:7,start:calY===YEAR()?todayS():calY+'-01-01',season:null,beds:[],last:null};const y=rtY(r),yr=`min="${y}-01-01" max="${y}-12-31"`;
  const mo=(nm,v,first)=>`<select name="${nm}"><option value="">${first}</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}"${v===i+1?' selected':''}>${i+1}月</option>`).join('')}</select>`;
  const beds=S.beds.map(b=>`<label class="rt-b"><input type="checkbox" name="bed" value="${b.id}"${(r.beds||[]).includes(b.id)?' checked':''}>${S.gardens?.length>1?esc(gOf(b)?.name||'')+'・':''}${esc(b.name)}</label>`).join('');
@@ -1882,6 +1893,7 @@ view.addEventListener('click',e=>{
  if(el=q('[data-do]')){const p=S.plants.find(x=>x.id===el.dataset.id),k=el.dataset.do;mutate(label(p)+'の'+TYPES[k][0]+'を記録',()=>{if(k==='water')p.lastWater=t;else p.lastFert=t;S.logs.push({id:uid(),date:t,type:k,crop:p.crop,bed:p.bed,text:''})})}
  else if(el=q('[data-rtdone]')){const r=(S.routines||[]).find(x=>x.id===el.dataset.rtdone);if(r)mutate(r.name+'を記録しました',()=>{r.last=t;S.logs.push({id:uid(),date:t,type:'work',crop:'',bed:r.beds?.length===1?r.beds[0]:'',text:r.name+(r.beds?.length>1?'（'+rtTarget(r)+'）':'')})})}
  else if(el=q('#addrt'))rtForm();
+ else if(el=q('#rtcopy'))rtCopyForm();
  else if(el=q('[data-rt]'))rtForm((S.routines||[]).find(x=>x.id===el.dataset.rt));
  else if(el=q('[data-task]'))mutate('完了しました',()=>{const k=S.tasks.find(x=>x.id===el.dataset.task);S.tasks=S.tasks.filter(x=>x!==k);S.logs.push({id:uid(),date:t,type:'work',crop:'',bed:S.beds[0]?.id,text:k.title})});
  else if(el=q('[data-deltask]'))mutate('予定を削除しました',()=>S.tasks=S.tasks.filter(x=>x.id!==el.dataset.deltask));
