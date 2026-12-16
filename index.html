@@ -1600,18 +1600,9 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
   const was=L.hidden,dg=inp.closest('dialog');
   if(!dg){if(was){const row=inp.closest('.rotrow')||inp.closest('.cp');row.classList.add('cp-host');row.append(L);L.classList.add('cp-fl')}L.hidden=false;inp.setAttribute('aria-expanded','true');showOn(L);if(was)fitOnce(inp);return}
   if(was){const sc=scroller(inp);inp._sv={sc,top:sc?sc.scrollTop:scrollY};/* 一覧はいつも欄のすぐ上。隣に欄が並ぶ行なら、開いている間は隣の欄をしまい、この欄を行の幅いっぱいにする */const row=inp.closest('.two,.pe-top,.rotrow'),cp=inp.closest('.cp');if(row&&cp.offsetWidth<row.offsetWidth*.8){row.classList.add('cpw');[...row.children].find(c=>c.contains(inp))?.classList.add('cpme')}cp.before(L)}L.hidden=false;inp.setAttribute('aria-expanded','true');if(was)lift(inp);showOn(L)};
- // ダイアログの外の欄：1回目はキーボードが出きってから1回だけ、欄がキーボードのすぐ上に来るよう画面を動かす。
- // 何度も動かし直すと iPhone 自身の動きとぶつかってガタガタするため、1回きり。キーボードがすでに出ていれば少し待ってすぐ
- // 2回目からは、前に覚えたキーボードの高さ（kbH）で押した時にすぐ動かし、出きった後にずれていた時だけ合わせ直す
- let kbH=0;
- const fitOnce=inp=>{const vv=window.visualViewport;if(!vv)return;let t=0,done=false;
-  const go=()=>{if(done)return;done=true;vv.removeEventListener('resize',on);if(document.activeElement!==inp||list(inp).hidden)return;
-   if(vv.height<innerHeight-100)kbH=innerHeight-vv.height;
-   const dy=inp.getBoundingClientRect().bottom-(vis().bot-KB);if(Math.abs(dy)>4)scrollBy(0,dy)};
-  const on=()=>{clearTimeout(t);t=setTimeout(go,250)};
-  if(vv.height<innerHeight-100){t=setTimeout(go,80);return}
-  if(kbH){const dy=inp.getBoundingClientRect().bottom-(innerHeight-kbH-KB);if(Math.abs(dy)>4)scrollBy(0,dy)}
-  vv.addEventListener('resize',on);setTimeout(()=>{if(!done){done=true;vv.removeEventListener('resize',on)}},2000)};
+ // ダイアログの外の欄：押した時に1回だけ、一覧の上の端が画面の一番上の少し下に来るよう画面を動かす。
+ // 一覧（5行）と欄は画面の上の方に収まり、キーボードがいちばん高くても重ならない（キーボードの高さを待たなくてよい。利用者の案）
+ const fitOnce=inp=>{const L=list(inp),dy=L.getBoundingClientRect().top-(vis().top+8);if(Math.abs(dy)>4)scrollBy(0,dy)};
  // 選んでいる候補が見えるよう、一覧の中だけを動かす（scrollIntoView はページまで動かすので使わない）
  const showOn=L=>{const on=L.querySelector('.on');if(!on)return;const lr=L.getBoundingClientRect(),or=on.getBoundingClientRect();if(or.top<lr.top)L.scrollTop-=lr.top-or.top;else if(or.bottom>lr.bottom)L.scrollTop+=or.bottom-lr.bottom};
  // 一覧は浮かせず、欄の上にページの一部として出す（ページと一緒に動くので、スクロールしても欄からずれない・欄にかぶらない）。
