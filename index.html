@@ -410,8 +410,27 @@ function sample(){
 }
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const loadedOK=!!(S&&S.beds);// 保存データを読めた（読めずにサンプルにしたときは、写真の片付けをしない）
 if(!S||!S.beds)S=sample();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('保存できませんでした（容量不足の可能性）',false);return false}};
+
+// ---- 写真の保存場所：写真（日記の写真・見取り図の下絵）はブラウザの IndexedDB に Blob で置き、S には "img:番号" だけを入れる
+// 表示は imgSrc(値)。起動時に全部読み込んで表示用の URL を作る。S から使われなくなった写真は、次に開いたときに消す（「元に戻す」で戻せるように）
+const IMG={};// 番号 → 表示用の URL
+const idb=new Promise((ok,ng)=>{try{const r=indexedDB.open('garden-note-img',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)}catch(e){ng(e)}});
+const imgTx=(mode,f)=>idb.then(db=>new Promise((ok,ng)=>{const t=db.transaction('img',mode),r=f(t.objectStore('img'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ng(t.error)}));
+const imgSrc=v=>!v?'':v.startsWith('img:')?IMG[v.slice(4)]||'':v;
+async function imgPut(blob,id=uid()+uid()){await imgTx('readwrite',s=>s.put(blob,id));if(IMG[id])URL.revokeObjectURL(IMG[id]);IMG[id]=URL.createObjectURL(blob);return 'img:'+id}
+const imgRefs=o=>[...(o.logs||[]).map(l=>l.photo),...(o.gardens||[]).map(g=>g.bg)].filter(v=>v&&v.startsWith('img:')).map(v=>v.slice(4));
+// 記録の中に直接入っている画像（data:）を写真の保存場所へ移す
+async function imgIn(o){const mv=async v=>v&&v.startsWith('data:')?imgPut(await (await fetch(v)).blob()):v;
+ for(const l of o.logs||[])l.photo=await mv(l.photo);for(const g of o.gardens||[])g.bg=await mv(g.bg)}
+(async()=>{try{navigator.storage?.persist?.();// 空きが少ないときにブラウザが勝手に消さないよう頼む
+ const used=new Set(imgRefs(S)),keys=await imgTx('readonly',s=>s.getAllKeys()),vals=await imgTx('readonly',s=>s.getAll());
+ const del=[];keys.forEach((k,i)=>{if(used.has(k)||!loadedOK)IMG[k]=URL.createObjectURL(vals[i]);else del.push(k)});
+ if(del.length)await imgTx('readwrite',s=>{for(const k of del)s.delete(k)});
+ const j=JSON.stringify(S);await imgIn(S);if(JSON.stringify(S)!==j)save();
+ if(keys.length||j.includes('"data:'))render()}catch(e){}})();
 
 // ---- 取り消し
 let undoSnap=null,tt;
@@ -654,7 +673,7 @@ function mapInner(G,beds,o={}){
  const W=G.w,H=G.h,u=Math.max(W,H),fs=u/24,sw=u/400,ink=o.dark?'#fff':'var(--ink)',M=mapM(G);
  let s=`${o.dark?`<rect x="${-M.l}" y="${-M.t}" width="${W+M.l+M.r}" height="${H+M.t+M.b}" fill="#2a2a2a"/>`:''}<rect width="${W}" height="${H}" fill="${o.dark?'#000':'var(--grass)'}"/>`;
  if(o.dark)beds=[];
- if(G.bg&&!o.noBg&&!o.dark)s+=`<image href="${esc(G.bg)}" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${+G.op||.5}"/>`;
+ if(imgSrc(G.bg)&&!o.noBg&&!o.dark)s+=`<image href="${esc(imgSrc(G.bg))}" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${+G.op||.5}"/>`;
  if(o.edit||o.mode){// 10cm（区画がそろう単位）・50cm・1mの3段階の線
   const gl=(id,st,op,w)=>`<pattern id="${id}" width="${st}" height="${st}" patternUnits="userSpaceOnUse"><path d="M${st} 0V${st}H0" fill="none" stroke="currentColor" stroke-opacity="${op}" stroke-width="${w}"/></pattern>`;
   s+=`<defs>${gl('g10',10,.13,sw*.4)}${gl('g50',50,.22,sw*.7)}${gl('g100',100,.35,sw*1.1)}</defs>`+['g10','g50','g100'].map(id=>`<rect width="${W}" height="${H}" fill="url(#${id})"/>`).join('')}
@@ -873,7 +892,7 @@ function vLog(){
  ${tv.length?`<div class="hv">${tv.map(([n,v])=>`<div><b>${esc(n)}</b><i style="width:${v/mx*100}%"></i><span>${v.toFixed(1)}kg</span></div>`).join('')}</div>`:'<div class="empty">収穫を記録すると、ここに野菜ごとの量が並びます。</div>'}
  <h2>栽培日記</h2>
  <div class="chips">${[['all','すべて'],...Object.entries(TYPES).map(([k,v])=>[k,v[0]])].map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${filt===k}">${n}</button>`).join('')}</div>
- <div class="list">${ls.length?ls.map(l=>`<div class="entry" data-log="${l.id}"><div><div class="meta"><span class="tag" style="background:${TYPES[l.type][1]}">${TYPES[l.type][0]}</span>${md(l.date)}${bedOf(l.bed)?' · '+esc(bedOf(l.bed).name):''}</div><b>${esc(l.crop||'')}${l.qty?' '+esc(l.qty)+'kg':''}</b><p>${esc(l.text)}</p></div>${l.photo?`<img src="${esc(l.photo)}" alt="${esc(l.crop)}の写真">`:''}</div>`).join(''):'<div class="empty">まだ記録がありません。右下の＋から書けます。</div>'}</div>`;
+ <div class="list">${ls.length?ls.map(l=>`<div class="entry" data-log="${l.id}"><div><div class="meta"><span class="tag" style="background:${TYPES[l.type][1]}">${TYPES[l.type][0]}</span>${md(l.date)}${bedOf(l.bed)?' · '+esc(bedOf(l.bed).name):''}</div><b>${esc(l.crop||'')}${l.qty?' '+esc(l.qty)+'kg':''}</b><p>${esc(l.text)}</p></div>${imgSrc(l.photo)?`<img src="${esc(imgSrc(l.photo))}" alt="${esc(l.crop)}の写真">`:''}</div>`).join(''):'<div class="empty">まだ記録がありません。右下の＋から書けます。</div>'}</div>`;
 }
 
 // ---- 画面：カレンダー
@@ -1397,7 +1416,7 @@ function vMonth(){
   ...jt(sj).map(([k,nm,col,ns])=>`<div class="task"><div class="ic" style="background:${col}"></div><div class="t"><b>${nm}：${ns.map(esc).join('、')}</b><span>${junName(sj)}の作業の予定</span></div></div>`),...(sx?[`<div class="task"><div class="ic wx" style="background:linear-gradient(to bottom right,var(--w-${sx.am||'none'}) 50%,var(--w-${sx.pm||'none'}) 50%)"></div><div class="t"><b>午前 ${WLAB[sx.am]||'—'}・午後 ${WLAB[sx.pm]||'—'}　<span class="hi">最高 ${sx.max.toFixed(1)}℃</span>　<span class="lo">最低 ${sx.min.toFixed(1)}℃</span></b><span>降水量 ${sx.p!=null?sx.p.toFixed(1)+'mm':'—'}${selDay>todayS()?'（予報）':''}</span></div></div>`]:[]),...e.tasks.map(k=>`<div class="task"><div class="ic" style="color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(k.title)}</b><span>予定</span></div></div>`),
   ...(e.rt||[]).map(r=>`<div class="task" data-rt="${r.id}" role="button" tabindex="0"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(r.name)}</b><span>その他の管理・${esc(rtTarget(r))}</span></div></div>`),
   ...e.harv.map(p=>`<div class="task"><div class="ic" style="background:${CM[p.crop].c}"></div><div class="t"><b>${esc(label(p))}の収穫目安</b><span>${esc(bedOf(p.bed)?.name)} · ${md(p.planted)}に植えた株</span></div></div>`),
-  ...e.logs.map(l=>`<div class="entry" data-log="${l.id}"><div><div class="meta"><span class="tag" style="background:${TYPES[l.type][1]}">${TYPES[l.type][0]}</span>${esc(bedOf(l.bed)?.name||'')}</div><b>${esc(l.crop||'')}${l.qty?' '+esc(l.qty)+'kg':''}</b><p>${esc(l.text)}</p></div>${l.photo?`<img src="${esc(l.photo)}" alt="">`:''}</div>`)];
+  ...e.logs.map(l=>`<div class="entry" data-log="${l.id}"><div><div class="meta"><span class="tag" style="background:${TYPES[l.type][1]}">${TYPES[l.type][0]}</span>${esc(bedOf(l.bed)?.name||'')}</div><b>${esc(l.crop||'')}${l.qty?' '+esc(l.qty)+'kg':''}</b><p>${esc(l.text)}</p></div>${l.photo&&imgSrc(l.photo)?`<img src="${esc(imgSrc(l.photo))}" alt="">`:''}</div>`)];
  return `<h2 class="hq">月ごとのカレンダー${helpBtn('mon','月ごとのカレンダーの説明')}</h2>${helpBox('mon',`<p>日付の下の丸は記録（水やり・追肥・収穫・観察・作業）、■は予定（「＋ 予定」で入れたものと、その他の管理）、○は収穫の目安です。日付の下の線は旬ごとの作付け計画（種まき・植え付け・収穫）です。日付をタップすると、下にその日の記録や予定が出ます。見出しの横の「＋ 記録」「＋ 予定」で、その日の記録を書いたり予定を入れたりできます。</p>${S.loc?`<p>${esc(S.loc.name)}の天気を日付の背景の色で出します。左上が午前（6〜12時）、右下が午後（12〜18時）の天気です。色の薄い日は予報です。所在地は設定タブで変えられます。</p>`:'<p>設定タブで所在地を入れると、毎日の天気と最高・最低気温が表示されます。</p>'}`)}
  <div class="mhead"><button class="ghost" id="mprev" aria-label="前の月">‹</button><b>${mY}年${mM+1}月</b><button class="ghost" id="mnext" aria-label="次の月">›</button><button class="ghost" id="mtoday">今日</button></div>
  <div class="key"><span class="kg"><em>記録：</em><b style="color:${TYPES.water[1]}">● 水やり</b><b style="color:${TYPES.fert[1]}">● 追肥</b><b style="color:${TYPES.harvest[1]}">● 収穫</b><b style="color:${TYPES.note[1]}">● 観察</b><b style="color:${TYPES.work[1]}">● 作業</b></span><span class="kg"><em>予定：</em><b style="color:var(--leaf)">■ 予定</b><b style="color:var(--tomato)">○ 収穫目安</b></span><span class="kg"><em>計画：</em><b style="color:var(--soil)"><u class="kl" style="background:var(--soil)"></u>種まき</b><b style="color:var(--leaf)"><u class="kl" style="background:var(--leaf)"></u>植え付け</b><b style="color:var(--tomato)"><u class="kl" style="background:var(--tomato)"></u>収穫</b></span>${S.loc?`<span class="kg wkey"><em>天気：</em><span><i style="background:var(--w-sun)"></i>晴れ</span><span><i style="background:var(--w-cloud)"></i>曇り</span><span><i style="background:var(--w-rain)"></i>雨</span><span><i style="background:var(--w-snow)"></i>雪</span></span>`:''}</div>
@@ -1877,7 +1896,7 @@ ${helpTop('bcopy')}
 }
 // 画像を縮小（長辺 max px の JPEG）
 function shrink(file,max,q=.75){return new Promise((ok,ng)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(im.src);
- const url=cv.toDataURL('image/jpeg',q);cv.toBlob(blob=>ok({url,blob,w:cv.width,h:cv.height}),'image/jpeg',q)};im.onerror=ng;im.src=URL.createObjectURL(file)})}
+ cv.toBlob(blob=>blob?ok({blob,w:cv.width,h:cv.height}):ng(),'image/jpeg',q)};im.onerror=ng;im.src=URL.createObjectURL(file)})}
 // ---- 地域の自動判定：種袋の地域区分に近い都道府県ごとの区分を基本に、標高で補正する
 // 県庁所在地の緯度経度（現在地から都道府県を推定するのに使う）
 const PREF={北海道:[43.06,141.35],青森:[40.82,140.74],岩手:[39.70,141.15],宮城:[38.27,140.87],秋田:[39.72,140.10],山形:[38.24,140.36],福島:[37.75,140.47],茨城:[36.34,140.45],栃木:[36.57,139.88],群馬:[36.39,139.06],埼玉:[35.86,139.65],千葉:[35.61,140.12],東京:[35.69,139.69],神奈川:[35.45,139.64],新潟:[37.90,139.02],富山:[36.70,137.21],石川:[36.59,136.63],福井:[36.07,136.22],山梨:[35.66,138.57],長野:[36.65,138.18],岐阜:[35.39,136.72],静岡:[34.98,138.38],愛知:[35.18,136.91],三重:[34.73,136.51],滋賀:[35.00,135.87],京都:[35.02,135.76],大阪:[34.69,135.52],兵庫:[34.69,135.18],奈良:[34.69,135.83],和歌山:[34.23,135.17],鳥取:[35.50,134.24],島根:[35.47,133.05],岡山:[34.66,133.93],広島:[34.40,132.46],山口:[34.19,131.47],徳島:[34.07,134.56],香川:[34.34,134.04],愛媛:[33.84,132.77],高知:[33.56,133.53],福岡:[33.61,130.42],佐賀:[33.25,130.30],長崎:[32.74,129.87],熊本:[32.79,130.74],大分:[33.24,131.61],宮崎:[31.91,131.42],鹿児島:[31.56,130.56],沖縄:[26.21,127.68]};
@@ -1940,7 +1959,7 @@ function gardenForm(isNew){
   <label>名前<input id="g-n" name="name" value="${esc(G.name||'')}" ${isNew?`placeholder="空欄なら「${autoGardenName()}」" maxlength="20">`:'placeholder="例：庭の畑、南の花壇、ベランダ" maxlength="20" required>'}</label>
   <div class="two"><label>横幅（m）<input id="g-w" type="number" min="1" max="50" step="0.1" name="w" value="${G.w/100}" required></label><label>奥行き（m）<input id="g-h" type="number" min="1" max="50" step="0.1" name="h" value="${G.h/100}" required></label></div>
   <label>下絵にする写真<input id="g-bg" type="file" accept="image/*"></label>
-  <img id="g-prev" alt="" style="max-height:140px;border-radius:10px;${bg?'':'display:none'}" src="${esc(bg)}">
+  <img id="g-prev" alt="" style="max-height:140px;border-radius:10px;${imgSrc(bg)?'':'display:none'}" src="${esc(imgSrc(bg))}">
   <label>下絵の濃さ<input id="g-op" type="range" min="0.1" max="1" step="0.05" name="op" value="${G.op||.5}"></label>
   <div class="row"><button type="button" class="ghost" id="g-ratio">写真の縦横比に合わせる</button><button type="button" class="ghost danger" id="g-rm">下絵を外す</button></div>
   ${!isNew&&S.gardens.length>1?TB('g-del','trash','削除',' danger'):''}`,
@@ -1951,8 +1970,8 @@ function gardenForm(isNew){
   // 削除：中の畝・プランターと、そこに植えている作付けも消える（「元に戻す」で取り消せる）
   const del=frm.querySelector('#g-del');if(del)del.onclick=async()=>{if(!await askBox(`「${G.name}」を削除します。${nb?`中の畝・プランター${nb}件と、そこに植えている野菜の記録も消えます。`:''}過去の作付けの記録（連作チェック用）と途中経過も消えます。よろしいですか？`,{ok:'削除する',danger:true}))return;
    dlg.close();mutate(G.name+'を削除しました',()=>{const ids=new Set(gBeds().map(b=>b.id));S.beds=S.beds.filter(b=>!ids.has(b.id));S.plants=S.plants.filter(p=>!ids.has(p.bed));S.past=PAST().filter(h=>h.g!==S.gid);S.snaps=(S.snaps||[]).filter(x=>x.g!==S.gid);S.gardens=S.gardens.filter(g=>g.id!==S.gid);S.gid=S.gardens[0].id})};
-  if(bg){const im=new Image();im.onload=()=>ratio=im.height/im.width;im.src=bg}
-  frm.querySelector('#g-bg').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=await shrink(f,1200);bg=r.url;ratio=r.h/r.w;pv.src=bg;pv.style.display=''}catch(x){toast('写真を読み込めませんでした',false)}};
+  if(imgSrc(bg)){const im=new Image();im.onload=()=>ratio=im.height/im.width;im.src=imgSrc(bg)}
+  frm.querySelector('#g-bg').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=await shrink(f,1200);bg=await imgPut(r.blob);ratio=r.h/r.w;pv.src=imgSrc(bg);pv.style.display=''}catch(x){toast('写真を読み込めませんでした',false)}};
   frm.querySelector('#g-ratio').onclick=()=>{if(!ratio)return toast('先に下絵の写真を選んでください',false);const w=+frm.querySelector('#g-w').value;frm.querySelector('#g-h').value=(w*ratio).toFixed(1)};
   frm.querySelector('#g-rm').onclick=()=>{bg='';pv.style.display='none'}});
 }
@@ -2014,14 +2033,14 @@ function logForm(l,p,type,date){
   <div class="two"><label>野菜${cropPick('l-crop',l.crop,{name:'crop',empty:'（全体）'})}</label><label>場所<select id="l-bed" name="bed">${bedOpts(l.bed)}</select></label></div>
   <label id="l-qw">収穫量（kg）<input id="l-qty" type="number" step="0.1" min="0" name="qty" value="${esc(l.qty)}"></label>
   <label>メモ<textarea id="l-text" name="text" placeholder="様子や気づいたこと">${esc(l.text)}</textarea></label>
-  <label>写真<input id="l-photo" type="file" accept="image/*"></label><img id="l-prev" alt="" style="max-height:140px;border-radius:10px;${photo?'':'display:none'}" src="${esc(photo)}">
+  <label>写真<input id="l-photo" type="file" accept="image/*"></label><img id="l-prev" alt="" style="max-height:140px;border-radius:10px;${imgSrc(photo)?'':'display:none'}" src="${esc(imgSrc(photo))}">
   ${isNew?'':TB('l-del','trash','削除',' danger')}`,
  fd=>{const o=Object.fromEntries(fd);o.qty=o.type==='harvest'&&o.qty?+o.qty:'';o.photo=photo;
   mutate(isNew?'記録しました':'更新しました',()=>{if(isNew){S.logs.push({id:uid(),...o});
    const pl=S.plants.find(x=>x.crop===o.crop&&x.bed===o.bed);if(pl&&o.type==='fert')pl.lastFert=o.date}
    else Object.assign(S.logs.find(x=>x.id===l.id),o)})},
  ()=>{const ty=frm.querySelector('#l-type'),qw=frm.querySelector('#l-qw');const sh=()=>qw.style.display=ty.value==='harvest'?'':'none';sh();ty.onchange=sh;
-  frm.querySelector('#l-photo').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);photo=cv.toDataURL('image/jpeg',.7);const pv=frm.querySelector('#l-prev');pv.src=photo;pv.style.display='';URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};
+  frm.querySelector('#l-photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{photo=await imgPut((await shrink(f,640,.7)).blob);const pv=frm.querySelector('#l-prev');pv.src=imgSrc(photo);pv.style.display=''}catch(x){toast('写真を読み込めませんでした',false)}};
   if(!isNew)frm.querySelector('#l-del').onclick=()=>{dlg.close();mutate('記録を削除しました',()=>S.logs=S.logs.filter(x=>x.id!==l.id))}});
 }
 function taskForm(date){
@@ -2100,17 +2119,36 @@ function addMenu(){
   frm.querySelector('#m-plant').onclick=()=>{dlg.close();S.beds.length?plantForm(null,(gBeds()[0]||S.beds[0]).id):bedForm()}});
 }
 function backupForm(){
- open(`<h3>バックアップ・復元</h3><p style="margin:0;font-size:14px;color:var(--mute)">下の文字をコピーして保存しておけば、別の端末やブラウザに貼り付けて復元できます。</p>
-  <textarea id="bk" name="data" style="min-height:160px">${esc(JSON.stringify(S))}</textarea><div class="row"><button type="button" class="ghost" id="bk-copy">コピー</button><button type="button" class="ghost" id="bk-paste">貼り付け</button><button type="button" class="ghost" id="bk-clear">空にする</button></div>`,
- fd=>{// スマホで写すと崩れやすい所を直してから読む：前後の余分な文字、折り返しで入った改行、“ ” などの引用符
-  let t=String(fd.get('data')||'').replace(/[“”„‟″＂]/g,'"').replace(/[\r\n\u2028\u2029]+/g,'');const end=t.trim().endsWith('}')||/\}\s*\S{0,20}$/.test(t.trim()),a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a)t=t.slice(a,b+1);
-  try{const o=JSON.parse(t);if(!o.beds)throw 0;mutate('復元しました',()=>{S=o})}
-  catch(e){const n=String(fd.get('data')||'').length;toast(!n?'貼り付けた文字がありません':`読み込めませんでした（${n}文字）。`+(end?'ほかの文字が混ざっているようです':'途中で切れているようです。最後まで写せているか確かめてください'),false);return false}},
- ()=>{frm.querySelector('.primary span').textContent='復元';frm.querySelector('#bk-copy').onclick=async()=>{try{await navigator.clipboard.writeText(frm.querySelector('#bk').value);toast('コピーしました',false)}catch(e){frm.querySelector('#bk').select();toast('選択しました。手動でコピーしてください',false)}};
-  const bk=frm.querySelector('#bk');
-  frm.querySelector('#bk-clear').onclick=()=>{bk.value='';bk.focus()};
-  // コピーしておいた文字を読み込んで入れ替える（ブラウザが許さないときは、空にして貼り付けてもらう）
-  frm.querySelector('#bk-paste').onclick=async()=>{try{const v=await navigator.clipboard.readText();if(!v.trim())throw 0;bk.value=v;toast('貼り付けました。「復元」を押してください',false)}catch(e){bk.value='';bk.focus();toast('空にしました。ここに貼り付けてください',false)}}});
+ const n=new Set(imgRefs(S).filter(k=>IMG[k])).size;
+ open(`<h3>バックアップ・復元</h3><p style="margin:0;font-size:14px;color:var(--mute)">「書き出す」でファイルを作って保存しておけば、別の端末やブラウザでも「読み込む」から復元できます。</p>
+  <label class="rt-b"><input type="checkbox" id="bk-img"${n?' checked':' disabled'}>写真も含める（${n?n+'枚':'写真はありません'}）</label>
+  <div class="row"><button type="button" class="ghost" id="bk-out">書き出す</button><button type="button" class="ghost" id="bk-in">読み込む</button></div>
+  <input type="file" id="bk-file" accept=".json,application/json,.txt,text/plain" hidden>`,
+ ()=>{},
+ ()=>{frm.querySelector('.pe-hd .primary')?.remove();
+  frm.querySelector('#bk-out').onclick=()=>backupOut(frm.querySelector('#bk-img').checked);
+  const fi=frm.querySelector('#bk-file');frm.querySelector('#bk-in').onclick=()=>{fi.value='';fi.click()};
+  fi.onchange=()=>{if(fi.files[0])backupIn(fi.files[0])}});
+}
+// 書き出し：S をそのまま JSON に。写真を含めるときは images（番号 → data: の画像）を足す
+async function backupOut(withImg){
+ const o=JSON.parse(JSON.stringify(S));
+ if(withImg){o.images={};for(const k of new Set(imgRefs(S))){const b=await imgTx('readonly',s=>s.get(k));if(b)o.images[k]=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)})}}
+ const f=new File([JSON.stringify(o)],`garden-note_${todayS()}${withImg?'':'_nophoto'}.json`,{type:'application/json'});
+ // ファイル名は英数字だけ（日本語の名前は、ブラウザによって「download」に変わることがある）
+ // スマホは共有の画面（「ファイルに保存」など）を出す。パソコンや共有できないときはダウンロード
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+ toast('書き出しました',false);
+}
+// 読み込み：書き出したファイル（前の形の、文字を写したファイルも）。写真は写真の保存場所へ移してから入れ替える
+async function backupIn(file){
+ let o;try{let t=(await file.text()).replace(/[“”„‟″＂]/g,'"');const a=t.indexOf('{'),b=t.lastIndexOf('}');o=JSON.parse(t.slice(a,b+1));if(!o.beds)throw 0}
+ catch(e){toast('このファイルは読み込めませんでした',false);return}
+ if(!await askBox('今のデータをこのファイルの中身に置き換えます。よろしいですか？',{ok:'置き換える',danger:true}))return;
+ try{for(const[k,v]of Object.entries(o.images||{}))await imgPut(await (await fetch(v)).blob(),k);delete o.images;await imgIn(o)}
+ catch(e){toast('写真を読み込めませんでした',false);return}
+ dlg.close();mutate('復元しました',()=>{S=o});
 }
 
 // ---- 操作
