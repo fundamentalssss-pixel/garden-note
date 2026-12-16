@@ -737,7 +737,8 @@ function bindMap(){
   else if(x.m==='pn'){if(!(x.a&&x.a.w>=10&&x.a.h>=10))draw();else if(overlaps(x.b.id,x.a).length){draw();toast('ほかの作付けと重なる範囲には植えられません。空いている所をなぞってください。',false)}else plantForm(null,x.b.id,x.a)}
   else if(x.pl&&['x','y','w','h'].every(k=>x.pl.area[k]===x.o[k])){draw();if(x.blocked)toast('ほかの作付けと重なる所へは動かせません',false)}
   else{undoSnap=x.snap;save();render();toast((x.m==='m'||x.m==='pm'?'移動しました':'大きさを変えました')+(x.blocked?'（ほかの作付けと重なる所へは動かせません）':''))}};
- svg.onpointercancel=()=>{if(d){if(d.m==='m'||d.m==='r')Object.assign(d.b,d.o);if(d.pl)Object.assign(d.pl.area,d.o)}d=null;draw()};
+ // 指の操作が取りやめになったとき（図の上からスクロールしたときなど）：動かしている途中のものだけ元に戻す。何も動かしていなければ描き直さない（連作チェックや過去の年の図が、今の図に置き換わってしまうため）
+ svg.onpointercancel=()=>{if(!d)return;if(d.m==='m'||d.m==='r')Object.assign(d.b,d.o);if(d.pl)Object.assign(d.pl.area,d.o);d=null;draw()};
 }
 
 // ---- 画面：畑
