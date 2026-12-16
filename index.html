@@ -1259,7 +1259,9 @@ const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k
    const ow=drag?[]:outWin(c,pl),sd=stdJ(c);
    // 「早い／遅い」は、この計画の年の中での標準の適期（標準の目安の位置を含むひと続きの期間 lo〜hi）と前後を比べて決める。
    // 1年を輪にして近い端で比べると、10月の種まきが翌年2月の適期に近いとみなされて「早い」になってしまうため。2旬以内なら「やや」を付ける
-   const early=(k,a)=>{const list=sd[k],ref=stdPick(c,pl.st,pl.y)[k][0];
+   // 早い・遅いは標準の適期の帯と比べる。標準の計画のその作業が帯の中にあれば、その帯（年をまたぐ続きも含む）の前か後か。
+   // 標準の計画が帯の外（標準の日数で並べると帯から外れる野菜）や、標準の計画にない作業は、いちばん近い帯の端で決める
+   const early=(k,a)=>{const list=sd[k],r0=stdPick(c,pl.st,pl.y)[k][0],ref=r0!=null&&list.includes(((r0%36)+36)%36)?r0:null;
     if(ref==null){const j=((a%36)+36)%36;let f=99,b=99;for(const s of list){f=Math.min(f,(s-j+36)%36);b=Math.min(b,(j-s+36)%36)}return (Math.min(f,b)<=2?'やや':'')+(f<=b?'早い':'遅い')}
     const has=x=>list.includes(((x%36)+36)%36);let lo=ref,hi=ref;while(has(lo-1)&&ref-lo<35)lo--;while(has(hi+1)&&hi-ref<35)hi++;
     const d=a<lo?lo-a:a-hi;return (d<=2?'やや':'')+(a<lo?'早い':'遅い')};
