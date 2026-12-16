@@ -1809,25 +1809,32 @@ function splitBed(B,hz,keep,names){const o={...B};
  for(const{nb,g}of pcs)for(const q of g.ps){q.bed=nb.id;if(hz)q.area.x-=g.s;else q.area.y-=g.s}
  // 過去の作付けは畑の中の位置で持っているので、畝を分けても付け替えなくてよい
  pcs.forEach((pc,i)=>{if(i)S.beds.push(pc.nb)})}
-// ---- 空いている部分だけ撤去：作付け（未着手の配置も含む）がない「長い辺方向の区間」を取り除き、作付けのある所だけ畝として残す
+// ---- 空いている部分だけ撤去：今年までの作付け（今年の未着手の配置も含む）がない「長い辺方向の区間」を取り除き、作付けのある所だけ畝として残す
 // 作付けどうしの間の空きは20cm以上なら撤去（畝が分かれる）。残る畝は20cm以上にする
+// 先の年の配置は撤去を妨げない：残る畝に収まるものはそのまま、撤去する所にかかるものは配置を取りやめる（計画は「計画中でまだ植えていない野菜」に戻る）
 function trimPlan(b){
- const hz=b.w>=b.h,L=hz?b.w:b.h,ps=S.plants.filter(p=>p.bed===b.id);
+ const hz=b.w>=b.h,L=hz?b.w:b.h,all=S.plants.filter(p=>p.bed===b.id),fut=p=>parse(p.planted).getFullYear()>YEAR(),ps=all.filter(p=>!fut(p)),later=all.filter(fut);
  if(ps.some(p=>!p.area))return{err:'植える範囲が決まっていない作付けがあるため、空いている部分が分かりません。その作付けを開いて範囲を決め、保存してください。'};
- const sp=ps.map(p=>hz?[p.area.x,p.area.x+p.area.w]:[p.area.y,p.area.y+p.area.h]).sort((a,c)=>a[0]-c[0]),keep=[];
- for(const[x,y]of sp){const k=keep[keep.length-1];if(k&&x-k.e<20)k.e=Math.max(k.e,y);else keep.push({s:x,e:y})}
+ const span=p=>hz?[p.area.x,p.area.x+p.area.w]:[p.area.y,p.area.y+p.area.h],keep=[];
+ for(const[x,y]of ps.map(span).sort((a,c)=>a[0]-c[0])){const k=keep[keep.length-1];if(k&&x-k.e<20)k.e=Math.max(k.e,y);else keep.push({s:x,e:y})}
  keep.forEach((k,i)=>{if(k.e-k.s<20){const lo=i?keep[i-1].e:0,hi=i<keep.length-1?keep[i+1].s:L;k.e=Math.min(hi,k.s+20);k.s=Math.max(lo,k.e-20)}});
- keep.forEach(k=>k.ps=ps.filter(p=>{const a=hz?p.area.x:p.area.y;return a>=k.s&&a<k.e}));
+ keep.forEach(k=>k.ps=ps.filter(p=>{const a=span(p)[0];return a>=k.s&&a<k.e}));
+ const drop=[];// 先の年の配置：残る畝にすっぽり収まれば一緒に移し、少しでも撤去する所にかかれば取りやめる（範囲のないものは畝に残す）
+ for(const p of later){if(!p.area){if(!keep.length)drop.push(p);continue}const[x,y]=span(p),k=keep.find(k=>x>=k.s&&y<=k.e);if(k)k.ps.push(p);else drop.push(p)}
  const cut=[];let t=0;for(const k of keep){if(k.s>t)cut.push([t,k.s]);t=k.e}if(t<L)cut.push([t,L]);
- if(!cut.length){const yr=p=>parse(p.planted).getFullYear(),all=p=>(hz?p.area.w:p.area.h)>=L;
-  return{err:`作付けのない部分（長い辺の方向に20cm以上）がないため、撤去できる所がありません。この畝の作付け：${ps.map(p=>`${esc(label(p))}（${yr(p)}年${p.pend?'の配置':''}${all(p)?'・畝の全体':''}）`).join('、')}。${ps.some(p=>yr(p)>YEAR())?'先の年に配置した作付けも、その範囲の畝を使います。':''}`}}
- return{hz,L,keep,cut}}
+ if(!cut.length)return{err:`今年までの作付けのない部分（長い辺の方向に20cm以上）がないため、撤去できる所がありません。この畝の作付け：${ps.map(p=>esc(label(p))).join('、')}。`};
+ return{hz,L,keep,cut,drop}}
 function trimForm(b){const c=trimPlan(b),T=b.w>=b.h?b.h:b.w,names=c.keep?.map((g,i)=>i===0?b.name:b.name+'-'+(i+1))||[];
+ const L0=links(),yr=p=>parse(p.planted).getFullYear(),dl=c.drop||[];
  open(`<h3>空いている部分の畝を撤去</h3>
-  <p style="margin:0">${esc(b.name)}のうち、作付けのない部分（赤い斜線）の畝を取り除きます。植えてある野菜と、まだ植えていない配置はそのまま残ります。</p>
+  <p style="margin:0">${esc(b.name)}のうち、今年までの作付けのない部分（赤い斜線）の畝を取り除きます。今年までの作付けは、まだ植えていない配置も含めてそのまま残ります。</p>
   ${c.err?`<p class="warn">${c.err}</p>`:`${cutSvg(b,c.hz,c.cut,c.keep)}
-  <p class="hint" style="margin:0">残る畝：${c.keep.map((g,i)=>`${esc(names[i])}（天面 ${c.hz?(g.e-g.s)+'×'+T:T+'×'+(g.e-g.s)}cm）`).join('、')}。撤去してできた端には、残る畝の法面${SLOPE}cmを付けます。${c.keep.length>1?' 作付けの間の空きも撤去するので、畝が分かれます。':''}</p>`}`,
- ()=>{if(c.err)return false;mutate(b.name+'の空いている部分の畝を撤去しました',()=>splitBed(bedOf(b.id),c.hz,c.keep,names))});
+  <p class="hint" style="margin:0">${c.keep.length?`残る畝：${c.keep.map((g,i)=>`${esc(names[i])}（天面 ${c.hz?(g.e-g.s)+'×'+T:T+'×'+(g.e-g.s)}cm）`).join('、')}。撤去してできた端には、残る畝の法面${SLOPE}cmを付けます。${c.keep.length>1?' 作付けの間の空きも撤去するので、畝が分かれます。':''}`:'畝全体がなくなります。'}</p>
+  ${dl.length?`<p class="warn">撤去する所に、先の年の配置があります：${dl.map(p=>`${esc(label(p))}（${yr(p)}年）`).join('、')}。配置を取りやめます。${dl.some(p=>L0.byPlant[p.id])?'作付け計画はそのまま残り、「計画中でまだ植えていない野菜」に戻ります。':''}${dl.some(p=>!L0.byPlant[p.id])?' 計画のない配置は畑から消えます。':''}</p>`:''}`}`,
+ ()=>{if(c.err)return false;mutate(b.name+(c.keep.length?'の空いている部分の畝を撤去しました':'を撤去しました'),()=>{
+  S.plants=S.plants.filter(p=>!dl.some(q=>q.id===p.id));
+  if(!c.keep.length){S.beds=S.beds.filter(x=>x.id!==b.id);S.plants=S.plants.filter(p=>p.bed!==b.id);return}
+  splitBed(bedOf(b.id),c.hz,c.keep,names)})});
  const pr=frm.querySelector('.primary');if(c.err)pr.hidden=true;else pr.querySelector('span').textContent='撤去する';
 }
 function cutForm(b,tap){
