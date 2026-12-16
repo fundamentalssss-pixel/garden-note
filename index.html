@@ -2088,11 +2088,15 @@ function backupForm(){
 // ---- 操作
 document.getElementById('fab').onclick=addMenu;
 // 畝の管理・作付けの配置・連作チェックの最中に、見取り図とその操作部品の外をタップしたら、その作業を終える（押した所の操作はそのまま行う）
-// 見取り図の中から外へなぞったときは終えない（指を置いた場所で決める）
-{const keep=t=>t.closest?.('.map,.tools,.rotbar,.yrnav,.gsw,#bedclear,[data-hq],.kh,dialog,#toast');let downKeep=false;
- document.addEventListener('pointerdown',e=>{downKeep=!!keep(e.target)},true);
+// 見取り図の中から外へなぞったときは終えない（指を置いた場所で決める）。
+// スクロールのつもりの操作も終えない：指が少しでも動いた・押している間や直前に画面が動いていた・長く押した（スマホはわずかな動きならタップとみなすため）
+{const keep=t=>t.closest?.('.map,.tools,.rotbar,.yrnav,.gsw,#bedclear,[data-hq],.kh,dialog,#toast');let d=null,lastScroll=0;
+ addEventListener('scroll',()=>{lastScroll=Date.now()},{passive:true});
+ document.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,sy:scrollY,t:Date.now(),skip:!!keep(e.target)||Date.now()-lastScroll<300}},true);
+ document.addEventListener('pointermove',e=>{if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)d.skip=true},true);
+ document.addEventListener('pointercancel',()=>{if(d)d.skip=true},true);
  document.addEventListener('click',e=>{
-  if(!mode||cur()!=='beds'||downKeep||keep(e.target))return;
+  if(!mode||cur()!=='beds'||keep(e.target)||!d||d.skip||scrollY!==d.sy||Date.now()-d.t>600)return;
   mode='';const y=scrollY;render();scrollTo(0,y)},true)}
 view.addEventListener('click',e=>{
  const q=s=>e.target.closest(s),t=todayS();let el;
