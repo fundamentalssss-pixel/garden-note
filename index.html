@@ -24,6 +24,8 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif;font-weight:500;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
+/* 続けて押したときに2回押しの拡大にしない（二本指の拡大はできる） */
+button,a,label,input,select,textarea,summary,[role=button]{touch-action:manipulation}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 header{background:var(--leafdeep);color:#f3f7ee;padding:18px max(16px,env(safe-area-inset-left)) 0;position:relative;overflow:hidden}
