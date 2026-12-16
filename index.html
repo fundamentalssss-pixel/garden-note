@@ -236,9 +236,10 @@ textarea{min-height:90px;resize:vertical}
 #toast.on{display:flex}
 #toast button{background:none;border:0;color:var(--bg);font-weight:900;text-decoration:underline;min-height:40px;padding:0 8px}
 :root{--grass:light-dark(#dfe9cf,#1e2a1a);--pot:light-dark(#b9643c,#9a5232)}
-.map{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px;margin-bottom:10px}
+/* 見取り図は台紙なしで幅いっぱいに。作業中（畝の管理・作付けの配置）の赤い枠は outline で図の外側に重ねるだけ（幅を取らない） */
+.map{margin-bottom:10px}
 .map svg{display:block;width:100%;height:auto;max-height:64vh;touch-action:manipulation;border-radius:12px;user-select:none;-webkit-user-select:none}
-.map.editing{border:2px solid var(--tomato)}
+.map.editing svg{outline:2px solid var(--tomato);outline-offset:2px}
 .map.editing svg{touch-action:none}
 .map g[data-bid]{cursor:pointer}
 .basic{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
