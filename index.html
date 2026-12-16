@@ -1700,7 +1700,8 @@ function plantForm(p,bedId,area,pre={}){
   if(!A){rw.textContent=NOSPACE;rw.scrollIntoView({block:'center'});return false}
   const ov=overlaps(fd.get('bed'),A,p.id);
   if(ov.length&&areaMoved){rw.textContent=`この範囲は ${ov.map(q=>q.crop).join('、')} の作付けと重なるため植えられません。${NOSPACE}`;rw.scrollIntoView({block:'center'});return false}
-  const o=Object.fromEntries(fd),pend=!!o.pend||o.planted>todayS();delete o.pend;// 先の日付なら、まだ植えていないo.fert=+o.fert;Object.assign(o,{area:A,k:sp.k,j:sp.j,row:sp.row,zz:!sp.row&&!!sp.zz||undefined,count:cntP(sp,A)});
+  const o=Object.fromEntries(fd),pend=!!o.pend||o.planted>todayS();delete o.pend;o.fert=+o.fert;// 先の日付なら、まだ植えていない
+  Object.assign(o,{area:A,k:sp.k,j:sp.j,row:sp.row,zz:!sp.row&&!!sp.zz||undefined,count:cntP(sp,A)});
   mutate(isNew?o.crop+(pend?'を配置しました（未着手）':'を植えました'):'更新しました',()=>{if(isNew){const np={id:uid(),...o,lastFert:o.planted,...(pend?{pend:true}:{})};S.plants.push(np);if(!pVis(np))fY=parse(np.planted).getFullYear()}/* 見ている年に出ない日付なら、その年の見取り図へ */else{const x=S.plants.find(x=>x.id===p.id);Object.assign(x,o);if(x.pend&&!pend)startPlant(x,o.planted);else if(pend)x.pend=true}
    const x=S.plants.find(x=>x.id===(isNew?S.plants[S.plants.length-1].id:p.id)),r=S.plans.find(r=>r.id===links().byPlant[x.id]);if(r)r.name=x.name})},// 品種・呼び名は、結びついた作付け計画と同じにする
  ()=>{const pc=frm.querySelector('#f-pend');pc.onchange=()=>{frm.querySelector('#f-pl-l').textContent=pc.checked?'植える予定日':'植えた日'};
