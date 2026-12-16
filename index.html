@@ -643,7 +643,9 @@ function plantSvg(p,fs,sw,bad){
  ${ar.lines.map(([x1,y1,x2,y2])=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${lw}" stroke-linecap="round"/>`).join('')}
  <text transform="translate(${a.w/2} ${a.h/2})${vert?' rotate(90)':''}" y="${f*.35}" font-size="${f}" text-anchor="middle" fill="#fff" stroke="rgb(0 0 0/.6)" stroke-width="${f*.18}" paint-order="stroke" font-weight="700">${lab}</text></svg>${bad?`<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" fill="none" stroke="var(--tomato)" stroke-width="${sw*4}" stroke-dasharray="${sw*10} ${sw*6}"/>`:''}</g>`;
 }
-// o.dark：連作チェック用。背景を黒にして畝と下絵を描かない（赤い所を見分けやすくするため）
+// 連作チェック用：畝の輪郭（天面）だけを細く薄い白線で。作付けの上に重ねて、場所の目安にする
+const bedLines=(G,beds)=>{const u=Math.max(G.w,G.h);return `<g style="pointer-events:none" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="${u/400}">${beds.map(b=>`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${b.kind==='pot'?Math.min(b.w,b.h)/4:u/150}"/>`).join('')}</g>`};
+// o.dark：連作チェック用。背景を黒にして、畝と下絵は描かない（赤い所を見分けやすくするため。畝の輪郭は bedLines で上に重ねる）
 function mapInner(G,beds,o={}){
  const W=G.w,H=G.h,u=Math.max(W,H),fs=u/24,sw=u/400,ink=o.dark?'#fff':'currentColor';
  let s=`<rect width="${W}" height="${H}" fill="${o.dark?'#000':'var(--grass)'}"/>`;
@@ -751,7 +753,7 @@ function vBeds(){
  const ys=snapsOf(fY),lastSnap=ys[ys.length-1],pastBeds=lastSnap?lastSnap.beds:GB.map(({id,...b})=>b);
  const nid=bs=>bs.map(({id,...b})=>b);
  let svg;
- if(mode==='rot')svg=mapInner(G,[],{dark:true})+itemsSvg(rotItems(),G);
+ if(mode==='rot')svg=mapInner(G,[],{dark:true})+itemsSvg(rotItems(),G,{noStroke:true})+bedLines(G,past?pastBeds:GB);
  else if(past)svg=mapInner(G,pastBeds,{faint:!lastSnap,smallLab:true})+itemsSvg(yearItems(fY).map(it=>({...it,lab:cropShort(it.crop)})),G);
  else svg=mapInner(G,GB,{mode});
  const tools=past?`<div class="tools mt"><button class="ghost${mode==='rot'?' on':''}" data-mode="rot">${mode==='rot'?'連作<wbr>チェック<wbr>を終える':'連作<wbr>チェック'}</button></div>`
@@ -788,13 +790,14 @@ function yearItems(y){const out=[];
 function pastList(){const its=yearItems(fY).sort((a,b)=>a.from<b.from?-1:1);
  return `<h2>${fY}年の作付け<small>${its.length}件</small></h2>${its.length?`<div class="list">${its.map(it=>`<div class="task"><div class="ic" style="background:${CM[it.crop]?.c||'#888'}"></div><div class="t"><b>${esc(it.crop)}</b><span>${esc(it.bn||'')} · ${parse(it.from).getFullYear()===fY?md(it.from):parse(it.from).getFullYear()+'/'+md(it.from)}〜${it.to?(parse(it.to).getFullYear()===fY?md(it.to):parse(it.to).getFullYear()+'/'+md(it.to))+(it.quit?'（中止）':''):'（栽培中）'}</span></div></div>`).join('')}</div>`:`<div class="empty">${fY}年の作付けの記録はありません。</div>`}`}
 // 見取り図の上に、畑の中の位置で作付けを重ねて描く（it.lab＝文字、it.col＝色、it.op＝濃さ、it.red＝連作で赤く）
-function itemsSvg(items,G){const u=Math.max(G.w,G.h),fs=u/24,sw=u/400;
+// o.noStroke：作付けの範囲を縁取らない（連作チェック用）
+function itemsSvg(items,G,o={}){const u=Math.max(G.w,G.h),fs=u/24,sw=u/400;
  // 重なる作付けの文字は、重なる数だけ縦に並べ、範囲に収まるよう小さくする
  const labd=items.filter(it=>it.lab!==''),grp=it=>labd.filter(o=>hit(o,it));
  // 連作の赤：濃さ it.lv（1＝今年、0に近いほど間があいた）。まとめて半透明にするので、重なっても色が足し合わさらない
  const reds=items.filter(it=>it.red);
  return `<g style="pointer-events:none">${reds.length?`<g opacity=".88">${reds.map(it=>`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" style="fill:color-mix(in srgb,var(--tomato) ${Math.round(12+88*Math.pow(it.lv??1,1.8))}%,var(--card))"/>`).join('')}</g>`:''}${items.map(it=>{const g=it.lab===''?[it]:grp(it),cnt=g.length,k=g.indexOf(it);const c=it.red?'var(--tomato)':it.col||CM[it.crop]?.c||'#888',lab=it.lab??cropShort(it.crop),v=it.h>it.w*1.3,T=v?it.w:it.h,L=v?it.h:it.w,f=Math.min(fs*.62,T*.3,L*.92/Math.max(2,[...lab].reduce((s,ch)=>s+(/[　-鿿＀-￯]/.test(ch)?1:.6),0)),T*.9/(cnt*1.25));
-  return `<g opacity="${it.op??1}">${it.red?'':`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${c}" fill-opacity=".38" stroke="${c}" stroke-width="${sw*3}"${it.pend?` stroke-dasharray="${sw*8} ${sw*5}"`:''}/>`}${lab?`<text transform="translate(${it.x+it.w/2} ${it.y+it.h/2})${v?' rotate(90)':''}" y="${f*.35+(k-(cnt-1)/2)*f*1.25}" font-size="${f}" text-anchor="middle" fill="#fff" stroke="rgb(0 0 0/.6)" stroke-width="${f*.18}" paint-order="stroke" font-weight="700">${esc(lab)}</text>`:''}</g>`}).join('')}</g>`}
+  return `<g opacity="${it.op??1}">${it.red?'':`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${c}" fill-opacity=".38"${o.noStroke?'':` stroke="${c}" stroke-width="${sw*3}"`}${!o.noStroke&&it.pend?` stroke-dasharray="${sw*8} ${sw*5}"`:''}/>`}${lab?`<text transform="translate(${it.x+it.w/2} ${it.y+it.h/2})${v?' rotate(90)':''}" y="${f*.35+(k-(cnt-1)/2)*f*1.25}" font-size="${f}" text-anchor="middle" fill="#fff" stroke="rgb(0 0 0/.6)" stroke-width="${f*.18}" paint-order="stroke" font-weight="700">${esc(lab)}</text>`:''}</g>`}).join('')}</g>`}
 // ---- 連作チェック：見ている年から見て、過去5年（rotCrop を選んでいれば、その科の連作をあける年数）の作付けを畑の中の位置で
 const ROT_YRS=5;
 // 連作チェックで調べる科：{f:科, r:目安の年数（科で選んだときは科の中で一番長いもの）, lo:一番短いもの, name:選んだもの}
