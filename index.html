@@ -212,7 +212,7 @@ nav a[aria-current=page]{color:var(--leaf);font-weight:900}
 .fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--tomato);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 16px rgb(0 0 0/.25);z-index:6}
 dialog{border:0;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--card);color:var(--ink);max-height:92%}
 dialog.cpo{height:100%;max-height:100%;margin:0 auto;border-radius:0}dialog.cpo form{padding-bottom:100vh}dialog.cpo .pe-hd{display:none}
-body:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=file],[type=color]),textarea):focus) :is(nav,.fab){display:none}#f-zz[hidden]{display:none}.cp-host{position:relative}.cp-list.cp-fl{position:absolute;left:0;right:0;bottom:calc(100% + 4px);margin:0;max-height:min(240px,40vh);z-index:7}.cpw{display:block!important}.cpw>:not(.cpme):not(.cp-list){display:none!important}
+body:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=file],[type=color]),textarea):focus) :is(nav,.fab){display:none}#f-zz[hidden]{display:none}.cp-host{position:relative}.cp-list.cp-fl{position:absolute;left:0;right:0;bottom:calc(100% + 4px);margin:0;max-height:calc(5 * (1.35em + 12px) + 2px);z-index:7}.cpw{display:block!important}.cpw>:not(.cpme):not(.cp-list){display:none!important}
 dialog::backdrop{background:rgb(0 0 0/.45)}
 /* 画面（ダイアログ）は縦だけスクロールし、端まで来ても背面のページを動かさない */
 dialog{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
@@ -1598,8 +1598,15 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
   inp._items=items;inp._act=Math.max(0,items.findIndex(x=>x[0]===inp.value));if(k)inp._act=0;
   L.innerHTML=items.length?items.map(([v,n,f],i)=>`<span class="cp-o${i===inp._act?' on':''}" role="option" data-v="${esc(v)}" aria-selected="${i===inp._act}">${esc(n)}${f?`<small>${esc(f)}</small>`:''}</span>`).join(''):'<span class="cp-none">見つかりません</span>';
   const was=L.hidden,dg=inp.closest('dialog');
-  if(!dg){if(was){const row=inp.closest('.rotrow')||inp.closest('.cp');row.classList.add('cp-host');row.append(L);L.classList.add('cp-fl')}L.hidden=false;inp.setAttribute('aria-expanded','true');showOn(L);return}
+  if(!dg){if(was){const row=inp.closest('.rotrow')||inp.closest('.cp');row.classList.add('cp-host');row.append(L);L.classList.add('cp-fl')}L.hidden=false;inp.setAttribute('aria-expanded','true');showOn(L);if(was)fitOnce(inp);return}
   if(was){const sc=scroller(inp);inp._sv={sc,top:sc?sc.scrollTop:scrollY};/* 一覧はいつも欄のすぐ上。隣に欄が並ぶ行なら、開いている間は隣の欄をしまい、この欄を行の幅いっぱいにする */const row=inp.closest('.two,.pe-top,.rotrow'),cp=inp.closest('.cp');if(row&&cp.offsetWidth<row.offsetWidth*.8){row.classList.add('cpw');[...row.children].find(c=>c.contains(inp))?.classList.add('cpme')}cp.before(L)}L.hidden=false;inp.setAttribute('aria-expanded','true');if(was)lift(inp);showOn(L)};
+ // ダイアログの外の欄：キーボードが出きってから1回だけ、欄がキーボードのすぐ上に来るよう画面を動かす。
+ // 何度も動かし直すと iPhone 自身の動きとぶつかってガタガタするため、1回きり。キーボードがすでに出ていれば少し待ってすぐ
+ const fitOnce=inp=>{const vv=window.visualViewport;if(!vv)return;let t=0,done=false;
+  const go=()=>{if(done)return;done=true;vv.removeEventListener('resize',on);if(document.activeElement!==inp||list(inp).hidden)return;
+   const dy=inp.getBoundingClientRect().bottom-(vis().bot-KB);if(Math.abs(dy)>4)scrollBy(0,dy)};
+  const on=()=>{clearTimeout(t);t=setTimeout(go,250)};
+  if(vv.height<innerHeight-100)t=setTimeout(go,80);else{vv.addEventListener('resize',on);setTimeout(()=>{if(!done){done=true;vv.removeEventListener('resize',on)}},2000)}};
  // 選んでいる候補が見えるよう、一覧の中だけを動かす（scrollIntoView はページまで動かすので使わない）
  const showOn=L=>{const on=L.querySelector('.on');if(!on)return;const lr=L.getBoundingClientRect(),or=on.getBoundingClientRect();if(or.top<lr.top)L.scrollTop-=lr.top-or.top;else if(or.bottom>lr.bottom)L.scrollTop+=or.bottom-lr.bottom};
  // 一覧は浮かせず、欄の上にページの一部として出す（ページと一緒に動くので、スクロールしても欄からずれない・欄にかぶらない）。
