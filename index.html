@@ -1503,6 +1503,10 @@ function askBox(msg,{ok='OK',cancel='キャンセル',input=null,danger=false}={
 
 // ---- ダイアログ
 const dlg=document.getElementById('dlg'),frm=document.getElementById('frm');
+// 入力欄でエンターを押しても保存しない（保存は「保存」ボタンだけ）。入力を確定してキーボードを閉じるだけにする。
+// 日本語の変換を確定するエンターと、野菜選びの欄・検索の欄など自分でエンターを扱う欄はそのまま
+frm.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.defaultPrevented||e.isComposing||e.keyCode===229)return;
+ if(t.tagName!=='INPUT'||t.classList.contains('cp-in')||['button','submit','checkbox','radio'].includes(t.type))return;e.preventDefault();t.blur()});
 // 画面（ダイアログ）を開いている間は、背面のページを固定してスクロールさせない（閉じたら元の位置に戻す）
 let lockY=null;
 function bgLock(){const on=!!document.querySelector('dialog[open]'),b=document.body.style;
