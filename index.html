@@ -656,7 +656,8 @@ function plantSvg(p,fs,sw,bad){
  const a=p.area,c=CM[p.crop]?.c||'#888',ar=arrP(p),vert=a.h>a.w*1.3,L=vert?a.h:a.w,T=vert?a.w:a.h;
  const raw=mapName(p)+' '+(p.row?ar.rows+'条':ar.total+'株'),em=[...raw].reduce((s,ch)=>s+(/[　-鿿＀-￯]/.test(ch)?1:.6),0);
  const lab=esc(raw),f=Math.min(fs*.75,T*.32,L*.92/em);
- const r=clamp(Math.min(p.k,p.j)*.22,sw*1.6,fs*.4),lw=clamp(p.j*.25,sw*2,fs*.3);
+ // 株（赤丸）とすじの太さは、その野菜の標準の株間・条間で決める（株間を変えても植物の大きさは変えず、周りの薄い輪＝株間の目安だけが変わる）
+ const sd=spOf(p.crop)||p,r=clamp(Math.min(sd.k,sd.j)*.22,sw*1.6,fs*.4),lw=clamp(sd.j*.25,sw*2,fs*.3);
  // 範囲ごとに切り抜いて、文字や株が隣の作付けにはみ出さないようにする
  return `<g data-pid="${p.id}"${p.pend?' opacity=".45"':''}><svg x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" overflow="hidden"><rect width="${a.w}" height="${a.h}" fill="${c}" fill-opacity=".32" stroke="${c}" stroke-width="${sw*3}"/>
  ${p.row?'':ar.pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${ar.c/2}" fill="#fff8ee" fill-opacity=".16"/>`).join('')}
