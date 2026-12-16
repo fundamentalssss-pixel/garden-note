@@ -212,7 +212,7 @@ nav a[aria-current=page]{color:var(--leaf);font-weight:900}
 .fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--tomato);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 16px rgb(0 0 0/.25);z-index:6}
 dialog{border:0;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--card);color:var(--ink);max-height:92%}
 dialog.cpo{height:100%;max-height:100%;margin:0 auto;border-radius:0}dialog.cpo form{padding-bottom:100vh}dialog.cpo .pe-hd{display:none}
-body.cpopen::after{content:'';display:block;height:100vh}body:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=file],[type=color]),textarea):focus) :is(nav,.fab){display:none}#f-zz[hidden]{display:none}.cpw{display:block!important}.cpw>:not(.cpme):not(.cp-list){display:none!important}
+body:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=file],[type=color]),textarea):focus) :is(nav,.fab){display:none}#f-zz[hidden]{display:none}.cp-host{position:relative}.cp-list.cp-fl{position:absolute;left:0;right:0;bottom:calc(100% + 4px);margin:0;max-height:min(240px,40vh);z-index:7}.cpw{display:block!important}.cpw>:not(.cpme):not(.cp-list){display:none!important}
 dialog::backdrop{background:rgb(0 0 0/.45)}
 /* 画面（ダイアログ）は縦だけスクロールし、端まで来ても背面のページを動かさない */
 dialog{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
@@ -1597,17 +1597,20 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
   const items=[...(inp.dataset.empty&&!k?[['',inp.dataset.empty,'']]:[]),...cpMatch(k).map(c=>[c.n,c.n,inRegion(c)?c.f:'この地域は時期なし'])];
   inp._items=items;inp._act=Math.max(0,items.findIndex(x=>x[0]===inp.value));if(k)inp._act=0;
   L.innerHTML=items.length?items.map(([v,n,f],i)=>`<span class="cp-o${i===inp._act?' on':''}" role="option" data-v="${esc(v)}" aria-selected="${i===inp._act}">${esc(n)}${f?`<small>${esc(f)}</small>`:''}</span>`).join(''):'<span class="cp-none">見つかりません</span>';
-  const was=L.hidden;if(was){const sc=scroller(inp);inp._sv={sc,top:sc?sc.scrollTop:scrollY};/* 一覧はいつも欄のすぐ上。隣に欄が並ぶ行なら、開いている間は隣の欄をしまい、この欄を行の幅いっぱいにする */const row=inp.closest('.two,.pe-top,.rotrow'),cp=inp.closest('.cp');if(row&&cp.offsetWidth<row.offsetWidth*.8){row.classList.add('cpw');[...row.children].find(c=>c.contains(inp))?.classList.add('cpme')}cp.before(L);if(!inp.closest('dialog'))document.body.classList.add('cpopen')}L.hidden=false;inp.setAttribute('aria-expanded','true');if(was)lift(inp);L.querySelector('.on')?.scrollIntoView({block:'nearest'})};
+  const was=L.hidden,dg=inp.closest('dialog');
+  if(!dg){if(was){const row=inp.closest('.rotrow')||inp.closest('.cp');row.classList.add('cp-host');row.append(L);L.classList.add('cp-fl')}L.hidden=false;inp.setAttribute('aria-expanded','true');showOn(L);return}
+  if(was){const sc=scroller(inp);inp._sv={sc,top:sc?sc.scrollTop:scrollY};/* 一覧はいつも欄のすぐ上。隣に欄が並ぶ行なら、開いている間は隣の欄をしまい、この欄を行の幅いっぱいにする */const row=inp.closest('.two,.pe-top,.rotrow'),cp=inp.closest('.cp');if(row&&cp.offsetWidth<row.offsetWidth*.8){row.classList.add('cpw');[...row.children].find(c=>c.contains(inp))?.classList.add('cpme')}cp.before(L)}L.hidden=false;inp.setAttribute('aria-expanded','true');if(was)lift(inp);showOn(L)};
+ // 選んでいる候補が見えるよう、一覧の中だけを動かす（scrollIntoView はページまで動かすので使わない）
+ const showOn=L=>{const on=L.querySelector('.on');if(!on)return;const lr=L.getBoundingClientRect(),or=on.getBoundingClientRect();if(or.top<lr.top)L.scrollTop-=lr.top-or.top;else if(or.bottom>lr.bottom)L.scrollTop+=or.bottom-lr.bottom};
  // 一覧は浮かせず、欄の上にページの一部として出す（ページと一緒に動くので、スクロールしても欄からずれない・欄にかぶらない）。
  // 開いたら、欄がキーボード（iPhone の自動入力の帯を含む）のすぐ上に来るまで画面を動かし、その上の空きを一覧に使う。
  // 一覧の高さは開いている間は変えない（文字を打って候補が減っても欄が動かないように）。候補は欄の側（下）に寄せる
  const KB=8;// 欄とキーボードの間のすき間。iPhone の自動入力の帯（鍵・カード・現在地）は見えている範囲（visualViewport）の外にあるので含めない（含めると欄が帯より70px ほど上で止まっていた）
- // 見えている範囲は画面（レイアウト）の中に収める。iPhone でキーボードと一緒に画面そのものが縮んだのに、見えている範囲の上の位置（offsetTop）がずれた値のまま返り、一覧が2行ほどに縮んでいたため
- const vis=()=>{const vv=window.visualViewport;if(!vv)return{top:0,bot:innerHeight};const h=Math.min(vv.height,innerHeight),top=Math.max(0,Math.min(vv.offsetTop,innerHeight-h));return{top,bot:top+h}};
+ const vis=()=>{const vv=window.visualViewport;return{top:vv?vv.offsetTop:0,bot:vv?vv.offsetTop+vv.height:innerHeight}};
  const scroller=inp=>[inp.closest('dialog form'),inp.closest('dialog')].find(b=>b&&b.scrollHeight>b.clientHeight)||null;
- const place=inp=>{const L=list(inp);if(L.hidden||document.activeElement!==inp)return;const{top,bot}=vis(),dg=inp.closest('dialog'),hd=dg?.querySelector('.pe-hd'),
+ const place=inp=>{const L=list(inp);if(L.hidden||L.classList.contains('cp-fl')||document.activeElement!==inp)return;const{top,bot}=vis(),dg=inp.closest('dialog'),hd=dg?.querySelector('.pe-hd'),
    nv=!dg&&document.getElementById('nav')?.getBoundingClientRect(),lim=hd&&hd.offsetParent?Math.max(top,hd.getBoundingClientRect().bottom):top,
-   fb=Math.min(bot-KB,nv&&nv.height&&nv.top<bot?nv.top-8:bot),r=inp.getBoundingClientRect(),F=r.bottom-L.getBoundingClientRect().bottom;// F＝一覧の下から欄の下まで（見出しと欄）
+   fb=Math.min(bot-KB,nv&&nv.top<bot?nv.top-8:bot),r=inp.getBoundingClientRect(),F=r.bottom-L.getBoundingClientRect().bottom;// F＝一覧の下から欄の下まで（見出しと欄）
   // ダイアログで一覧の場所が足りない（小さい画面でキーボードが出た時）は、一覧を開いている間だけダイアログを画面の上まで広げ、上の帯（閉じる・保存）をしまう
   if(dg&&!dg.classList.contains('cpo')&&fb-lim-F-8<200){dg.classList.add('cpo');return place(inp)}
   L.style.height=L.style.maxHeight=Math.round(Math.max(60,Math.min(360,fb-lim-F-8)))+'px';
@@ -1620,10 +1623,9 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
   const on=L.querySelector('.on');if(on){const lr=L.getBoundingClientRect(),or=on.getBoundingClientRect();if(or.top<lr.top)L.scrollTop-=lr.top-or.top;else if(or.bottom>lr.bottom)L.scrollTop+=or.bottom-lr.bottom}};
  // iPhone はキーボードが出る途中で画面を動かすので、出終わるころにも合わせ直す
  const lift=inp=>{place(inp);for(const ms of [300,700])setTimeout(()=>place(inp),ms)};
- let vvH=window.visualViewport?.height;
- window.visualViewport?.addEventListener('resize',()=>{const h=visualViewport.height;if(Math.abs(h-vvH)<80)return;vvH=h;for(const L of document.querySelectorAll('.cp-list:not([hidden])'))place(L._inp)});
+ window.visualViewport?.addEventListener('resize',()=>{for(const L of document.querySelectorAll('.cp-list:not([hidden])'))place(L._inp)});
  // 閉じたら、画面の位置を欄を押す前に戻す（キーボードが閉じ終わるころにも）
- const hide=inp=>{const L=list(inp);L.hidden=true;if(!document.querySelector('.cp-list:not([hidden])'))document.body.classList.remove('cpopen');const rw=inp.closest('.cpw');if(rw){rw.classList.remove('cpw');rw.querySelector(':scope>.cpme')?.classList.remove('cpme')}inp.closest('dialog')?.classList.remove('cpo');L.style.height=L.style.maxHeight='';inp.setAttribute('aria-expanded','false');const sv=inp._sv;inp._sv=null;
+ const hide=inp=>{const L=list(inp);L.hidden=true;const rw=inp.closest('.cpw');if(rw){rw.classList.remove('cpw');rw.querySelector(':scope>.cpme')?.classList.remove('cpme')}inp.closest('dialog')?.classList.remove('cpo');L.style.height=L.style.maxHeight='';inp.setAttribute('aria-expanded','false');const sv=inp._sv;inp._sv=null;
   if(sv){const back=()=>sv.sc?sv.sc.scrollTo(0,sv.top):scrollTo(0,sv.top);back();setTimeout(back,350)}};
  // ダイアログを閉じたら、開いたままの一覧も閉じる
  dlg.addEventListener('close',()=>{for(const L of frm.querySelectorAll('.cp-list:not([hidden])'))hide(L._inp)});
@@ -1636,7 +1638,7 @@ const cropPick=(id,sel,{name='',empty=''}={})=>`<span class="cp"><input id="${id
  document.addEventListener('input',e=>{const t=e.target;if(t.classList?.contains('cp-in'))draw(t,t.value)});
  document.addEventListener('keydown',e=>{const t=e.target;if(!t.classList?.contains('cp-in'))return;if(list(t).hidden&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();draw(t,'');return}const n=(t._items||[]).length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!n)return;t._act=(t._act+(e.key==='ArrowDown'?1:n-1))%n;
-   list(t).querySelectorAll('.cp-o').forEach((o,i)=>{o.classList.toggle('on',i===t._act);o.setAttribute('aria-selected',i===t._act)});list(t).querySelector('.on')?.scrollIntoView({block:'nearest'})}
+   list(t).querySelectorAll('.cp-o').forEach((o,i)=>{o.classList.toggle('on',i===t._act);o.setAttribute('aria-selected',i===t._act)});showOn(list(t))}
   else if(e.key==='Enter'){if(e.isComposing||e.keyCode===229)return;/* 日本語の変換を確定するエンターでは選ばない */e.preventDefault();if(n&&!list(t).hidden)pick(t,t._items[t._act][0])}
   else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();t.value=t.dataset.prev;hide(t);t.blur()}});
  // 候補は、指（またはマウス）を押して、ほとんど動かさずに離した時に決める。動かした・スクロールした時は決めない。
