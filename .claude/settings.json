@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -c \"import sys,json,re; d=json.load(sys.stdin).get('tool_input',{}).get('description','') or ''; sys.exit(0) if re.search(r'[\\u3040-\\u30ff\\u4e00-\\u9fff]', d) else (print('コマンドの説明欄（description）に日本語がありません。CLAUDE.md の決まりに従い、日本語で書き直してから実行してください。', file=sys.stderr), sys.exit(2))\""
+          }
+        ]
+      }
+    ]
+  }
+}
