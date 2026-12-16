@@ -643,10 +643,12 @@ function plantSvg(p,fs,sw,bad){
  ${ar.lines.map(([x1,y1,x2,y2])=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${lw}" stroke-linecap="round"/>`).join('')}
  <text transform="translate(${a.w/2} ${a.h/2})${vert?' rotate(90)':''}" y="${f*.35}" font-size="${f}" text-anchor="middle" fill="#fff" stroke="rgb(0 0 0/.6)" stroke-width="${f*.18}" paint-order="stroke" font-weight="700">${lab}</text></svg>${bad?`<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" fill="none" stroke="var(--tomato)" stroke-width="${sw*4}" stroke-dasharray="${sw*10} ${sw*6}"/>`:''}</g>`;
 }
+// o.dark：連作チェック用。背景を黒にして畝と下絵を描かない（赤い所を見分けやすくするため）
 function mapInner(G,beds,o={}){
- const W=G.w,H=G.h,u=Math.max(W,H),fs=u/24,sw=u/400;
- let s=`<rect width="${W}" height="${H}" fill="var(--grass)"/>`;
- if(G.bg&&!o.noBg)s+=`<image href="${esc(G.bg)}" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${+G.op||.5}"/>`;
+ const W=G.w,H=G.h,u=Math.max(W,H),fs=u/24,sw=u/400,ink=o.dark?'#fff':'currentColor';
+ let s=`<rect width="${W}" height="${H}" fill="${o.dark?'#000':'var(--grass)'}"/>`;
+ if(o.dark)beds=[];
+ if(G.bg&&!o.noBg&&!o.dark)s+=`<image href="${esc(G.bg)}" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${+G.op||.5}"/>`;
  if(o.edit||o.mode){// 10cm（区画がそろう単位）・50cm・1mの3段階の線
   const gl=(id,st,op,w)=>`<pattern id="${id}" width="${st}" height="${st}" patternUnits="userSpaceOnUse"><path d="M${st} 0V${st}H0" fill="none" stroke="currentColor" stroke-opacity="${op}" stroke-width="${w}"/></pattern>`;
   s+=`<defs>${gl('g10',10,.13,sw*.4)}${gl('g50',50,.22,sw*.7)}${gl('g100',100,.35,sw*1.1)}</defs>`+['g10','g50','g100'].map(id=>`<rect width="${W}" height="${H}" fill="url(#${id})"/>`).join('')}
@@ -679,11 +681,11 @@ function mapInner(G,beds,o={}){
  if(o.draft&&o.bad==='draft'){const r=o.draft;s+=red(o.fpr||r,'')+`<text x="${r.x+r.w/2}" y="${r.y+r.h/2+fs*.35}" font-size="${fs*.9}" text-anchor="middle" fill="#fff" font-weight="900" stroke="var(--tomato)" stroke-width="${fs*.15}" paint-order="stroke">${r.w}×${r.h}cm</text>`}
  // 描いている畝の幅（短い方の辺）が一般的なマルチシートの規格（畝幅80cm・120cm）に合うときは、枠を黄色の点線にする
  else if(o.draft){const r=o.draft,mul=defKind(r)!=='pot'&&MULCH_W.includes(Math.min(r.w,r.h));s+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="var(--soil)" fill-opacity=".5" stroke="${mul?'#f5c400':'var(--tomato)'}" stroke-width="${sw*3}" stroke-dasharray="${sw*8}"/><text x="${r.x+r.w/2}" y="${r.y+r.h/2+fs*.35}" font-size="${fs}" text-anchor="middle" fill="currentColor" font-weight="700">${r.w}×${r.h}cm</text>`}
- s+=`<text x="${W-fs*.6}" y="${fs*1.3}" font-size="${fs*.8}" text-anchor="end" fill="currentColor" font-weight="700">↑北</text>
- <path d="M${fs*.6} ${H-fs*.6}h100" stroke="currentColor" stroke-width="${sw*3}"/><text x="${fs*.6}" y="${H-fs*.9}" font-size="${fs*.65}" fill="currentColor">1m</text>`;
+ s+=`<text x="${W-fs*.6}" y="${fs*1.3}" font-size="${fs*.8}" text-anchor="end" fill="${ink}" font-weight="700">↑北</text>
+ <path d="M${fs*.6} ${H-fs*.6}h100" stroke="${ink}" stroke-width="${sw*3}"/><text x="${fs*.6}" y="${H-fs*.9}" font-size="${fs*.65}" fill="${ink}">1m</text>`;
 // 見取り図の大きさを図の中に書く（上の辺に横幅、左の辺に奥行き）
  if(!o.noDim){const t=fs*.8,m=v=>(v/100).toFixed(1)+'m';
-  s+=`<g font-size="${t}" font-weight="700" fill="var(--ink)" fill-opacity=".8" stroke="var(--card)" stroke-width="${t/5}" paint-order="stroke" text-anchor="middle" style="pointer-events:none"><text x="${W/2}" y="${t*1.1}">← 横幅 ${m(W)} →</text><text transform="translate(${t*1.1} ${H/2}) rotate(-90)">← 奥行き ${m(H)} →</text></g>`}
+  s+=`<g font-size="${t}" font-weight="700" fill="${o.dark?'#fff':'var(--ink)'}" fill-opacity=".8" stroke="${o.dark?'#000':'var(--card)'}" stroke-width="${t/5}" paint-order="stroke" text-anchor="middle" style="pointer-events:none"><text x="${W/2}" y="${t*1.1}">← 横幅 ${m(W)} →</text><text transform="translate(${t*1.1} ${H/2}) rotate(-90)">← 奥行き ${m(H)} →</text></g>`}
  return s;
 }
 function bindMap(){
@@ -749,14 +751,14 @@ function vBeds(){
  const ys=snapsOf(fY),lastSnap=ys[ys.length-1],pastBeds=lastSnap?lastSnap.beds:GB.map(({id,...b})=>b);
  const nid=bs=>bs.map(({id,...b})=>b);
  let svg;
- if(mode==='rot')svg=mapInner(G,nid(past?pastBeds:GB),{faint:past&&!lastSnap,smallLab:true})+itemsSvg(rotItems(),G);
+ if(mode==='rot')svg=mapInner(G,[],{dark:true})+itemsSvg(rotItems(),G);
  else if(past)svg=mapInner(G,pastBeds,{faint:!lastSnap,smallLab:true})+itemsSvg(yearItems(fY).map(it=>({...it,lab:cropShort(it.crop)})),G);
  else svg=mapInner(G,GB,{mode});
  const tools=past?`<div class="tools mt"><button class="ghost${mode==='rot'?' on':''}" data-mode="rot">${mode==='rot'?'連作<wbr>チェック<wbr>を終える':'連作<wbr>チェック'}</button></div>`
   :`<div class="tools mt t4"><button class="ghost" id="gset">名前・<wbr>大きさ・<wbr>下絵</button><button class="ghost${mode==='beds'?' on':''}" data-mode="beds">${mode==='beds'?'畝の管理を<wbr>終える':'畝の管理'}</button><button class="ghost${mode==='crops'?' on':''}" data-mode="crops">${mode==='crops'?'作付けの<wbr>配置を<wbr>終える':'作付けの<wbr>配置'}</button><button class="ghost${mode==='rot'?' on':''}" data-mode="rot">${mode==='rot'?'連作<wbr>チェック<wbr>を終える':'連作<wbr>チェック'}</button>${AI?'<button class="ghost wide" id="ai">写真から自動作成</button>':''}</div>`;
  return `<div class="yrnav ytop"><button class="ghost" id="fyprev" aria-label="前の年">‹</button><b>${fY}年</b><button class="ghost" id="fynext" aria-label="次の年">›</button>${isNow?'':'<button class="ghost" id="fynow">今年</button>'}</div>
  <h2 class="hq">菜園の見取り図${helpBtn('map','見取り図の使い方')}</h2>
- ${helpBox('map',`<p><b>畝の管理</b>：空いている所を指でなぞると畝やプランターを追加。ドラッグで移動、赤い丸で大きさ変更、タップで名前や寸法を編集できます（10cm単位）。作物を配置中の畝は、移動と大きさの変更はできません。ほかの畝とは重ねられません。幅（または長さ）がそろった畝の端まで描く・動かすと、連結・拡張できます。<b>作付け（半透明）や収穫済みの範囲（斜線）をタップすると、その部分だけ畝を撤去できます。</b></p><p><b>作付けの配置</b>：畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、赤い丸で範囲の変更、タップで野菜や株間を編集できます。畝の幅の方向は「全幅」か「半分」にそろい、半分ずつに別の野菜を植えられます。</p><p><b>年</b>：上で年を切り替えると、その年に畑にある作付けを出します（植えた年から収穫の目安の年まで）。先の年でも配置できます（植える予定になります）。今年より前の年は見るだけで、その年に植えていた場所を出します。畝の形は、その年に「途中経過」を残していればその時の形、なければ今の畝を薄く出します。</p><p><b>途中経過</b>：「＋ この時点を残す」で、今の畝と作付けをまるごと残せます（日付とメモ付き）。残したものをタップすると、その時の見取り図を見られます。</p><p><b>連作チェック</b>：見取り図を連作マップに切り替えます。野菜を選ぶと、同じ科の野菜をあけるべき年数のうちに育てた場所を赤く出します（畝の形を変えていても、場所で判定します）。選ばなければ、過去5年の作付けを年と一緒に出します（色が薄いほど古い）。</p><p>畝の管理・作付けの配置・連作チェックの最中は、見取り図の外（下の一覧や上の見出しなど）をタップすると終わります。</p>`)}
+ ${helpBox('map',`<p><b>畝の管理</b>：空いている所を指でなぞると畝やプランターを追加。ドラッグで移動、赤い丸で大きさ変更、タップで名前や寸法を編集できます（10cm単位）。作物を配置中の畝は、移動と大きさの変更はできません。ほかの畝とは重ねられません。幅（または長さ）がそろった畝の端まで描く・動かすと、連結・拡張できます。<b>作付け（半透明）や収穫済みの範囲（斜線）をタップすると、その部分だけ畝を撤去できます。</b></p><p><b>作付けの配置</b>：畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、赤い丸で範囲の変更、タップで野菜や株間を編集できます。畝の幅の方向は「全幅」か「半分」にそろい、半分ずつに別の野菜を植えられます。</p><p><b>年</b>：上で年を切り替えると、その年に畑にある作付けを出します（植えた年から収穫の目安の年まで）。先の年でも配置できます（植える予定になります）。今年より前の年は見るだけで、その年に植えていた場所を出します。畝の形は、その年に「途中経過」を残していればその時の形、なければ今の畝を薄く出します。</p><p><b>途中経過</b>：「＋ この時点を残す」で、今の畝と作付けをまるごと残せます（日付とメモ付き）。残したものをタップすると、その時の見取り図を見られます。</p><p><b>連作チェック</b>：見取り図を連作マップ（黒い背景に、過去の作付けの場所だけを出したもの。畝は出しません）に切り替えます。野菜を選ぶと、同じ科の野菜をあけるべき年数のうちに育てた場所を赤く出します（畝の形を変えていても、場所で判定します）。選ばなければ、過去5年の作付けを年と一緒に出します（色が薄いほど古い）。</p><p>畝の管理・作付けの配置・連作チェックの最中は、見取り図の外（下の一覧や上の見出しなど）をタップすると終わります。</p>`)}
  <div class="chips gsw">${S.gardens.map(g=>`<button class="chip" data-gid="${g.id}" aria-pressed="${g.id===S.gid}">${esc(g.name)}</button>`).join('')}${past?'':'<button class="chip" id="gadd">＋ 見取り図を追加</button>'}</div>
  ${tools}
  ${mode==='rot'?rotBar():''}
