@@ -73,7 +73,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:0 14px;min-height:40px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#bc-dir{display:flex;gap:8px}.bc-f{display:grid;gap:6px;font-size:14px;color:var(--mute);align-content:start}.bc-hd{display:flex;align-items:center;gap:6px;min-height:32px;white-space:nowrap}@media(max-width:359px){.bc-hd{gap:4px}.bc-hd .bc-fix{padding:0 6px 0 5px;gap:2px}.bc-hd .bc-fix .lk{width:13px;height:13px}.bc-hd .kq{min-width:28px}}.bc-fix{margin-left:auto;display:flex;align-items:center;gap:3px;min-height:32px;padding:0 10px 0 7px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:13px;color:var(--mute)}.bc-fix .lk{width:15px;height:15px}.bc-fix .lk-c,.bc-fix[aria-pressed=true] .lk-o{display:none}.bc-fix[aria-pressed=true] .lk-c{display:inline}.bc-fix[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff;font-weight:700}.bc-hd .kq{min-height:32px;min-width:32px;padding:0;display:grid;place-items:center;color:var(--mute)}.bc-hd .kq svg{width:18px;height:18px}.bc-hd .kq[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.bc-st output{color:var(--ink)}.bc-st{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;max-width:180px}.bc-st button{width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;padding:0;color:inherit;flex:none}.bc-st output{flex:1;text-align:center;font-weight:700;font-size:18px}.bc-pv{width:100%;height:auto;max-height:260px;display:block}
+#bc-dir{display:flex;gap:8px}#bc-dir .chip:disabled{opacity:.35;cursor:not-allowed}.bc-f{display:grid;gap:6px;font-size:14px;color:var(--mute);align-content:start}.bc-hd{display:flex;align-items:center;gap:6px;min-height:32px;white-space:nowrap}@media(max-width:359px){.bc-hd{gap:4px}.bc-hd .bc-fix{padding:0 6px 0 5px;gap:2px}.bc-hd .bc-fix .lk{width:13px;height:13px}.bc-hd .kq{min-width:28px}}.bc-fix{margin-left:auto;display:flex;align-items:center;gap:3px;min-height:32px;padding:0 10px 0 7px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:13px;color:var(--mute)}.bc-fix .lk{width:15px;height:15px}.bc-fix .lk-c,.bc-fix[aria-pressed=true] .lk-o{display:none}.bc-fix[aria-pressed=true] .lk-c{display:inline}.bc-fix[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff;font-weight:700}.bc-hd .kq{min-height:32px;min-width:32px;padding:0;display:grid;place-items:center;color:var(--mute)}.bc-hd .kq svg{width:18px;height:18px}.bc-hd .kq[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.bc-st output{color:var(--ink)}.bc-st{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;max-width:180px}.bc-st button{width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;padding:0;color:inherit;flex:none}.bc-st output{flex:1;text-align:center;font-weight:700;font-size:18px}.bc-pv{width:100%;height:auto;max-height:260px;display:block}
 .entry{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 .entry .meta{font-size:13px;color:var(--mute)}
 .entry b{font-weight:900}
@@ -1810,11 +1810,15 @@ function bedCopyForm(b){
  const inG=T=>{const F=fp(b,T);return F.x>=0&&F.y>=0&&F.x+F.w<=G.w&&F.y+F.h<=G.h};
  // 最初の向き：長い辺の側（横長なら上下、縦長なら左右）のうち、菜園の端まで多く置ける方（ほかの畝との重なりは見ない）
  const room=d=>{let k=0;while(k<50&&inG(at(k+1,d)))k++;return k};
- {const[a,c]=horiz?['u','d']:['l','r'];dir=room(c)>=room(a)?c:a}
  const okAt=T=>{const c=bedConflicts(T,b.kind,null);return inG(T)&&!c.block.length&&!c.join.length};
+ const can=d=>okAt(at(1,d));// 1本目を置ける向きか（置けない向きのボタンは押せなくする）
+ // 置ける向きのうち、長い辺の側を先に、それぞれ菜園の端まで多く置ける方から選ぶ。どれも置けなければ長い辺の側の多い方
+ const pick=()=>{const L=horiz?['u','d']:['l','r'],W=horiz?['l','r']:['u','d'],by=a=>a.sort((x,y)=>room(y)-room(x)),all=[...by(L),...by(W)];return all.find(can)||all[0]};
+ dir=pick();
  let draw=()=>{};// 図と案内を描き直す（開いたあとに中身を入れる）
  open(`<h3>畝をコピー</h3>
-  <p class="hint" style="margin:0">「${esc(b.name)}」（${b.kind==='pot'?'':'天面 '}${b.w}×${b.h}cm）と同じ大きさの${b.kind==='pot'?'プランター':'畝'}を、上下左右のどれかに並べて作ります。植えてある野菜は写しません。</p>
+${helpTop('bcopy')}
+  <div class="pe-help" id="h-bcopy" hidden><p>「${esc(b.name)}」（${b.kind==='pot'?'':'天面 '}${b.w}×${b.h}cm）と同じ大きさの${b.kind==='pot'?'プランター':'畝'}を、上下左右のどれかに並べて作ります。植えてある野菜は写しません。</p><p>ほかの畝と重なる、または菜園の外に出るため1本も置けない向きは、ボタンが薄くなって押せません。</p></div>
   <div class="pft" id="bc-dir" role="group" aria-label="並べる向き" style="--c:var(--leaf)">${Object.entries(DIRS).map(([d,[t]])=>`<button type="button" class="chip" data-d="${d}">${t}</button>`).join('')}</div>
   <div class="two bc-two"><div class="bc-f"><div class="bc-hd">本数</div><span class="bc-st"><button type="button" data-st="n" data-v="-1" aria-label="1本減らす">−</button><output id="bc-n" aria-live="polite">1</output><button type="button" data-st="n" data-v="1" aria-label="1本増やす">＋</button></span></div>
    <div class="bc-f"><div class="bc-hd">通路幅<button type="button" class="bc-fix" id="bc-def" aria-pressed="false" title="この幅をいつもの通路幅にする"><svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="lk-c" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="lk-o" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg>固定</button><button type="button" class="ghost kq" data-hq="bc-h" aria-pressed="false" aria-label="通路幅の説明">${PIC.help}</button></div><span class="bc-st"><button type="button" data-st="pw" data-v="-10" aria-label="通路幅を10cm狭く">−</button><output id="bc-v" aria-live="polite"></output><button type="button" data-st="pw" data-v="10" aria-label="通路幅を10cm広く">＋</button></span></div></div>
@@ -1828,14 +1832,16 @@ function bedCopyForm(b){
  ()=>{const v=frm.querySelector('#bc-v'),ni=frm.querySelector('#bc-n'),wn=frm.querySelector('#bc-warn'),pv=frm.querySelector('#bc-pv'),msg=frm.querySelector('#bc-msg'),def=frm.querySelector('#bc-def');
   def.setAttribute('aria-pressed',String(!!S.pathW&&S.pathW===pw));def.onclick=()=>def.setAttribute('aria-pressed',String(def.getAttribute('aria-pressed')!=='true'));// 固定：押すたびに切り替え。固定中は緑で塗り、鍵を閉じる
   draw=()=>{v.textContent=pw+'cm';ni.textContent=n+'本';
+   if(!can(dir))dir=pick();// 通路幅を変えて置けなくなった向きは、置ける向きへ移す
+   frm.querySelectorAll('#bc-dir [data-d]').forEach(x=>x.disabled=!can(x.dataset.d));
    wn.innerHTML=pw<30||pw>60?`<div class="pe-warn"><p>⚠ 通路幅が一般的な幅（30〜60cm）より${pw<30?'狭め':'広め'}です。</p></div>`:'';// 確かめはせず、知らせるだけ
-   frm.querySelectorAll('#bc-dir [data-d]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.d===dir)));
+   frm.querySelectorAll('#bc-dir [data-d]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.d===dir&&can(dir))));
    const Ts=Array.from({length:n},(_,i)=>at(i+1)),bad=Ts.map(T=>!okAt(T)),u=Math.max(G.w,G.h);
    const box=(T,fill,op=1,stroke='')=>{const F=fp(b,T);return `<g opacity="${op}">${sl?`<rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" fill="var(--slope)"/>`:''}<rect x="${T.x}" y="${T.y}" width="${T.w}" height="${T.h}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="${u/150}"`:''}/></g>`};
    pv.setAttribute('viewBox',`0 0 ${G.w} ${G.h}`);
    pv.innerHTML=`<rect width="${G.w}" height="${G.h}" fill="var(--card)" stroke="var(--line)" stroke-width="${u/300}"/>${gBeds().filter(x=>x.id!==b.id).map(x=>box(x,'var(--soil)',.35)).join('')}${box(b,'var(--soil)')}${Ts.map((T,i)=>box(T,bad[i]?'var(--tomato)':'var(--leaf)',.85)).join('')}`;
    const first=bad.indexOf(true);
-   msg.innerHTML=first<0?`${n}本の${b.kind==='pot'?'プランター':'畝'}を、通路${pw}cmをあけて${DIRS[dir][0].replace('へ','')}に並べます。`:`<span class="late">${first===0?'この向きには置けません':first+1+'本目'}（${inG(Ts[first])?'ほかの畝と重なります':'菜園の外に出ます'}）。${first>0?'この向きには'+first+'本まで置けます。':'向きか通路幅を変えてください。'}</span>`};
+   msg.innerHTML=!can(dir)?`<span class="late">どの向きにも置けません（ほかの畝と重なるか、菜園の外に出ます）。通路幅を変えるか、畝の管理で場所を空けてください。</span>`:first<0?`${n}本の${b.kind==='pot'?'プランター':'畝'}を、通路${pw}cmをあけて${DIRS[dir][0].replace('へ','')}に並べます。`:`<span class="late">${first===0?'この向きには置けません':first+1+'本目'}（${inG(Ts[first])?'ほかの畝と重なります':'菜園の外に出ます'}）。${first>0?'この向きには'+first+'本まで置けます。':'向きか通路幅を変えてください。'}</span>`};
   frm.querySelector('#bc-dir').onclick=e=>{const x=e.target.closest('[data-d]');if(!x)return;dir=x.dataset.d;draw()};
   // −＋：本数は1本ずつ（1〜20）、通路幅は10cmずつ（10〜300cm）
   frm.querySelector('.bc-two').onclick=e=>{const x=e.target.closest('[data-st]');if(!x)return;const d=+x.dataset.v;if(x.dataset.st==='n')n=clamp(n+d,1,20);else pw=clamp(pw+d,10,300);draw()};
