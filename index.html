@@ -71,7 +71,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:0 14px;min-height:40px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#bc-dir{display:flex;gap:8px}.bc-pw{display:flex;align-items:center;gap:10px;margin-top:6px}.bc-pw input[type=range]{flex:1;min-width:0;padding:0}#bc-v{min-width:2.4em;text-align:right;font-weight:700;font-size:18px}.bc-ud{display:flex;flex-direction:column;gap:4px}.bc-ud button{width:44px;height:30px;border:1px solid var(--line);background:var(--card);border-radius:8px;font-size:13px;line-height:1;padding:0;color:inherit}.bc-pv{width:100%;height:auto;max-height:260px;display:block}
+#bc-dir{display:flex;gap:8px}.bc-f{display:grid;gap:6px;font-size:14px}.bc-st{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;max-width:180px}.bc-st button{width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;padding:0;color:inherit;flex:none}.bc-st output{flex:1;text-align:center;font-weight:700;font-size:18px}.bc-pv{width:100%;height:auto;max-height:260px;display:block}
 .entry{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 .entry .meta{font-size:13px;color:var(--mute)}
 .entry b{font-weight:900}
@@ -1813,18 +1813,21 @@ function bedCopyForm(b){
  open(`<h3>畝をコピー</h3>
   <p class="hint" style="margin:0">「${esc(b.name)}」（${b.kind==='pot'?'':'天面 '}${b.w}×${b.h}cm）と同じ大きさの${b.kind==='pot'?'プランター':'畝'}を、長い辺の側に並べて作ります。植えてある野菜は写しません。</p>
   <div class="pft" id="bc-dir" role="group" aria-label="並べる向き" style="--c:var(--leaf)">${dirs.map(([d,t])=>`<button type="button" class="chip" data-d="${d}">${t}</button>`).join('')}</div>
-  <label>本数<input id="bc-n" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></label>
-  <label>通路幅（${b.kind==='pot'?'となりとの間':'法面の裾から裾まで'}）<span class="bc-pw"><input id="bc-r" type="range" min="30" max="60" step="10" aria-label="通路幅のスライダー（30〜60cm）"><output id="bc-v" aria-live="polite"></output><span>cm</span><span class="bc-ud"><button type="button" data-pw="10" aria-label="通路幅を10cm広く">▲</button><button type="button" data-pw="-10" aria-label="通路幅を10cm狭く">▼</button></span></span></label>
-  <p class="hint" style="margin:-6px 0 0">10cm刻みです。スライダーは30〜60cm。それより狭い・広い通路は右の▲▼で変えてください（10〜300cm）。</p>
+  <div class="two bc-two"><div class="bc-f"><span>本数</span><span class="bc-st"><button type="button" data-st="n" data-v="-1" aria-label="1本減らす">−</button><output id="bc-n" aria-live="polite">1</output><button type="button" data-st="n" data-v="1" aria-label="1本増やす">＋</button></span></div>
+   <div class="bc-f"><span>通路幅（cm）</span><span class="bc-st"><button type="button" data-st="pw" data-v="-10" aria-label="通路幅を10cm狭く">−</button><output id="bc-v" aria-live="polite"></output><button type="button" data-st="pw" data-v="10" aria-label="通路幅を10cm広く">＋</button></span></div></div>
+  <p class="hint" style="margin:-6px 0 0">通路幅は${b.kind==='pot'?'となりとの間':'法面の裾から裾まで'}。10cm刻みで、一般的には30〜60cmです。</p>
+  <div class="pe-msg" id="bc-warn"></div>
   <label class="rt-b"><input type="checkbox" id="bc-def">この幅をいつもの通路幅にする（次のコピーで最初に出ます）</label>
   <svg id="bc-pv" class="bc-pv" role="img" aria-label="コピーする位置の図"></svg>
   <p class="hint" id="bc-msg" style="margin:0"></p>`,
  ()=>{const Ts=Array.from({length:n},(_,i)=>at(i+1));
   if(!Ts.every(okAt)){draw();frm.querySelector('#bc-msg').scrollIntoView({block:'center'});return false}
   mutate(n+'本コピーしました',()=>{for(const T of Ts)S.beds.push({id:uid(),g:b.g,name:autoBedName(b.kind),kind:b.kind,...T});if(frm.querySelector('#bc-def').checked)S.pathW=pw})},
- ()=>{const r=frm.querySelector('#bc-r'),v=frm.querySelector('#bc-v'),ni=frm.querySelector('#bc-n'),pv=frm.querySelector('#bc-pv'),msg=frm.querySelector('#bc-msg'),def=frm.querySelector('#bc-def');
-  r.value=clamp(pw,30,60);v.textContent=pw;def.checked=!!S.pathW&&S.pathW===pw;
-  draw=()=>{frm.querySelectorAll('#bc-dir [data-d]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.d===dir)));
+ ()=>{const v=frm.querySelector('#bc-v'),ni=frm.querySelector('#bc-n'),wn=frm.querySelector('#bc-warn'),pv=frm.querySelector('#bc-pv'),msg=frm.querySelector('#bc-msg'),def=frm.querySelector('#bc-def');
+  def.checked=!!S.pathW&&S.pathW===pw;
+  draw=()=>{v.textContent=pw;ni.textContent=n;
+   wn.innerHTML=pw<30||pw>60?`<div class="pe-warn"><p>⚠ 通路幅が一般的な幅（30〜60cm）より${pw<30?'狭め':'広め'}です。</p></div>`:'';// 確かめはせず、知らせるだけ
+   frm.querySelectorAll('#bc-dir [data-d]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.d===dir)));
    const Ts=Array.from({length:n},(_,i)=>at(i+1)),bad=Ts.map(T=>!okAt(T)),u=Math.max(G.w,G.h);
    const box=(T,fill,op=1,stroke='')=>{const F=fp(b,T);return `<g opacity="${op}">${sl?`<rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" fill="var(--slope)"/>`:''}<rect x="${T.x}" y="${T.y}" width="${T.w}" height="${T.h}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="${u/150}"`:''}/></g>`};
    pv.setAttribute('viewBox',`0 0 ${G.w} ${G.h}`);
@@ -1832,10 +1835,8 @@ function bedCopyForm(b){
    const first=bad.indexOf(true);
    msg.innerHTML=first<0?`${n}本の${b.kind==='pot'?'プランター':'畝'}を、通路${pw}cmをあけて${dirs.find(([d])=>d===dir)[1].replace('へ','')}に並べます。`:`<span class="late">${first===0?'この向きには置けません':first+1+'本目'}（${inG(Ts[first])?'ほかの畝と重なります':'菜園の外に出ます'}）。${first>0?'この向きには'+first+'本まで置けます。':'向きか通路幅を変えてください。'}</span>`};
   frm.querySelector('#bc-dir').onclick=e=>{const x=e.target.closest('[data-d]');if(!x)return;dir=+x.dataset.d;draw()};
-  ni.oninput=()=>{n=clamp(Math.round(+ni.value)||1,1,20);draw()};
-  r.oninput=()=>{pw=+r.value;v.textContent=pw;draw()};
-  // ▲▼：10cmずつ（10〜300cm）。スライダーの範囲の外ではスライダーは端に止まる
-  frm.querySelector('.bc-ud').onclick=e=>{const x=e.target.closest('[data-pw]');if(!x)return;pw=clamp(pw+ +x.dataset.pw,10,300);v.textContent=pw;r.value=clamp(pw,30,60);draw()};
+  // −＋：本数は1本ずつ（1〜20）、通路幅は10cmずつ（10〜300cm）
+  frm.querySelector('.bc-two').onclick=e=>{const x=e.target.closest('[data-st]');if(!x)return;const d=+x.dataset.v;if(x.dataset.st==='n')n=clamp(n+d,1,20);else pw=clamp(pw+d,10,300);draw()};
   draw()});
 }
 // 画像を縮小（長辺 max px の JPEG）
