@@ -110,7 +110,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .cal tr.own td.m .bd u{opacity:.2}
 .cal td.m .mk{position:absolute;inset:4px 1px 8px;display:flex;gap:1px;z-index:1}
 .cal td.m .mk s{flex:1;display:grid;place-items:center;border-radius:4px;background:var(--c);color:#fff;font-size:10px;font-weight:900;text-decoration:none;line-height:1}
-/* まだ手を付けていない計画（畑に配置しただけ・種まき前）だけ行全体を薄く（下の .st-todo td）。育苗中・栽培中・完了・中止は濃いまま */
+/* 畑への配置がまだ要る計画（配置していない・配置しただけ・育苗中）は行全体を薄く（下の .st-todo td）。栽培中・完了・中止は濃いまま */
 .cal tbody tr{cursor:pointer}
 .cal tbody td{height:34px}
 .cal tr.addrow td{height:30px}
@@ -1216,12 +1216,12 @@ function vCal(){
  <h2 class="hq">作付け計画<small>${REGIONS[rg][0]}</small><button type="button" class="ghost hb" id="addplan">＋ 計画を追加</button>${helpBtn('cal','作付け計画の表の説明')}</h2>
 
  <div class="key"><b style="color:var(--soil)">種 種まき</b><b style="color:var(--leaf)">植 植え付け</b><b style="color:var(--tomato)">収 収穫</b><b><i class="hpk"></i>収穫期間</b><b>▲ 実際に植えた時期</b></div>
- ${helpBox('cal',`<p><b>★は毎年育てる野菜（毎年の計画が自動で入ります）。行をタップすると作付け計画を編集できます。</b>薄く表示した行は、まだ手を付けていない計画です（畑への配置や種まきの記録がこれから要るもの）。種まきや植え付けをした計画は濃いまま、「育苗中」「✓完了」「✓中止」と状態を出します。収は収穫の始めです。トマトやニラのように同じ株から何回も収穫できる野菜は、収穫の始めから標準の収穫期の終わりまでを赤い帯（収穫期間）で示します。細い線は計画の始まりから終わりまでで、端が切れているのは前の年から続く・次の年へ続く計画です。計画を立てずに育てて終えた野菜も、植えた時期（▲）から終えた時期までの線で「✓完了」の行に出ます（編集はできません）。背景の薄い帯は${REGIONS[rg][0]}（${REGIONS[rg][1]}）の標準の適期です。地域は設定タブで変えられます。</p><p>計画は月ごとのカレンダーと、畑タブの「計画中でまだ植えていない野菜」にも表示されます。畑タブの「野菜を植える」で「作付け計画なし」を選んで植えた野菜は、種まき・植え付けの時期が空のまま表に出ます。その行をタップすると、計画を設定できます。</p>`)}
+ ${helpBox('cal',`<p><b>★は毎年育てる野菜（毎年の計画が自動で入ります）。行をタップすると作付け計画を編集できます。</b>薄く表示した行は、これから畑への配置や植え付けが要る計画です（育苗中のものも含みます）。畑で育て始めた計画は濃く表示し、終えたものには「✓完了」「✓中止」と出します。収は収穫の始めです。トマトやニラのように同じ株から何回も収穫できる野菜は、収穫の始めから標準の収穫期の終わりまでを赤い帯（収穫期間）で示します。細い線は計画の始まりから終わりまでで、端が切れているのは前の年から続く・次の年へ続く計画です。計画を立てずに育てて終えた野菜も、植えた時期（▲）から終えた時期までの線で「✓完了」の行に出ます（編集はできません）。背景の薄い帯は${REGIONS[rg][0]}（${REGIONS[rg][1]}）の標準の適期です。地域は設定タブで変えられます。</p><p>計画は月ごとのカレンダーと、畑タブの「計画中でまだ植えていない野菜」にも表示されます。畑タブの「野菜を植える」で「作付け計画なし」を選んで植えた野菜は、種まき・植え付けの時期が空のまま表に出ます。その行をタップすると、計画を設定できます。</p>`)}
  ${rows.length?'':`<p class="hint">${has?`${calY}年にかかる計画はまだありません。`:'まだ計画がありません。「＋ 計画を追加」から野菜を選んで計画を立てられます。'}</p>`}
  <div class="cal"><table><thead><tr><th>計画<small style="font-weight:400;font-size:10px">（月）</small></th>${Array.from({length:12},(_,i)=>`<th colspan="3" class="mo${isNow&&i+1===m?' now':''}">${i+1}</th>`).join('')}</tr>
  <tr><th class="jn"></th>${Array.from({length:36},(_,j)=>`<th class="jn${j%3===0?' j0':''}${isNow&&j===nj?' now':''}">${'上中下'[j%3]}</th>`).join('')}</tr></thead>
  <tbody><tr class="addrow" id="caladd" aria-label="計画を追加"><td></td>${Array.from({length:36},(_,j)=>`<td class="m${j%3===0?' j0':''}${isNow&&j===nj?' now':''}"></td>`).join('')}</tr>${rows.length?rows.map(x=>{const sd=bands(stdJ(CM[x.crop])),pf=x.plant?.planted||(x.past||(x.r&&PAST().find(h=>h.plan===x.r.id)))?.from,pd=pf&&parse(pf),pj=pd&&pd.getFullYear()===calY?junOf(pf):-1;
-  return `<tr class="st-${x.st==='todo'&&x.r?.sown&&!x.placed?'sown':x.st}${x.r?' own':''}" data-row="${esc(x.key)}"><td><b>${esc(x.main)}</b><small>${esc(x.sub)}</small></td>${Array.from({length:36},(_,j)=>cell(x,j,sd,pj)).join('')}</tr>`}).join('')
+  return `<tr class="st-${x.st}${x.r?' own':''}" data-row="${esc(x.key)}"><td><b>${esc(x.main)}</b><small>${esc(x.sub)}</small></td>${Array.from({length:36},(_,j)=>cell(x,j,sd,pj)).join('')}</tr>`}).join('')
   :''}</tbody></table></div>
  ${vRoutines()}
  ${vMonth()}`;
