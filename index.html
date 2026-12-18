@@ -816,11 +816,6 @@ function yearItems(y){const out=[];
  for(const h of PAST())if(h.g===S.gid&&parse(h.from).getFullYear()<=y&&y<=parse(h.to).getFullYear())out.push({crop:h.crop,x:h.x,y:h.y,w:h.w,h:h.h,from:h.from,to:h.to,bn:h.bn,quit:h.quit});
  for(const p of S.plants){const b=bedOf(p.bed);if(b&&b.g===S.gid&&pVis(p,y))out.push({crop:p.crop,...absA(b,p.area),from:p.planted,bn:b.name,now:!p.pend,pend:!!p.pend,op:p.pend?.5:1})}
  return out}
-// 計画なしで育てて終えた記録を見る（作付け計画の表の行から）。見るだけで、ボタンを押した時だけ計画の画面を開く
-async function pastView(id){const h=PAST().find(x=>x.id===id);if(!h)return;
- const fd=d=>parse(d).getFullYear()+'/'+md(d),days=Math.round((parse(h.to)-parse(h.from))/864e5);
- const msg=`${h.crop}${h.name?'（'+h.name+'）':''}\n畑：${h.bn||bedOf(h.bed)?.name||''}\n期間：${fd(h.from)}〜${fd(h.to)}（${days}日）\n${h.quit?'途中で中止しました'+(h.why?'（'+h.why+'）':'')+'。\n':''}\n作付け計画を立てずに育てた記録です。計画にすると、表で時期を見直したり、作業の予定を残したりできます。`;
- if(await askBox(msg,{ok:'この記録から計画を作る',cancel:'閉じる'}))planForm({crop:h.crop,past:h.id,y:parse(h.from).getFullYear()})}
 function pastList(){const its=yearItems(fY).sort((a,b)=>a.from<b.from?-1:1);
  return `<h2>${fY}年の作付け<small>${its.length}件</small></h2>${its.length?`<div class="list">${its.map(it=>`<div class="task"><div class="ic" style="background:${CM[it.crop]?.c||'#888'}"></div><div class="t"><b>${esc(it.crop)}</b><span>${esc(it.bn||'')} · ${parse(it.from).getFullYear()===fY?md(it.from):parse(it.from).getFullYear()+'/'+md(it.from)}〜${it.to?(parse(it.to).getFullYear()===fY?md(it.to):parse(it.to).getFullYear()+'/'+md(it.to))+(it.quit?'（中止）':''):'（栽培中）'}</span></div></div>`).join('')}</div>`:`<div class="empty">${fY}年の作付けの記録はありません。</div>`}`}
 // 見取り図の上に、畑の中の位置で作付けを重ねて描く（it.lab＝文字、it.col＝色、it.op＝濃さ、it.red＝連作で赤く）
@@ -1221,7 +1216,7 @@ function vCal(){
  <h2 class="hq">作付け計画<small>${REGIONS[rg][0]}</small><button type="button" class="ghost hb" id="addplan">＋ 計画を追加</button>${helpBtn('cal','作付け計画の表の説明')}</h2>
 
  <div class="key"><b style="color:var(--soil)">種 種まき</b><b style="color:var(--leaf)">植 植え付け</b><b style="color:var(--tomato)">収 収穫</b><b><i class="hpk"></i>収穫期間</b><b>▲ 実際に植えた時期</b></div>
- ${helpBox('cal',`<p><b>★は毎年育てる野菜（毎年の計画が自動で入ります）。行をタップすると作付け計画を編集できます。</b>薄く表示した行は、これから畑への配置や植え付けが要る計画です（育苗中のものも含みます）。畑で育て始めた計画は濃く表示し、終えたものには「✓完了」「✓中止」と出します。収は収穫の始めです。トマトやニラのように同じ株から何回も収穫できる野菜は、収穫の始めから標準の収穫期の終わりまでを赤い帯（収穫期間）で示します。細い線は計画の始まりから終わりまでで、端が切れているのは前の年から続く・次の年へ続く計画です。計画を立てずに育てて終えた野菜も、植えた時期（▲）から終えた時期までの線で「✓完了」の行に出ます（タップすると記録を見られ、そこから計画にもできます）。背景の薄い帯は${REGIONS[rg][0]}（${REGIONS[rg][1]}）の標準の適期です。地域は設定タブで変えられます。</p><p>計画は月ごとのカレンダーと、畑タブの「計画中でまだ植えていない野菜」にも表示されます。畑タブの「野菜を植える」で「作付け計画なし」を選んで植えた野菜は、種まき・植え付けの時期が空のまま表に出ます。その行をタップすると、計画を設定できます。</p>`)}
+ ${helpBox('cal',`<p><b>★は毎年育てる野菜（毎年の計画が自動で入ります）。行をタップすると作付け計画を編集できます。</b>薄く表示した行は、これから畑への配置や植え付けが要る計画です（育苗中のものも含みます）。畑で育て始めた計画は濃く表示し、終えたものには「✓完了」「✓中止」と出します。収は収穫の始めです。トマトやニラのように同じ株から何回も収穫できる野菜は、収穫の始めから標準の収穫期の終わりまでを赤い帯（収穫期間）で示します。細い線は計画の始まりから終わりまでで、端が切れているのは前の年から続く・次の年へ続く計画です。計画を立てずに育てて終えた野菜も、植えた時期（▲）から終えた時期までの線で「✓完了」の行に出ます（タップすると計画を作れます）。背景の薄い帯は${REGIONS[rg][0]}（${REGIONS[rg][1]}）の標準の適期です。地域は設定タブで変えられます。</p><p>計画は月ごとのカレンダーと、畑タブの「計画中でまだ植えていない野菜」にも表示されます。畑タブの「野菜を植える」で「作付け計画なし」を選んで植えた野菜は、種まき・植え付けの時期が空のまま表に出ます。その行をタップすると、計画を設定できます。</p>`)}
  ${rows.length?'':`<p class="hint">${has?`${calY}年にかかる計画はまだありません。`:'まだ計画がありません。「＋ 計画を追加」から野菜を選んで計画を立てられます。'}</p>`}
  <div class="cal"><table><thead><tr><th>計画<small style="font-weight:400;font-size:10px">（月）</small></th>${Array.from({length:12},(_,i)=>`<th colspan="3" class="mo${isNow&&i+1===m?' now':''}">${i+1}</th>`).join('')}</tr>
  <tr><th class="jn"></th>${Array.from({length:36},(_,j)=>`<th class="jn${j%3===0?' j0':''}${isNow&&j===nj?' now':''}">${'上中下'[j%3]}</th>`).join('')}</tr></thead>
@@ -1247,7 +1242,7 @@ function planForm(o={}){
    <li><b>毎年</b>：毎年育てる野菜にする（★）。翌年以降も同じ時期の計画が自動で入ります。★のない野菜の計画はその年かぎりです</li>
    <li><b>コピー</b>：保存してから、写しを作って別の行にする</li>${(pt&&!pt.pend)||(!isNew&&o.r.sown&&!o.r.done)?'<li><b>中止</b>：病害虫などで栽培をやめる。計画は「中止」として表に残ります。畑の配置とこの先の予定は消えますが、作業記録は残ります</li>':''}${!isNew&&o.r.done?'</li>':''}
    <li><b>削除</b>：この計画の行ごと削除。畑の配置と、この計画の作業記録も消えます（保存前の新しい計画は保存せずに閉じる）</li></ul>
-   <p>${pt?.pend?`<b>畑に配置済み（未着手）</b>：${esc(bedOf(pt.bed)?.name||'')}・${md(pt.planted)}に${startName(pt)}の予定。「今日やること」で済を押すと栽培中になります。`:pt?`<b style="color:var(--leaf)">畑で栽培中</b>：${esc(bedOf(pt.bed)?.name||'')}・${md(pt.planted)}に植えました（カレンダーの▲）。`:o.past?'計画なしで育てた記録から計画を作ります。保存すると、その記録と結びついた「✓完了」の計画になります（時期は標準の目安で入れてあるので、実際に合わせて動かしてください）。':o.r?.done?(o.r.quit?md(o.r.quit.d)+'に栽培を中止しました'+(o.r.quit.why?'（'+esc(o.r.quit.why)+'）':'')+'。':'この計画は完了しました（栽培を終えました）。'):(o.r?.sown?'育苗中：'+md(o.r.sown)+'に種をまきました。':'')+'まだ植えていません。畑タブの「計画中でまだ植えていない野菜」から植えられます。'}</p></div>
+   <p>${pt?.pend?`<b>畑に配置済み（未着手）</b>：${esc(bedOf(pt.bed)?.name||'')}・${md(pt.planted)}に${startName(pt)}の予定。「今日やること」で済を押すと栽培中になります。`:pt?`<b style="color:var(--leaf)">畑で栽培中</b>：${esc(bedOf(pt.bed)?.name||'')}・${md(pt.planted)}に植えました（カレンダーの▲）。`:o.past?'畑で計画なしで育てて終えた野菜の計画を作ります。保存すると、その作付けと結びついた「✓完了」の計画になります。':o.r?.done?(o.r.quit?md(o.r.quit.d)+'に栽培を中止しました'+(o.r.quit.why?'（'+esc(o.r.quit.why)+'）':'')+'。':'この計画は完了しました（栽培を終えました）。'):(o.r?.sown?'育苗中：'+md(o.r.sown)+'に種をまきました。':'')+'まだ植えていません。畑タブの「計画中でまだ植えていない野菜」から植えられます。'}</p></div>
   <label class="pe-nm">品種・呼び名<input id="pl-name" value="${esc(o.r?.name||pt?.name||'')}" placeholder="例：桃太郎"></label>
   <div class="pe-top"><label>野菜の種類・栽培方法${cropPick('pl-crop',crop)}</label><div class="pft pe-st" id="pl-st" role="group" aria-label="育て方"></div></div>
   <div class="pe" id="pl-ed"></div>
@@ -1755,8 +1750,10 @@ function plantForm(p,bedId,area,pre={}){
   if(ov.length&&areaMoved){rw.textContent=`この範囲は ${ov.map(q=>q.crop).join('、')} の作付けと重なるため植えられません。${NOSPACE}`;rw.scrollIntoView({block:'center'});return false}
   const o=Object.fromEntries(fd),pend=!!o.pend||o.planted>todayS();delete o.pend;o.fert=+o.fert;// 先の日付なら、まだ植えていない
   Object.assign(o,{area:A,k:sp.k,j:sp.j,row:sp.row,zz:!sp.row&&!!sp.zz||undefined,count:cntP(sp,A)});
-  mutate(isNew?o.crop+(pend?'を配置しました（未着手）':'を植えました'):'更新しました',()=>{if(isNew){const np={id:uid(),...o,lastFert:o.planted,...(pend?{pend:true}:{})};S.plants.push(np);if(!pVis(np))fY=parse(np.planted).getFullYear()}/* 見ている年に出ない日付なら、その年の見取り図へ */else{const x=S.plants.find(x=>x.id===p.id);Object.assign(x,o);if(x.pend&&!pend)startPlant(x,o.planted);else if(pend)x.pend=true}
-   const x=S.plants.find(x=>x.id===(isNew?S.plants[S.plants.length-1].id:p.id)),r=S.plans.find(r=>r.id===links().byPlant[x.id]);if(r)r.name=x.name})},// 品種・呼び名は、結びついた作付け計画と同じにする
+  let nid=null;mutate(isNew?o.crop+(pend?'を配置しました（未着手）':'を植えました'):'更新しました',()=>{if(isNew){const np={id:uid(),...o,lastFert:o.planted,...(pend?{pend:true}:{})};nid=np.id;S.plants.push(np);if(!pVis(np))fY=parse(np.planted).getFullYear()}/* 見ている年に出ない日付なら、その年の見取り図へ */else{const x=S.plants.find(x=>x.id===p.id);Object.assign(x,o);if(x.pend&&!pend)startPlant(x,o.planted);else if(pend)x.pend=true}
+   const x=S.plants.find(x=>x.id===(isNew?S.plants[S.plants.length-1].id:p.id)),r=S.plans.find(r=>r.id===links().byPlant[x.id]);if(r)r.name=x.name});
+  // 計画なしで新しく植えた（配置した）ら、続けて作付け計画を立てる画面へ（閉じれば計画なしのまま）
+  if(nid&&!links().byPlant[nid])setTimeout(()=>{if(!S.plants.some(x=>x.id===nid))return;planForm({crop:o.crop,link:nid});toast(o.crop+(pend?'を配置しました':'を植えました')+'。続けて作付け計画を立てましょう（閉じると計画なしのままです）',false)},80)},// 品種・呼び名は、結びついた作付け計画と同じにする
  ()=>{const pc=frm.querySelector('#f-pend');pc.onchange=()=>{frm.querySelector('#f-pl-l').textContent=pc.checked?'植える予定日':'植えた日'};
   const cs=frm.querySelector('#f-crop'),bs=frm.querySelector('#f-bed'),rw=frm.querySelector('#rw'),ki=frm.querySelector('#f-k'),ji=frm.querySelector('#f-j');
   const pYr=()=>{const v=frm.querySelector('#f-planted').value;return v?parse(v).getFullYear():YEAR()};// 連作の注意は、植える（予定の）年で見る
@@ -2297,7 +2294,7 @@ view.addEventListener('click',e=>{
  else if(el=q('[data-row]')){const k=el.dataset.row,r=S.plans.find(x=>x.id===k);
   if(r)planForm({r});else if(k.startsWith('fav:')){// 毎年の計画の見込み：その年まで計画を保存してから開く
    const a=k.split(':'),i=+a.pop(),T=+a.pop(),n=a.slice(1).join(':');favRoll(T,n);save();const r2=S.plans.filter(x=>x.crop===n&&x.y===T)[i];if(r2)planForm({r:r2});else render()}
-  else if(k.startsWith('plant:')){const p=S.plants.find(x=>x.id===k.slice(6));if(p)planForm({crop:p.crop,link:p.id})}else if(k.startsWith('crop:'))planForm({crop:k.slice(5),y:calY});else if(k.startsWith('past:'))pastView(k.slice(5))}
+  else if(k.startsWith('plant:')){const p=S.plants.find(x=>x.id===k.slice(6));if(p)planForm({crop:p.crop,link:p.id})}else if(k.startsWith('crop:'))planForm({crop:k.slice(5),y:calY});else if(k.startsWith('past:')){const h=PAST().find(x=>x.id===k.slice(5));if(h)planForm({crop:h.crop,past:h.id,y:parse(h.from).getFullYear()})}}
  else if(el=q('#addplan')||q('#caladd'))planForm({y:calY});
  else if(el=q('#cyprev')||q('#cynext')||q('#cynow')){calY=el.id==='cynow'?YEAR():calY+(el.id==='cynext'?1:-1);const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('[data-start]')){const p=S.plants.find(x=>x.id===el.dataset.start);if(p)mutate(label(p)+'の'+startName(p)+'を記録しました（栽培中になりました）',()=>startPlant(p,t))}
