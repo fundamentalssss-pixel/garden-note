@@ -606,7 +606,7 @@ const gBeds=(y=fY)=>yBeds(y).filter(b=>b.g===S.gid);
 // 先の年で畝を変えると、その年からの畝を別に作り（bedFork）、前の年の畝は前の年までにする。変えていない畝は次の年もそのまま
 // 年が変わっても畝を入れ替える処理はいらない（見る年が変わるだけ）。前の年の野菜が残っている畝は、片付くまで次の年の見取り図にも出す
 const bedY0=b=>b.y0||S.bedY,bedOn=(b,y)=>bedY0(b)<=y&&y<=(b.y1||9999);
-const yBeds=y=>S.beds.filter(b=>bedOn(b,y)||(y>=YEAR()&&S.plants.some(p=>p.bed===b.id&&pVis(p,y))));
+const yBeds=y=>[...S.beds.filter(b=>bedOn(b,y)),...(y>=YEAR()?S.beds.filter(b=>!bedOn(b,y)&&S.plants.some(p=>p.bed===b.id&&pVis(p,y))):[])];// 前の年から残っている畝は最後＝図では上に描く（育っている野菜が隠れないように）
 // 年 y でこの畝にあたる畝（形を変えた後の畝も同じ畝とみなす）
 const bedIn=(id,y)=>{const b=bedOf(id);return!b||bedOn(b,y)?b:S.beds.find(x=>bedOn(x,y)&&(x.o||x.id)===(b.o||b.id))};
 // 見ている年かそれより後に、この畝にある作付け
