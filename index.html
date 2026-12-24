@@ -31,7 +31,7 @@ button{cursor:pointer}
 #top{background:var(--leafdeep);color:#f3f7ee;position:fixed;top:0;left:0;right:0;z-index:7;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-left)) 0}
 #top .in{max-width:720px;margin:0 auto;height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 #top p{margin:0;color:#cfe0c6;font-size:14px;white-space:nowrap}#top p:only-child{font-size:16px;color:#f3f7ee;margin:0 auto}
-main{max-width:720px;margin:0 auto;padding:calc(56px + env(safe-area-inset-top)) 16px calc(130px + env(safe-area-inset-bottom))}
+main{max-width:720px;margin:0 auto;padding:calc(56px + env(safe-area-inset-top)) 16px calc(196px + env(safe-area-inset-bottom))}
 h2{font-size:22px;margin:22px 0 10px;font-weight:900;line-height:1.2}
 h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .sample{font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 4px}
@@ -223,6 +223,8 @@ nav a{display:grid;justify-items:center;gap:2px;padding:8px 0 10px;color:var(--m
 nav a svg{width:24px;height:24px}
 nav a[aria-current=page]{color:var(--leaf);font-weight:900}
 .fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--tomato);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 16px rgb(0 0 0/.25);z-index:6}
+.fab.cam{right:max(21px,calc(50% - 339px));bottom:calc(144px + env(safe-area-inset-bottom));width:48px;height:48px;background:var(--card);color:var(--ink);border:1px solid var(--line);display:grid;place-items:center}.fab.cam svg{width:24px;height:24px}
+.camb svg{width:20px;height:20px;vertical-align:-4px}
 dialog{border:0;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--card);color:var(--ink);max-height:92%}
 dialog.cpo{height:100%;max-height:100%;margin:0 auto;border-radius:0}dialog.cpo form{padding-bottom:100vh}dialog.cpo .pe-hd{display:none}
 body:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=file],[type=color]),textarea):focus) :is(nav,.fab){display:none}#f-zz[hidden]{display:none}.cp-host{position:relative}.cp-list.cp-fl{position:absolute;left:0;right:0;bottom:calc(100% + 4px);margin:0;max-height:calc(5 * (1.35em + 12px) + 2px);z-index:7}.cpw{display:block!important}.cpw>:not(.cpme):not(.cp-list){display:none!important}
@@ -326,6 +328,7 @@ textarea{min-height:90px;resize:vertical}
 <main id="view"></main>
 
 <button class="fab" id="fab" aria-label="追加">＋</button>
+<button class="fab cam" id="cam" aria-label="写真を撮る"></button><input type="file" id="cam-f" accept="image/*" capture="environment" hidden>
 
 <nav id="nav">
  <a href="#beds" data-v="beds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15h18v5H3z"/><path d="M8 15c0-5-4-6-4-9 3 0 4 3 4 9zM16 15c0-6 4-7 4-10-3 0-4 4-4 10zM12 15V8"/></svg>畑</a>
@@ -1380,7 +1383,7 @@ function cultCard(c,open){const[tag,tc]=stTag(c),es=cultEs(c),nx=es.filter(e=>e.
  const wt=c.st==='grow'&&chemWait(c),inf=[cBed(c)||(c.st==='todo'?'場所はまだ':''),c.p?.count?c.p.count+cntU(c.p):'',c.st==='grow'?diff(todayS(),c.p.planted)+'日目':'',h?(h.left>0?'収穫まで約'+h.left+'日':''):'',wt&&wt.d>todayS()?`農薬のため収穫は${dMd(wt.d)}から`:''].filter(Boolean).join(' · ');
  const nxT=nx&&`次：${nx.x.task?.title?esc(nx.x.task.title):TYPES[nx.x.k][0]} ${dMd(nx.d)}${nx.x.task?'':'ごろ'}`,lgT=lg&&(lg.end?`${lg.end==='quit'?'中止':'完了'}した日：${dMd(lg.date)}`:`前回：${lg.type==='work'&&lg.text?esc([...lg.text].slice(0,10).join('')):TYPES[lg.type][0]} ${dMd(lg.date)}`);
  return `<section class="cc st-${c.st}"><button class="cc-h" data-ctog="${c.id}" aria-expanded="${open}"><i class="vg">${vegPic(c.crop)}</i><span class="cc-t"><b>${esc(label(c))}</b><small>${esc(inf)}</small>${h?`<span class="bar"><i style="width:${h.pct}%"></i></span>`:''}${open?'':`<small>${[lgT,nxT].filter(Boolean).join('　')}</small>`}</span><em class="${tc}">${tag}</em></button>
- ${open?`<div class="cc-b"><div class="cc-a"><button class="ghost" data-clog="${c.id}">＋ 記録</button>${c.st==='done'?'':`<button class="ghost" data-ctask="${c.id}">＋ 予定</button>`}<button class="ghost" data-row="${c.r?c.r.id:c.p?'plant:'+c.p.id:'past:'+c.h.id}">計画</button>${c.p?`<button class="ghost" data-plant="${c.p.id}">植付</button>`:''}</div>${B?.mulch?`<p class="hint">${mulchName(B)}</p>`:''}${tl(es)}</div>`:''}</section>`}
+ ${open?`<div class="cc-b"><div class="cc-a"><button class="ghost camb" data-cam="${c.id}" aria-label="写真を撮る">${ICON.cam}</button><button class="ghost" data-clog="${c.id}">＋ 記録</button>${c.st==='done'?'':`<button class="ghost" data-ctask="${c.id}">＋ 予定</button>`}<button class="ghost" data-row="${c.r?c.r.id:c.p?'plant:'+c.p.id:'past:'+c.h.id}">計画</button>${c.p?`<button class="ghost" data-plant="${c.p.id}">植付</button>`:''}</div>${B?.mulch?`<p class="hint">${mulchName(B)}</p>`:''}${tl(es)}</div>`:''}</section>`}
 // まとまり1つ分の枠（菜園ごと・作業ごと・そのほか）
 function grpCard(key,name,col,es,who=true){const open=logOpen.has(key),nl=es.filter(e=>e.l&&!e.l.skip).length,np=es.filter(e=>e.x).length;
  return `<section class="cc"><button class="cc-h" data-gtog="${esc(key)}" aria-expanded="${open}"><i style="background:${col}"></i><span class="cc-t"><b>${esc(name)}</b><small>記録 ${nl}件${np?`・予定 ${np}件`:''}</small></span><em class="t">${open?'閉じる':'開く'}</em></button>${open?`<div class="cc-b">${tl(es,who)}</div>`:''}</section>`}
@@ -2045,7 +2048,7 @@ function render(){
  const v=cur();
  layoutFix();topBar(v);view.innerHTML=V[v]();
  for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',a.dataset.v===v),a.dataset.v===v&&a.setAttribute('aria-current','page');
- document.getElementById('fab').style.display=v==='log'||(v==='beds'&&!mode&&fY===YEAR())?'':'none';
+ for(const i of['fab','cam'])document.getElementById(i).style.display=v==='log'||(v==='beds'&&!mode&&fY===YEAR())?'':'none';
  bindMap();
  const cal=view.querySelector('.cal'),now=view.querySelector('.cal th.now');
  if(cal&&now)cal.scrollLeft=Math.max(0,now.offsetLeft-cal.clientWidth/2);
@@ -2707,7 +2710,6 @@ function applyAI(res,map){
 function cultOpts(sel,y,none='畑全体（野菜を決めない）'){const C=cults(),inY=c=>c.logs.some(l=>+l.date.slice(0,4)===y)||cultPlan(c).some(x=>+x.d.slice(0,4)===y),o=c=>`<option value="${c.id}"${c.ids.includes(sel)?' selected':''}>${esc(label(c))}${cBed(c)?' ／ '+esc(cBed(c)):''}${c.st==='done'?`（${dMd((c.h?.from)||c.logs[0]?.date||c.r.y+'-01-01')}〜）`:''}</option>`;
  const g=[['grow','栽培中'],['todo','これから・育苗中'],['done','終えたもの']].map(([k,n])=>{const l=C.filter(c=>c.st===k&&(k==='grow'||c.ids.includes(sel)||inY(c)));return l.length?`<optgroup label="${n}">${l.map(o).join('')}</optgroup>`:''}).join('');
  return `<option value="">${none}</option>${g}`}
-// 記録を書く・直す。o＝{ref:どの栽培か, type, date}
 // ---- 写真に入れる文字（日付・気温・種まきや定植からの日数）
 // 項目ごとに出す・出さないを選べる（出さないものを prof().stampOff に覚える）。値のないもの（所在地が未登録・天気が取れない・種まきの記録がないなど）は出さない
 const STAMP={d:'日付',max:'最高気温',min:'最低気温',sow:'種まきから',pl:'定植から'};
@@ -2727,7 +2729,7 @@ function stampImg(im,max,q,{ls,wx}){const k=Math.min(1,max/Math.max(im.naturalWi
   x.fillStyle='#fff';x.textBaseline='alphabetic';font(z,700);const by=H-pd-(wx?c*.9:0);ls.forEach((t,i)=>x.fillText(t,pd,by-lh*(ls.length-1-i)));
   if(wx){font(c,400);x.textAlign='right';x.fillStyle='rgba(255,255,255,.8)';x.fillText('Open-Meteo',W-pd*.7,H-pd*.5)}}
  return new Promise((ok,ng)=>cv.toBlob(b=>b?ok(b):ng(),'image/jpeg',q))}
-// 記録の画面の写真の欄。get()＝{c:栽培, date}、set(値)＝記録に残す写真。refresh を返す（日付や野菜を変えたら呼ぶ）
+// 記録の画面の写真の欄。get()＝{c:栽培, date}、set(値)＝記録に残す写真。refresh（日付や野菜を変えたら呼ぶ）と load（写真を入れる）を返す
 // 日記には文字入りの小さい写真（長辺640）を残す。大きい写真（長辺3000まで）は、押したときだけ作って保存の画面へ渡す
 function photoBox($,not,get,set){let im=null,id='',n=0,big=null;const box=$('#l-st'),pv=$('#l-prev');
  const vals=()=>stampVals(get().c,get().date,not);
@@ -2744,10 +2746,14 @@ function photoBox($,not,get,set){let im=null,id='',n=0,big=null;const box=$('#l-
   const f=new File([big],`garden_${get().date}.jpg`,{type:'image/jpeg'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(x){if(x.name!=='AbortError')toast('準備ができました。もう一度「大きい写真を保存」を押してください',false)}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
- $('#l-photo').onchange=e=>{const f=e.target.files[0];if(!f)return;const x=new Image(),u=URL.createObjectURL(f);
+ const load=f=>{if(!f)return;const x=new Image(),u=URL.createObjectURL(f);
   x.onload=()=>{if(im)URL.revokeObjectURL(im.src);im=x;id=uid()+uid();set('img:'+id);refresh()};x.onerror=()=>{URL.revokeObjectURL(u);toast('写真を読み込めませんでした',false)};x.src=u};
+ $('#l-photo').onchange=e=>load(e.target.files[0]);
  dlg.addEventListener('close',()=>{if(im){const u=im.src;setTimeout(()=>URL.revokeObjectURL(u),5000)}},{once:true});
- return refresh}
+ return{refresh,load}}
+// カメラを開いて撮り、撮った写真が入った記録の画面を出す（やめたら何も出さない）。ref＝どの栽培か
+function shoot(ref){const f=document.getElementById('cam-f');f.value='';f.onchange=()=>{if(f.files[0])logForm(null,{ref,file:f.files[0]})};f.click()}
+// 記録を書く・直す。o＝{ref:どの栽培か, type, date, file:撮った写真}
 function logForm(l,o={}){
  const isNew=!l;l=l||{date:o.date||todayS(),type:o.type||'note',ref:o.ref||logSel||'',bed:'',text:o.text||'',qty:'',chem:o.chem};
  let cb,photo=l.photo||'';const c0=cultOf(l.ref),yOf=d=>+String(d||todayS()).slice(0,4),lone=!isNew&&!c0&&l.crop;// lone＝どの栽培とも結びついていない記録
@@ -2780,9 +2786,11 @@ function logForm(l,o={}){
   go2()},
  ()=>{const $=s=>frm.querySelector(s),ty=$('#l-type'),rf=$('#l-ref'),dt=$('#l-date');
   const ph=photoBox($,l.id,()=>({c:cultOf(rf.value),date:dt.value||todayS()}),v=>photo=v);
-  const sh=()=>{ph();const c=cultOf(rf.value),hv=ty.value==='harvest';$('#l-qw').hidden=!hv;$('#l-finw').hidden=!(hv&&c?.st==='grow'&&!l.end);$('#l-bw').hidden=!!rf.value;$('#l-chem').hidden=$('#c-qw').hidden=ty.value!=='pest';
+  const sh=()=>{ph.refresh();const c=cultOf(rf.value),hv=ty.value==='harvest';$('#l-qw').hidden=!hv;$('#l-finw').hidden=!(hv&&c?.st==='grow'&&!l.end);$('#l-bw').hidden=!!rf.value;$('#l-chem').hidden=$('#c-qw').hidden=ty.value!=='pest';
    const w=hv&&dt.value&&chemWait(c,l.id);$('#l-wait').textContent=w&&dt.value<w.d?`${w.n}を使ったので、収穫できるのは${dMd(w.d)}からです。`:'';if(ty.value==='pest')cb?cb.draw():cb=chemBox($('#l-chem'),$('#c-q'),l.chem,l.id,()=>({c:cultOf(rf.value),date:dt.value||todayS()}))};sh();ty.onchange=rf.onchange=sh;
-  if(l.end)dt.addEventListener('change',ph);
+  if(l.end)dt.addEventListener('change',ph.refresh);
+  // 撮ってすぐのときは、野菜と写真を一番上に並べる
+  if(o.file){$('.pe-hd').after(rf.closest('.two'),$('#l-prev'),$('#l-st'));$('#l-photo').closest('label').hidden=true;ph.load(o.file)}
   if(!l.end)dt.addEventListener('change',()=>{if(!dt.value)return;const v=rf.value;rf.innerHTML=cultOpts(v,yOf(dt.value),lone?esc(l.crop)+'（どの栽培か決めていない）':undefined);sh()});
   if(!isNew)$('#l-del').onclick=async()=>{const p=isStart(l)&&S.plants.find(p=>p.id===l.ref&&!p.pend),last=p&&!S.logs.some(x=>x.id!==l.id&&x.ref===p.id&&isStart(x));
    if(last&&!await askBox(`この記録は、${label(p)}を植えた日の記録です。削除すると、畑では「まだ植えていない（配置だけ）」に戻ります。`,{ok:'削除する',danger:true}))return;
@@ -2915,6 +2923,7 @@ async function backupIn(file){
 
 // ---- 操作
 document.getElementById('fab').onclick=addMenu;
+{const b=document.getElementById('cam');b.innerHTML=ICON.cam;b.onclick=()=>shoot()}
 // 畝の管理・作付けの配置・連作チェックの最中に、見取り図とその操作部品の外をタップしたら、その作業を終える（押した所の操作はそのまま行う）
 // 見取り図の中から外へなぞったときは終えない（指を置いた場所で決める）。
 // スクロールのつもりの操作も終えない：指が少しでも動いた・押している間や直前に画面が動いていた・長く押した（スマホはわずかな動きならタップとみなすため）
@@ -2937,6 +2946,7 @@ view.addEventListener('click',e=>{
  else if(el=q('[data-lby]')){logBy=el.dataset.lby;render()}
  else if(el=q('#lall')){logSel=null;render();scrollTo(0,0)}
  else if(el=q('[data-ctog]')||q('[data-gtog]')){const k=el.dataset.ctog||el.dataset.gtog;if(logSel)return;logOpen.has(k)?logOpen.delete(k):logOpen.add(k);const y=scrollY;render();scrollTo(0,y)}
+ else if(el=q('[data-cam]'))shoot(el.dataset.cam);
  else if(el=q('[data-clog]'))logForm(null,{ref:el.dataset.clog});
  else if(el=q('[data-ctask]'))taskForm(null,{ref:el.dataset.ctask});
  else if(el=q('[data-cult]'))goCult(el.dataset.cult);
