@@ -25,7 +25,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif;font-weight:500;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 /* 続けて押したときに2回押しの拡大にしない（二本指の拡大はできる） */
-button,a,label,input,select,textarea,summary,[role=button]{touch-action:manipulation}
+html,body,nav,dialog,button,a,label,input,select,textarea,summary,[role=button]{touch-action:manipulation}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 #top{background:var(--leafdeep);color:#f3f7ee;position:fixed;top:0;left:0;right:0;z-index:7;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-left)) 0}
@@ -1823,6 +1823,11 @@ function render(){
 }
 addEventListener('hashchange',()=>{if(cur()!=='log')logSel=null;render();scrollTo(0,0)});
 // 下の「記録」を押したら、1つの野菜への絞り込みをやめて全体を出す
+// 下のメニュー：続けて押しても画面が拡大しないよう、1本指のタップはブラウザの2回押しの判定に渡さず、ここで切り替える（二本指の拡大はそのまま）
+{const nav=document.getElementById('nav');let s=null;
+ nav.addEventListener('touchstart',e=>{const t=e.touches[0];s=e.touches.length===1?{x:t.clientX,y:t.clientY}:null},{passive:true});
+ nav.addEventListener('touchcancel',()=>{s=null});
+ nav.addEventListener('touchend',e=>{const t=e.changedTouches[0],o=s;s=null;if(!o||!e.cancelable||Math.hypot(t.clientX-o.x,t.clientY-o.y)>12)return;e.preventDefault();e.target.closest('a')?.click()},{passive:false})}
 document.querySelector('nav a[data-v=log]').addEventListener('click',()=>{const s=logSel;logSel=null;if(s&&cur()==='log'){render();scrollTo(0,0)}});
 // 設定の自由記入は、入力欄を離れたときに保存する
 view.addEventListener('change',e=>{if(e.target.id==='pf-note'){prof().note=e.target.value.trim();save();toast('保存しました',false)}});
