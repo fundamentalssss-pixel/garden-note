@@ -279,7 +279,7 @@ textarea{min-height:90px;resize:vertical}
 .tools.mt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .tools.mt .ghost{padding:3px 4px;line-height:1.2;font-size:13px;word-break:keep-all;min-height:40px}.gsw{margin-bottom:6px}.gsw .chip{min-height:34px;padding:0 12px}
 .tools.mt .wide{grid-column:1/-1}.tools.mt.t4{grid-template-columns:repeat(3,minmax(0,1fr)) 52px}.gsb{display:grid;place-items:center}.gsb svg{width:24px;height:24px}#map [data-snap],#map #snapadd{cursor:pointer}.rotbar{margin:0 0 6px}.rotl{display:block;font-size:14px;margin:0 0 4px}.rotrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:6px}.rotbar label{display:grid;gap:4px;font-size:14px}
-.nobar{display:grid;gap:8px;margin:0 0 6px}.nobar .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0;padding:0}.nobar .chip{padding:0 2px;min-height:44px;font-size:13px;line-height:1.2;white-space:normal;word-break:keep-all}.nobar p{margin:0;min-height:3em}
+.nobar{display:grid;gap:8px;margin:0 0 6px}.nobar .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0;padding:0}.nobar .chip{padding:0 2px;min-height:44px;font-size:13px;line-height:1.2;white-space:normal;word-break:keep-all}.nobar p{margin:0;min-height:3em}
 .tools .on{background:var(--tomato);color:#fff;border-color:var(--tomato)}
 .prop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;font-size:15px}
 .mhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
@@ -873,9 +873,9 @@ function mapInner(G,beds,o={}){
 // 穴あきマルチの穴
 function holeDots(b){const g=holeGrid(b);return `<path d="${g.rows.flatMap(q=>q.xs.map(x=>{const[X,Y]=g.hz?[x,q.t]:[q.t,x];return`M${X-3} ${Y}a3 3 0 1 0 6 0a3 3 0 1 0 -6 0`})).join('')}" fill="var(--soil)"/>`}
 // ---- 畝を作れない場所を決める（mode='no'。見取り図の設定から入る）
-// noT＝道具、noSel＝選んでいる場所、noPts＝「直線」で置いた角
+// noT＝道具、noSel＝選んでいる場所、noPts＝「角を順に」で置いた角、または「直線」が通る2点
 let noT='rect',noSel=null,noPts=[];
-const NOT={rect:['四角','四角く囲みます。図の上を、角から反対の角まで指でなぞってください。'],oval:['丸','丸く囲みます。図の上を、斜めに指でなぞってください。'],line:['直線','角になる所を順にタップすると、直線で囲めます。最初の角をもう一度タップすると終わりです。'],free:['フリー<wbr>ハンド','囲みたい所の周りを、指でぐるりとなぞってください。離すと、始めと終わりがつながります。'],edit:['動かす<wbr>・消す','灰色の所を指で引くと動かせます。タップして選ぶと消せます。']};
+const NOT={rect:['四角','四角く囲みます。図の上を、角から反対の角まで指でなぞってください。'],oval:['丸','丸く囲みます。図の上を、斜めに指でなぞってください。'],line:['直線','線を通したい所を指でなぞるか、2か所をタップしてください。線は菜園の端から端まで伸びます。'],poly:['角を順に','角になる所を順にタップすると、直線で囲めます。最初の角をもう一度タップすると終わりです。'],free:['フリーハンド','囲みたい所の周りを、指でぐるりとなぞってください。離すと、始めと終わりがつながります。'],edit:['動かす・消す','灰色の所を指で引くと動かせます。タップして選ぶと消せます。']};
 const noReset=()=>{noSel=null;noPts=[]};
 const noArea=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y},0))/2;
 const noOk=p=>p.length>2&&noArea(p)>=100;// 10cm四方より小さい囲みは作らない
@@ -886,30 +886,47 @@ function noAdd(p){noPts=[];if(!noOk(p)){noRr();toast('囲みが小さすぎま�
 function thin(p,e){if(p.length<3)return p;const[a,b]=p[0],[c,d]=p[p.length-1],L=Math.hypot(c-a,d-b);let m=0,k=0;
  for(let i=1;i<p.length-1;i++){const[x,y]=p[i],v=L?Math.abs((c-a)*(b-y)-(a-x)*(d-b))/L:Math.hypot(x-a,y-b);if(v>m){m=v;k=i}}
  return m<=e?[p[0],p[p.length-1]]:[...thin(p.slice(0,k+1),e).slice(0,-1),...thin(p.slice(k),e)]}
+// 2点を通る線で菜園を分けた片側の形（k＝1 か -1）
+const noSide=([a,b],x,y)=>(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);
+function noHalf(G,l,k){const R=[[0,0],[G.w,0],[G.w,G.h],[0,G.h]],o=[];
+ R.forEach((p,i)=>{const q=R[(i+1)%4],s=noSide(l,...p)*k,t=noSide(l,...q)*k;if(s>=0)o.push(p);if(s*t<0){const f=s/(s-t);o.push([Math.round(p[0]+(q[0]-p[0])*f),Math.round(p[1]+(q[1]-p[1])*f)])}});
+ return o}
 function noBar(){const n=noOf(S.garden).length;return `<div class="nobar"><div class="chips" role="group" aria-label="囲み方">${Object.entries(NOT).map(([k,[t]])=>`<button type="button" class="chip" data-not="${k}" aria-pressed="${k===noT}"${k==='edit'&&!n?' disabled':''}>${t}</button>`).join('')}</div>
- <p class="hint">${NOT[noT][1]}</p>
- ${noPts.length?`<div class="row"><button type="button" class="ghost" id="no-back">1つ戻す</button><button type="button" class="primary" id="no-end"${noPts.length<3?' disabled':''}>囲み終える</button></div>`:''}
+ <p class="hint">${noT==='line'&&noPts.length===2?'<b>灰色にする側をタップしてください。</b>赤い丸を指で引くと線の向きを直せます。ほかの所をなぞると引き直せます。':noT==='line'&&noPts.length?'もう1か所をタップしてください。':NOT[noT][1]}</p>
+ ${noT==='line'?noPts.length?'<div class="row"><button type="button" class="ghost" id="no-clr">線を消す</button></div>':'':noPts.length?`<div class="row"><button type="button" class="ghost" id="no-back">1つ戻す</button><button type="button" class="primary" id="no-end"${noPts.length<3?' disabled':''}>囲み終える</button></div>`:''}
  ${noSel&&noOf(S.garden).some(z=>z.id===noSel)?'<div class="row"><button type="button" class="ghost danger" id="no-del">選んだ場所を消す</button></div>':''}</div>`}
 function bindNo(svg,pt){const G=S.garden,u=Math.max(G.w,G.h),cl=(p,f)=>[clamp(f(p.x),0,G.w),clamp(f(p.y),0,G.h)];let d=null;
  // 描いている途中の線
  const draft=(p,shut)=>p.length?`<path d="M${p.map(q=>q.join(' ')).join('L')}${shut?'Z':''}" fill="${shut?'var(--noarea)':'none'}" fill-opacity=".7" stroke="var(--tomato)" stroke-width="${u/130}" stroke-linejoin="round" stroke-linecap="round"/>`:'';
- const dots=noPts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${u/(i?90:50)}" fill="var(--tomato)" stroke="#fff" stroke-width="${u/250}"/>`).join('');
- const draw=(x='')=>svg.innerHTML=mapInner(G,gBeds(),{mode:'no'})+draft(noPts)+dots+x;
+ const dots=noPts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${u/(i&&noT==='poly'?90:50)}" fill="var(--tomato)" stroke="#fff" stroke-width="${u/250}"/>`).join('');
+ const dot=l=>l.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${u/50}" fill="var(--tomato)" stroke="#fff" stroke-width="${u/250}"/>`).join('');
+ // 端から端まで伸ばした線（菜園の外は切り取る）
+ const thru=l=>{const[[a,b],[c,e]]=l,k=3*u/(Math.hypot(c-a,e-b)||1);return `<svg width="${G.w}" height="${G.h}" overflow="hidden"><path d="M${a-(c-a)*k} ${b-(e-b)*k}L${c+(c-a)*k} ${e+(e-b)*k}" stroke="var(--tomato)" stroke-width="${u/130}"/></svg>`+dot(l)};
+ const draw=(x='')=>svg.innerHTML=mapInner(G,gBeds(),{mode:'no'})+(noT==='line'?x||(noPts.length>1?thru(noPts):dots):draft(noPts)+dots+x);
+ const free=p=>[sn(p.x),sn(p.y)];// 直線の点は、菜園の外の余白にも置ける
  const shape=(a,b)=>{const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]),w=Math.abs(a[0]-b[0]),h=Math.abs(a[1]-b[1]);
   return noT==='rect'?[[x,y],[x+w,y],[x+w,y+h],[x,y+h]]:Array.from({length:36},(_,i)=>{const t=i*Math.PI/18;return[Math.round(x+w/2+w/2*Math.cos(t)),Math.round(y+h/2+h/2*Math.sin(t))]})};
  if(noPts.length)draw();
- svg.onpointerdown=e=>{if(d)return;const p=pt(e);d={p,id:e.pointerId,q:[cl(p,Math.round)]};
+ svg.onpointerdown=e=>{if(d)return;T.classList.remove('on');/* 前の知らせが案内を隠さないように */const p=pt(e);d={p,id:e.pointerId,q:[cl(p,Math.round)]};
   if(noT==='edit'){const z=[...noOf(G)].reverse().find(z=>inPoly(z.p,p.x,p.y));noSel=z?.id||null;d.z=z;d.o=z?.p}
+  if(noT==='line'&&noPts.length===2){const g=noPts.map(q=>Math.hypot(q[0]-p.x,q[1]-p.y)),i=g[0]<g[1]?0:1;if(g[i]<u/15)d.keep=noPts[1-i]}
   svg.setPointerCapture(e.pointerId);e.preventDefault()};
  svg.onpointermove=e=>{if(!d||e.pointerId!==d.id)return;const p=pt(e);
   if(!d.moved&&Math.hypot(p.x-d.p.x,p.y-d.p.y)<u/80)return;d.moved=true;
   if(noT==='edit'){if(!d.z)return;const xs=d.o.map(q=>q[0]),ys=d.o.map(q=>q[1]),dx=clamp(sn(p.x-d.p.x),-Math.min(...xs),G.w-Math.max(...xs)),dy=clamp(sn(p.y-d.p.y),-Math.min(...ys),G.h-Math.max(...ys));
    d.z.p=d.o.map(([x,y])=>[x+dx,y+dy]);draw()}
   else if(noT==='free'){const c=cl(p,Math.round),l=d.q[d.q.length-1];if(Math.hypot(c[0]-l[0],c[1]-l[1])>=3)d.q.push(c);draw(draft(d.q,true))}
-  else if(noT!=='line'){d.s=shape(cl(d.p,sn),cl(p,sn));draw(draft(d.s,true))}};
+  else if(noT==='line'){const l=[d.keep||free(d.p),free(p)];d.l=String(l[0])===String(l[1])?null:l;if(d.l)draw(thru(l))}
+  else if(noT!=='poly'){d.s=shape(cl(d.p,sn),cl(p,sn));draw(draft(d.s,true))}};
  svg.onpointerup=e=>{if(!d||e.pointerId!==d.id)return;const x=d;d=null;
   if(noT==='edit'){if(x.moved&&x.z){const p=x.z.p,id=x.z.id;x.z.p=x.o;if(String(p)!==String(x.o))return mutate('移動しました',()=>{S.garden.no=noOf(S.garden).map(z=>z.id===id?{...z,p}:z)})}return noRr()}
-  if(noT==='line'){const p=pt(e),c=cl(p,sn),f=noPts[0];if(f&&noPts.length>2&&Math.hypot(p.x-f[0],p.y-f[1])<u/22)return noAdd(noPts);
+  if(noT==='line'){const p=pt(e);
+   if(x.moved){if(x.l)noPts=x.l;return noRr()}
+   if(noPts.length<2){const c=free(p);if(String(noPts[0])!==String(c))noPts=[...noPts,c];return noRr()}
+   const k=noSide(noPts,p.x,p.y)>0?1:-1;
+   if(!noOk(noHalf(G,noPts,1))||!noOk(noHalf(G,noPts,-1))){toast('線が菜園の中を通っていません。引き直してください。',false);return}
+   return noAdd(noHalf(G,noPts,k))}
+  if(noT==='poly'){const p=pt(e),c=cl(p,sn),f=noPts[0];if(f&&noPts.length>2&&Math.hypot(p.x-f[0],p.y-f[1])<u/22)return noAdd(noPts);
    const l=noPts[noPts.length-1];if(!l||l[0]!==c[0]||l[1]!==c[1])noPts=[...noPts,c];return noRr()}
   if(!x.moved){toast('図の上を指でなぞって囲んでください',false);return}
   noAdd(noT==='free'?thin(x.q,3):x.s)};
@@ -2678,6 +2695,7 @@ view.addEventListener('click',e=>{
  else if(el=q('[data-mode]')){mode=mode===el.dataset.mode?'':el.dataset.mode;noReset();render()}
  else if(el=q('[data-not]')){noT=el.dataset.not;noReset();noRr()}
  else if(el=q('#no-back')){noPts=noPts.slice(0,-1);noRr()}
+ else if(el=q('#no-clr')){noPts=[];noRr()}
  else if(el=q('#no-end'))noAdd(noPts);
  else if(el=q('#no-del'))mutate('消しました',()=>{S.garden.no=noOf(S.garden).filter(z=>z.id!==noSel);noSel=null;if(!S.garden.no.length)noT='rect'});
  else if(el=q('#bedclear'))bedClear();
