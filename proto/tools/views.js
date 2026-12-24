@@ -1,0 +1,6 @@
+// node proto/tools/views.js OUTDIR : a very large garden, and the sample garden at several stages
+const {chromium}=require('playwright');const O=process.argv[2];(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:375,height:812},deviceScaleFactor:2,reducedMotion:'reduce'});p.on('pageerror',e=>console.log('エラー',e.message,(e.stack||'').split('\n')[1]));await p.clock.setFixedTime(new Date('2026-12-25T14:00:00'));await p.goto('http://localhost:8766/');await p.waitForTimeout(700);
+const s=async n=>{await p.evaluate(()=>{const e=document.querySelector('.g3box');scrollBy(0,e.getBoundingClientRect().top-70)});await p.waitForTimeout(150);await p.locator('.g3box').screenshot({path:O+'/v_'+n+'.png'});const i=await p.evaluate(()=>{const i=G3.info();delete i.boxes;return i});console.log(n,JSON.stringify(i))};
+await s('std');await p.evaluate(()=>{Object.assign(__T.S.gardens[0],{w:2000,h:2000});__T.render()});await p.waitForTimeout(200);await s('big');await p.click('[data-g3z="0"]');await s('bigall');await p.locator('.g3-k').first().click();await s('look');
+for(const v of[50,150,250,350,450,560]){await p.evaluate(v=>__T.demo(v),v);await s('d'+v)}
+await p.click('[data-g3z="1.5"]');await p.click('[data-g3z="1.5"]');await s('dz');await b.close()})()

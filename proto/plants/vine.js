@@ -125,11 +125,11 @@ PLANTS['カボチャ'] = {names: ['種まき', '発芽', '生長1', 'つるが�
   if (s === 1) return gourdSprout(k, 4.2, 5, '#7fc25c', KABO, 2.1);
   const o = {sh: KABO, c: '#3f8a46', c2: '#5aa552', vein: '#a9cf8a', droop: .16, mid: .55};
   if (s === 2) return crown(k, 5, 11, 13, o);
-  const F = s === 5 ? [[25, 27, 15.5, 1], [35, -24, 13, 2], [-31, 14, 13.5, 0]] : [];
-  const ends = creep(k, {dirs: s === 3 ? [30, 150, 270] : [5, 85, 165, 235, 300], len: s === 3 ? 34 : 44, per: s === 3 ? 4 : 4, r: s === 3 ? 13 : 14.5, L: s === 3 ? 15 : 19, stem: '#6fa552', sr: .9, off: F.map(f => f.slice(0, 3)), leaf: o});
+  const F = s === 5 ? [[38, 44, 15.5, 1], [58, -38, 13, 2], [-52, 24, 13.5, 0]] : [];
+  const ends = creep(k, {dirs: s === 3 ? [30, 150, 270] : [5, 85, 165, 235, 300], len: s === 3 ? 52 : 86, per: s === 3 ? 5 : 7, r: s === 3 ? 13 : 15, L: s === 3 ? 15 : 19, stem: '#6fa552', sr: .9, off: F.map(f => f.slice(0, 3)), leaf: o});
   for (const [p, d] of ends) curl(k, p, d, 7, 2, '#b5da7c');
   if (s !== 4) crown(k, s === 3 ? 3 : 4, 13, 20, o);
-  if (s === 4) { [[10, 24], [62, 32], [118, 22], [185, 28], [262, 30], [325, 26]].forEach(([a, d], i) => { const x = sin(a) * d, z = cos(a) * d, h = i % 2 ? 21 : 25; k.tube([[x, .5, z], [x, h, z]], .5, .6, '#a9cf8a', '#a9cf8a', 4); star(k, x, h, z, 8.5, {yaw: a, tilt: 22, cup: .55, c: '#ffc41f', deep: '#f08a12'}); }); const b = [27, 25]; tie(k, ...b, 4, '#6fa552'); k.blob(b[0], 3.4, b[1], 4, 3.4, 4, '#4f8f4a', '#8fc06a', {seg: 8, rings: 4}); star(k, b[0], 6, b[1], 7, {yaw: 45, tilt: 30, cup: .6, c: '#ffc41f', deep: '#f08a12'}); }
+  if (s === 4) { [[10, 34], [62, 62], [118, 28], [185, 54], [262, 66], [325, 40]].forEach(([a, d], i) => { const x = sin(a) * d, z = cos(a) * d, h = i % 2 ? 21 : 25; k.tube([[x, .5, z], [x, h, z]], .5, .6, '#a9cf8a', '#a9cf8a', 4); star(k, x, h, z, 8.5, {yaw: a, tilt: 22, cup: .55, c: '#ffc41f', deep: '#f08a12'}); }); const b = [27, 25]; tie(k, ...b, 4, '#6fa552'); k.blob(b[0], 3.4, b[1], 4, 3.4, 4, '#4f8f4a', '#8fc06a', {seg: 8, rings: 4}); star(k, b[0], 6, b[1], 7, {yaw: 45, tilt: 30, cup: .6, c: '#ffc41f', deep: '#f08a12'}); }
   F.forEach(([x, z, r, t], i) => { tie(k, x, z, r, '#6fa552'); kabocha(k, x, z, r, i); });
   if (s === 5) star(k, 2, 25, 4, 7.5, {yaw: 45, tilt: 25, cup: .55, c: '#ffc41f', deep: '#f08a12'});
 }};
@@ -144,11 +144,11 @@ PLANTS['スイカ'] = {names: ['種まき', '発芽', '生長1', 'つるが伸�
   if (s === 1) return gourdSprout(k, 3.4, 3.2, '#8cc46c', SUIKA, 2);
   const o = {sh: SUIKA, c: '#5f9a6a', c2: '#7fb27c', vein: '#cfe3bd', droop: .18};
   if (s === 2) return crown(k, 7, 9.5, 9, o);
-  const F = s === 5 ? [[21, 23, 18], [-27, 2, 13]] : [];
-  const ends = creep(k, {dirs: s === 3 ? [20, 110, 200, 290] : [40, 100, 160, 215, 280, 340], len: s === 3 ? 38 : 50, per: s === 3 ? 5 : 6, r: s === 3 ? 10.5 : 12, L: s === 3 ? 7 : 9, stem: '#86ac74', sr: .65, off: F, bendy: 28, leaf: o});
+  const F = s === 5 ? [[38, 42, 18], [-54, 4, 13]] : [];
+  const ends = creep(k, {dirs: s === 3 ? [20, 110, 200, 290] : [40, 100, 160, 215, 280, 340], len: s === 3 ? 58 : 92, per: s === 3 ? 7 : 9, r: s === 3 ? 10.5 : 12.5, L: s === 3 ? 7 : 9, stem: '#86ac74', sr: .65, off: F, bendy: 28, leaf: o});
   for (const [p, d] of ends.slice(0, s === 5 ? 1 : 3)) curl(k, p, d, 6, 1.8, '#c3dca0');
   crown(k, s === 5 ? 3 : 4, 9, 9, o);
-  if (s === 4) { for (let i = 0; i < 9; i++) { const a = i * 40 + 15, d = i % 2 ? 32 : 20; k.tube([[sin(a) * d, .5, cos(a) * d], [sin(a) * d, 10, cos(a) * d]], .3, .3, '#b5cf98', '#b5cf98', 3); star(k, sin(a) * d, 10, cos(a) * d, 4.6, {yaw: a, tilt: 25, cup: .2, c: '#fff06a', deep: '#e8b52a'}); } tie(k, 33, 33, 5, '#86ac74'); melonball(k, 33, 33, 5, 6); }
+  if (s === 4) { for (let i = 0; i < 9; i++) { const a = i * 40 + 15, d = i % 2 ? 60 : 34; k.tube([[sin(a) * d, .5, cos(a) * d], [sin(a) * d, 10, cos(a) * d]], .3, .3, '#b5cf98', '#b5cf98', 3); star(k, sin(a) * d, 10, cos(a) * d, 4.6, {yaw: a, tilt: 25, cup: .2, c: '#fff06a', deep: '#e8b52a'}); } tie(k, 33, 33, 5, '#86ac74'); melonball(k, 33, 33, 5, 6); }
   if (s === 5) { for (const u of F) tie(k, ...u, '#86ac74'); melonball(k, F[0][0], F[0][1], 18, 9); melonball(k, F[1][0], F[1][1], 12.5, 7); star(k, 32, 8, -14, 4.2, {yaw: 60, tilt: 25, cup: .2, c: '#fff06a'}); star(k, 5, 13, -8, 4.2, {yaw: 60, tilt: 25, cup: .2, c: '#fff06a'}); }
 }};
 // striped ball: each stripe has its own dark and light edge, shifted ring by ring into a zigzag
@@ -164,11 +164,11 @@ PLANTS['メロン'] = {names: ['種まき', '発芽', '生長1', 'つるが伸�
   if (s === 1) return gourdSprout(k, 3, 3, '#92cf66', MELON, 1.8);
   const o = {sh: MELON, c: '#5c9f43', c2: '#6cb04c', vein: '#cbe6a0', droop: .22};
   if (s === 2) return crown(k, 6, 8, 10, o);
-  const F = s === 5 ? [[21, 25, 14], [33, -17, 12.5], [-27, 16, 12.5]] : [];
-  const ends = creep(k, {dirs: s === 3 ? [45, 165, 285] : [0, 72, 144, 216, 288], len: s === 3 ? 34 : 46, per: s === 3 ? 5 : 6, r: s === 3 ? 9 : 10.5, L: s === 3 ? 10 : 12, stem: '#8fbb62', sr: .65, off: F, bendy: 20, leaf: o});
+  const F = s === 5 ? [[32, 38, 14], [48, -26, 12.5], [-42, 24, 12.5]] : [];
+  const ends = creep(k, {dirs: s === 3 ? [45, 165, 285] : [0, 72, 144, 216, 288], len: s === 3 ? 46 : 72, per: s === 3 ? 6 : 8, r: s === 3 ? 9 : 11, L: s === 3 ? 10 : 12, stem: '#8fbb62', sr: .65, off: F, bendy: 20, leaf: o});
   for (const [p, d] of ends) curl(k, p, d, 6, 1.8, '#c3e08c');
   crown(k, 4, 9, 12, o);
-  if (s === 4) { for (let i = 0; i < 8; i++) { const a = i * 45 + 20, d = i % 2 ? 31 : 19; k.tube([[sin(a) * d, .5, cos(a) * d], [sin(a) * d, 13, cos(a) * d]], .3, .3, '#c3e08c', '#c3e08c', 3); star(k, sin(a) * d, 13, cos(a) * d, 5, {yaw: a, tilt: 25, cup: .3, c: '#ffd83a'}); } tie(k, 25, 25, 4, '#8fbb62'); k.blob(25, 4, 25, 3.8, 4.4, 3.8, '#a9cc7c', '#cfe3a2', {seg: 7, rings: 4}); }
+  if (s === 4) { for (let i = 0; i < 8; i++) { const a = i * 45 + 20, d = i % 2 ? 50 : 30; k.tube([[sin(a) * d, .5, cos(a) * d], [sin(a) * d, 13, cos(a) * d]], .3, .3, '#c3e08c', '#c3e08c', 3); star(k, sin(a) * d, 13, cos(a) * d, 5, {yaw: a, tilt: 25, cup: .3, c: '#ffd83a'}); } tie(k, 25, 25, 4, '#8fbb62'); k.blob(25, 4, 25, 3.8, 4.4, 3.8, '#a9cc7c', '#cfe3a2', {seg: 7, rings: 4}); }
   F.forEach(([x, z, r], i) => { tie(k, x, z, r, '#8fbb62'); netted(k, x, z, r * .95, i); });
 }};
 // pale melon under a raised cork net, with the T-shaped piece of vine
@@ -182,12 +182,12 @@ function netted(k, x, z, r, i) { k.at({x, y: -.2, z, yaw: i * 40 + 20, tilt: 10}
 PLANTS['ズッキーニ'] = {names: ['種まき', '発芽', '生長1', '生長2', '花が咲く', '収穫期'], make(k, s) {
   if (s === 0) return k.sown({c: '#f6ecc8', size: .8});
   if (s === 1) return gourdSprout(k, 3.6, 4.6, '#76bd58', ZUK, 2.1);
-  const o = {sh: ZUK, c: '#3d8a48', c2: '#4f9a50', vein: '#c5d9b8', droop: .16, mid: .55}, n = [0, 0, 5, 8, 11, 13][s], r = [0, 0, 9, 15, 19, 21][s], L = [0, 0, 10, 23, 33, 38][s];
+  const o = {sh: ZUK, c: '#3d8a48', c2: '#4f9a50', vein: '#c5d9b8', droop: .16, mid: .55}, n = [0, 0, 5, 8, 11, 13][s], r = [0, 0, 11, 19, 24, 26][s], L = [0, 0, 14, 36, 52, 60][s];
   k.tube([[0, 0, 0], [0, r * .3, 0]], r * .17, r * .13, '#9cc47c', '#a9cf8a', 7);
   for (let i = 0; i < n; i++) { const t = i / (n - 1); stalked(k, [0, r * (.1 + .2 * t), 0], {...o, yaw: i * G + 90, len: L * (1 - t * .35), pitch: (s === 5 ? 54 : 38) + t * 34, r: r * (1 - t * .4), tilt: 30 - t * 8, sr: r * .05, sc: '#b5d694', c: k.j(k.mix(o.c, '#7fbd58', t * .6), .05)}); }
   const Z = {c: '#ffc21c', deep: '#ee8412', cup: .75};
-  if (s === 4) { [[45, 14, 27], [150, 12, 24], [270, 13, 28]].forEach(([a, d, h]) => { const e = [sin(a) * d, h, cos(a) * d]; k.tube([[0, 4, 0], e], .7, .8, '#a9cf8a', '#a9cf8a', 4); star(k, ...e, 9.5, {yaw: a, tilt: 25, ...Z}); }); for (const a of [20, 85, 200]) courgette(k, a, 13, 1.7, Z); }
-  if (s === 5) { for (const [a, l] of [[28, 33], [75, 29], [135, 31], [215, 28], [310, 31]]) courgette(k, a, l, 4.4, Z); star(k, 4, 33, 4, 9, {yaw: 45, tilt: 25, ...Z}); k.tube([[0, 4, 0], [4, 33, 4]], .7, .8, '#a9cf8a', '#a9cf8a', 4); }
+  if (s === 4) { [[45, 18, 40], [150, 16, 36], [270, 17, 42]].forEach(([a, d, h]) => { const e = [sin(a) * d, h, cos(a) * d]; k.tube([[0, 4, 0], e], .7, .8, '#a9cf8a', '#a9cf8a', 4); star(k, ...e, 9.5, {yaw: a, tilt: 25, ...Z}); }); for (const a of [20, 85, 200]) courgette(k, a, 13, 1.7, Z); }
+  if (s === 5) { for (const [a, l] of [[28, 33], [75, 29], [135, 31], [215, 28], [310, 31]]) courgette(k, a, l, 4.4, Z); star(k, 5, 50, 5, 9.5, {yaw: 45, tilt: 25, ...Z}); k.tube([[0, 4, 0], [5, 50, 5]], .7, .8, '#a9cf8a', '#a9cf8a', 4); }
 }};
 function courgette(k, a, l, r, Z) { const q = (d, y) => [sin(a) * d, y, cos(a) * d], b = l * .16; sweep(k, [q(1, r), q(b, r * 1.35), q(b + l * .06, r * 1.4), q(b + l * .3, r * 1.45), q(b + l * .7, r * 1.7), q(b + l * .93, r * 2.05), q(b + l, r * 2.2)], [r * .35, r * .4, r * .78, r * .9, r * 1.05, r * .85, r * .3], (i, s) => i < 2 ? '#b5d694' : i === 6 ? '#a5c878' : (i * 3 + s * 2) % 5 === 0 ? '#8cc070' : s % 2 ? '#3f8a45' : '#276334', 8); star(k, ...q(b + l * .97, r * 2.15), r * (l < 20 ? 3.6 : 1.55), {yaw: a, tilt: 66, ...Z}); }
 

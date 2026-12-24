@@ -20,6 +20,7 @@ window.G3 = (() => {
   // flat-topped block: bottom rectangle, top rectangle
   const block = (k, b, y0, t, y1, side, top) => { const P = (r, y) => [[r.x, y, r.y], [r.x, y, r.y + r.h], [r.x + r.w, y, r.y + r.h], [r.x + r.w, y, r.y]], p = P(b, y0), q = P(t, y1); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(k, p[i], p[j], q[j], q[i], side); } if (top) quad(k, ...q, top); };
 
+  const homeRect = () => { if (!data.beds.length) return null; const f = data.beds.map(b => b.foot), M = 45, x = Math.min(...f.map(q => q.x)) - M, y = Math.min(...f.map(q => q.y)) - M; return {x, y, w: Math.max(...f.map(q => q.x + q.w)) + M - x, h: Math.max(...f.map(q => q.y + q.h)) + M - y}; };
   const seasonOf = d => { const m = d.getMonth() + 1; return m < 3 || m === 12 ? 'winter' : m < 6 ? 'spring' : m < 9 ? 'summer' : 'autumn'; };
   const LOOK = {spring: {grass: ['#a5cc72', '#8fbd5e'], tuft: '#7fb554'}, summer: {grass: ['#7db552', '#69a344'], tuft: '#5b983c'}, autumn: {grass: ['#b9b862', '#a3a653'], tuft: '#a9973f'}, winter: {grass: ['#c4b98a', '#b3a878'], tuft: '#a89a68'}};
   const SKY = {sun: {spring: ['#bfe3f2', '#f6f3e2'], summer: ['#7cc7ee', '#e2f4ee'], autumn: ['#a9d3ea', '#fbeed6'], winter: ['#b7d5ea', '#f0f2ee']}, cloud: ['#b4bfc6', '#e2e5e2'], rain: ['#8696a2', '#bcc7cb'], snow: ['#a9b8c8', '#e6ecf2']};
@@ -35,7 +36,7 @@ window.G3 = (() => {
   function buildStatic(d) {
     const g = new T.Group(), gd = d.garden, s = seasonOf(d.date), mo = d.date.getMonth() + 1, L = LOOK[s], M = 60, X0 = -M, Y0 = -M, X1 = gd.w + M, Y1 = gd.h + M; back = [];
     g.add(mesh(make('ground', k => {
-      const n = 16, m = 12, v = [], f = [], c = [];
+      const n = Math.min(44, Math.max(16, Math.round((X1 - X0) / 58))), m = Math.min(44, Math.max(12, Math.round((Y1 - Y0) / 58))), v = [], f = [], c = [];
       for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { v.push([X0 + (X1 - X0) * i / n, 0, Y0 + (Y1 - Y0) * j / m]); c.push(k.mix(L.grass[0], L.grass[1], rnd(i * 7 + j * 31))); if (i < n && j < m) { const a = j * (n + 1) + i; f.push([a, a + n + 1, a + n + 2], [a, a + n + 2, a + 1]); } }
       k.mesh(v, f, c); const r = {x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0}; block(k, r, -12, r, 0, k.mix(L.grass[1], '#4a3a22', .35)); block(k, r, -48, r, -12, '#8a6446'); block(k, r, -62, r, -48, '#6e4e36');
       for (const p of d.no) { const sh = new T.Shape(p.map(([x, y]) => new T.Vector2(x, y))), q = new T.ShapeGeometry(sh), a = q.attributes.position; k.mesh(Array.from({length: a.count}, (_, i) => [a.getX(i), .6, a.getY(i)]), Array.from({length: q.index.count / 3}, (_, i) => [q.index.getX(i * 3), q.index.getX(i * 3 + 2), q.index.getX(i * 3 + 1)]), '#b3b0a6'); }
@@ -49,7 +50,7 @@ window.G3 = (() => {
     g.add(mesh(beds));
     // grass tufts where there is no bed
     const tg = make('tuft' + s, k => k.ring(4, (i, a) => k.leaf({len: 9, w: 2.4, yaw: a, pitch: 72, bend: 35, c: L.tuft, shape: 'lance', seg: 2}), 0, 25)), spots = [];
-    for (let i = 0; i < 420 && spots.length < 230; i++) { const x = X0 + 6 + rnd(i) * (X1 - X0 - 12), y = Y0 + 6 + rnd(i + 999) * (Y1 - Y0 - 12); if (!d.beds.some(b => { const f = b.foot; return x > f.x - 5 && x < f.x + f.w + 5 && y > f.y - 5 && y < f.y + f.h + 5; })) spots.push([x, y, rnd(i + 55)]); }
+    const want = Math.min(900, Math.round((X1 - X0) * (Y1 - Y0) / 2900)); for (let i = 0; i < want * 2 && spots.length < want; i++) { const x = X0 + 6 + rnd(i) * (X1 - X0 - 12), y = Y0 + 6 + rnd(i + 999) * (Y1 - Y0 - 12); if (!d.beds.some(b => { const f = b.foot; return x > f.x - 5 && x < f.x + f.w + 5 && y > f.y - 5 && y < f.y + f.h + 5; })) spots.push([x, y, rnd(i + 55)]); }
     const tm = new T.InstancedMesh(tg, solid, spots.length), m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0); tm.receiveShadow = true;
     spots.forEach(([x, y, r], i) => tm.setMatrixAt(i, m4.compose(new T.Vector3(x, 0, y), q.setFromAxisAngle(up, r * 6), new T.Vector3(.7 + r * .7, .7 + r * .7, .7 + r * .7)))); g.add(tm);
     // low fence and a tree: only the sides away from the viewer are shown
@@ -116,23 +117,32 @@ window.G3 = (() => {
   }
   const size = () => { W = host.clientWidth; H = host.clientHeight; R.setSize(W, H); };
   const dirOf = () => { const p = 34 * D2R, a = yaw * D2R; return [Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p)]; };
+  // zoom 1 = the home view (the beds, when the garden is much larger than they are), zMin = the whole block
+  let zMin = 1, home = null;
   function camera() {
-    const g = data.garden, C = [g.w / 2, 0, g.h / 2], d = dirOf(), a = yaw * D2R, sp = Math.sin(34 * D2R), cp = Math.cos(34 * D2R), r = [Math.cos(a), 0, -Math.sin(a)], u = [-Math.sin(a) * sp, cp, -Math.cos(a) * sp], hx = g.w / 2 + 60, hz = g.h / 2 + 60;
-    // everything that must fit: the block, the crops, the things set up, the tree in the far corner
-    let hw = 0, lo = 1e9, hi = -1e9; const see = (x, y, z) => { hw = Math.max(hw, Math.abs(x * r[0] + z * r[2])); const q = x * u[0] + y * u[1] + z * u[2]; lo = Math.min(lo, q); hi = Math.max(hi, q); };
-    for (const x of [-hx, hx]) for (const z of [-hz, hz]) { see(x, 0, z); see(x, -62, z); }
-    for (const p of [...data.plants.map(p => [p.area, p.y0 + (p.hgt || 0)]), ...data.gear.map(p => [p.area, p.y0 + p.h])]) see(p[0].x + p[0].w / 2 - C[0], p[1], p[0].y + p[0].h / 2 - C[2]);
-    const ts = Math.min(1, Math.max(g.w, g.h) / 700); see(-Math.sign(d[0] || 1) * (hx - 34), 250 * ts, -Math.sign(d[2] || 1) * (hz - 34));
-    fitS = Math.max(hw * 1.03 * H / W, (hi - lo) / 2 * 1.05); midY = (hi + lo) / 2 - Math.max(0, fitS - (hi - lo) / 2) * .8; const s = fitS / zoom, oy = pan[1] + midY / zoom, t = C.map((c, i) => c + r[i] * pan[0] + u[i] * oy);
-    Object.assign(cam, {left: -s * W / H, right: s * W / H, top: s, bottom: -s}); cam.position.set(...t.map((c, i) => c + d[i] * 4000)); cam.lookAt(...t); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const g = data.garden, d = dirOf(), a = yaw * D2R, sp = Math.sin(34 * D2R), cp = Math.cos(34 * D2R), r = [Math.cos(a), 0, -Math.sin(a)], u = [-Math.sin(a) * sp, cp, -Math.cos(a) * sp];
+    const frame = (pts, slack) => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y, z] of pts) { const p = x * r[0] + z * r[2], q = x * u[0] + y * u[1] + z * u[2]; x0 = Math.min(x0, p); x1 = Math.max(x1, p); y0 = Math.min(y0, q); y1 = Math.max(y1, q); } const s = Math.max((x1 - x0) / 2 * 1.03 * H / W, (y1 - y0) / 2 * 1.05); return {s, x: (x0 + x1) / 2, y: (y0 + y1) / 2 - Math.max(0, s - (y1 - y0) / 2) * slack}; };
+    const M = 60, xs = [-M, g.w + M], zs = [-M, g.h + M], ts = Math.min(1, Math.max(g.w, g.h) / 700), tall = [...data.plants.map(p => [p.area.x + p.area.w / 2, p.y0 + (p.hgt || 0), p.area.y + p.area.h / 2]), ...data.gear.map(p => [p.area.x + p.area.w / 2, p.y0 + p.h, p.area.y + p.area.h / 2])];
+    const all = frame([...xs.flatMap(x => zs.flatMap(z => [[x, 0, z], [x, -62, z]])), ...tall, [d[0] > 0 ? -26 : g.w + 26, 250 * ts, d[2] > 0 ? -26 : g.h + 26]], .8), R0 = homeRect();
+    home = R0 ? frame([...[R0.x, R0.x + R0.w].flatMap(x => [R0.y, R0.y + R0.h].map(z => [x, 0, z])), ...tall], .4) : all; if (home.s > all.s * .62) home = all;
+    zMin = home.s / all.s; if (zoom < zMin) zoom = zMin; fitS = home.s; const s = fitS / zoom, k = zoom < 1 ? (1 - zoom) / (1 - zMin) : 0, px = home.x + (all.x - home.x) * k + pan[0], lift = home === all && zoom > 1 ? 1 - 1 / zoom : 0, c0 = [g.w / 2, 0, g.h / 2], cy = c0[0] * u[0] + c0[2] * u[2], hy = home.y + (cy - home.y) * lift, py = hy + (all.y - hy) * k + pan[1], c = c0[0] * d[0] + c0[2] * d[2], t = [0, 1, 2].map(i => r[i] * px + u[i] * py + d[i] * c), far = Math.max(4000, Math.hypot(g.w, g.h) * 1.5);
+    Object.assign(cam, {left: -s * W / H, right: s * W / H, top: s, bottom: -s, far: far * 2 + 2000}); cam.position.set(...t.map((v, i) => v + d[i] * far)); cam.lookAt(...t); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     for (const o of back) o.visible = o.userData.n[0] * d[0] + o.userData.n[1] * d[2] < (o.userData.tree ? -.75 : -.2);
   }
   const proj = (x, y, z) => { const v = new T.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+  // marks first: those with no room are gathered into one "n件" mark. Then names, only where they fit; zooming in brings out the rest
   function place() {
-    const done = [];
-    for (const t of tags) { let [x, y] = proj(...t.at); const w = t.w ||= t.el.offsetWidth, h = t.hh ||= t.el.offsetHeight; if (t.pin) y -= h + 4; else y -= h / 2;
-      const free = (a, b) => !done.some(o => Math.abs(o[0] - a) < (o[2] + w) / 2 - 1 && b < o[1] + o[3] - 1 && o[1] < b + h - 1), T2 = t.pin ? [[0, 0], [.55, -.25], [-.55, -.25], [1, 0], [-1, 0], [0, -1], [.8, -.9], [-.8, -.9]] : [[0, 0], [0, .9], [0, -.9], [.45, .9], [-.45, .9], [0, 1.8], [0, -1.8]], c = T2.find(([a, b]) => free(x + a * w, y + b * h)) || T2[0]; x += c[0] * w; y += c[1] * h;
-      done.push([x, y, w, h]); const vis = x > 4 && x < W - 4 && y > -h && y < H - 8; t.el.style.visibility = vis ? '' : 'hidden'; t.el.style.transform = `translate(${Math.round(Math.min(W - w / 2 - 2, Math.max(w / 2 + 2, x)) - w / 2)}px,${Math.round(Math.max(2, y))}px)`; }
+    const done = [], hit = (x, y, w, h) => done.find(o => Math.abs(o.x - x) < (o.w + w) / 2 - 1 && y < o.y + o.h - 1 && o.y < y + h - 1), ppc = H * zoom / (2 * fitS), show = (t, x, y, w) => { const vis = x > 4 && x < W - 4 && y > -20 && y < H - 8; t.el.style.visibility = vis ? '' : 'hidden'; t.el.style.transform = `translate(${Math.round(Math.min(W - w / 2 - 2, Math.max(w / 2 + 2, x)) - w / 2)}px,${Math.round(Math.max(2, y))}px)`; };
+    for (const t of tags) { t.x0 = proj(...t.at); if (t.pin && t.el.classList.contains('many')) { t.el.classList.remove('many'); t.el.querySelector('.g3-k').remove(); } t.grp = [t]; t.w ||= t.el.offsetWidth; t.hh ||= t.el.offsetHeight; }
+    const inside = t => t.x0[0] > -10 && t.x0[0] < W + 10 && t.x0[1] > -10 && t.x0[1] < H + 40;
+    // a gathered mark is wider than a single one, so lay them out again once it is known which ones gather
+    const wide = new Set(); for (let n = 0, more = true; more && n < 6; n++) {
+      done.length = 0; for (const t of tags) { if (!t.pin) continue; t.grp = [t]; if (!inside(t)) { t.el.style.visibility = 'hidden'; continue; } const w = wide.has(t) ? 42 : t.w, h = t.hh, x = t.x0[0], y = t.x0[1] - h - 4, c = [[0, 0], [.5, -.2], [-.5, -.2], [0, -1]].find(([a, b]) => !hit(x + a * w, y + b * h, w, h));
+        if (c) done.push({x: x + c[0] * w, y: y + c[1] * h, w, h, t}); else { const o = done.reduce((m, q) => Math.hypot(q.x - x, q.y - y) < Math.hypot(m.x - x, m.y - y) ? q : m); o.t.grp.push(t); t.el.style.visibility = 'hidden'; } }
+      more = false; for (const o of done) if (o.t.grp.length > 1 && !wide.has(o.t)) { wide.add(o.t); more = true; }
+    }
+    for (const o of done) { if (o.t.grp.length > 1) { const b = document.createElement('button'), at = o.t.grp.map(t => t.at); b.type = 'button'; b.className = 'g3-k'; b.textContent = o.t.grp.length + '件'; b.setAttribute('aria-label', `お知らせ${o.t.grp.length}件。押すと大きくなります`); b.onclick = e => { e.stopPropagation(); G3api.look(at); }; o.t.el.classList.add('many'); o.t.el.append(b); } show(o.t, o.x, o.y, o.t.grp.length > 1 ? 40 : o.t.w); }
+    for (const t of tags) { if (t.pin) continue; const w = t.w, h = t.hh, x = t.x0[0], y = t.x0[1] - h / 2, c = inside(t) && t.len * ppc > w * .55 && [[0, 0], [0, .9], [0, -.9]].find(([, b]) => !hit(x, y + b * h, w + 4, h)); if (c) { done.push({x, y: y + c[1] * h, w: w + 4, h}); show(t, x, y + c[1] * h, w); } else t.el.style.visibility = 'hidden'; }
   }
   function draw() { if (!R || !data || !W) return; camera(); R.render(scene, cam); place(); }
   function loop(t) { raf = 0; if (!fx || !host.isConnected || document.hidden) return; if (t - last > 32) { fx.userData.step(Math.min(.1, (t - last) / 1000)); last = t; R.render(scene, cam); } raf = requestAnimationFrame(loop); }
@@ -146,20 +156,20 @@ window.G3 = (() => {
     kill(dyn); dyn = buildDyn(d); scene.add(dyn);
     const fk = wx === 'rain' || wx === 'snow' ? wx : mo === 4 ? 'petal' : mo === 11 ? 'leaf' : '', k2 = fk + g.w + 'x' + g.h; if (k2 !== fxKey) { kill(fx); fx = buildFx(fk); if (fx) scene.add(fx); fxKey = k2; }
     U.snow.value = wx === 'snow' ? .92 : 0; U.wet.value = wx === 'rain' ? 1 : 0;
-    const clear = wx === 'sun', low = {winter: 1.05, spring: 1.75, autumn: 1.4, summer: 2.6}[s], S = Math.max(g.w, g.h); sun.intensity = clear ? {winter: 2.3, spring: 2.6, summer: 3, autumn: 2.6}[s] : wx === 'rain' ? .5 : .8; sun.color.set(clear ? {winter: '#fff0dc', spring: '#fff6e2', summer: '#fffaf0', autumn: '#ffe2b4'}[s] : '#e8eef4'); hemi.intensity = clear ? 1.75 : wx === 'rain' ? 1.75 : 2.3; hemi.color.set(clear ? '#f4faff' : '#e9f0f6');
-    sun.position.set(g.w / 2 - S * .35, S * low, g.h / 2 + S * .95); sun.target.position.set(g.w / 2, 0, g.h / 2); sun.shadow.radius = clear ? 1.5 : 5; const c = S * .95; Object.assign(sun.shadow.camera, {left: -c, right: c, top: c, bottom: -c, near: 1, far: S * 6}); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.intensity = clear ? .8 : .35; R.shadowMap.needsUpdate = true;
+    const clear = wx === 'sun', low = {winter: 1.05, spring: 1.75, autumn: 1.4, summer: 2.6}[s], q0 = homeRect(), near = q0 && Math.max(q0.w, q0.h) < Math.max(g.w, g.h) * .62, sr = near ? q0 : {x: 0, y: 0, w: g.w, h: g.h}, sx = sr.x + sr.w / 2, sy = sr.y + sr.h / 2, S = Math.max(sr.w, sr.h) + (near ? 200 : 0); sun.intensity = clear ? {winter: 2.3, spring: 2.6, summer: 3, autumn: 2.6}[s] : wx === 'rain' ? .5 : .8; sun.color.set(clear ? {winter: '#fff0dc', spring: '#fff6e2', summer: '#fffaf0', autumn: '#ffe2b4'}[s] : '#e8eef4'); hemi.intensity = clear ? 1.75 : wx === 'rain' ? 1.75 : 2.3; hemi.color.set(clear ? '#f4faff' : '#e9f0f6');
+    sun.position.set(sx - S * .35, S * low, sy + S * .95); sun.target.position.set(sx, 0, sy); sun.shadow.radius = clear ? 1.5 : 5; const c = S * .95; Object.assign(sun.shadow.camera, {left: -c, right: c, top: c, bottom: -c, near: 1, far: S * 6}); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.intensity = clear ? .8 : .35; R.shadowMap.needsUpdate = true;
     const sky = wx === 'sun' ? SKY.sun[s] : SKY[wx]; host.style.background = `linear-gradient(${sky[0]},${sky[1]})`;
     ov.replaceChildren(); tags = [];
     for (const p of d.plants) { const a = p.area, cx = a.x + a.w / 2, cz = a.y + a.h / 2;
       if (p.marks?.length) { const el = document.createElement('div'); el.className = 'g3-m'; for (const m of p.marks) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = m.html; b.setAttribute('aria-label', m.label); b.dataset.g3m = m.k; b.dataset.id = p.id; b.onclick = e => { e.stopPropagation(); on.mark?.(p.id, m.k); }; el.append(b); } ov.append(el); tags.push({el, at: [cx, p.y0 + p.hgt * .9, cz], pin: true}); } }
-    if (d.names) for (const p of d.plants) { const el = document.createElement('span'); el.className = 'g3-n'; el.textContent = p.name; ov.append(el); const a = p.area, v = dirOf(); tags.push({el, at: [a.x + a.w / 2 + Math.sign(v[0]) * 0, p.y0, a.y + a.h / 2]}); }
+    if (d.names) for (const p of d.plants) { const el = document.createElement('span'); el.className = 'g3-n'; el.textContent = p.name; ov.append(el); const a = p.area; tags.push({el, at: [a.x + a.w / 2, p.y0, a.y + a.h / 2], len: Math.max(a.w, a.h)}); tags.sort((a, b) => (b.len || 0) - (a.len || 0)); }
     if (host.isConnected) { if (!W || W !== host.clientWidth) size(); draw(); } run(); return true;
   }
 
   // ---- fingers: 1 = turn (or move when zoomed in), 2 = pinch and move. Vertical swipes scroll the page unless zoomed in
   function bind() {
     const P = new Map(), el = R.domElement; let st = null;
-    const setZ = z => { zoom = Math.min(7, Math.max(1, z)); if (zoom < 1.05) { zoom = 1; pan = [0, 0]; } el.style.touchAction = zoom > 1 ? 'none' : 'pan-y'; const m = fitS; pan = pan.map(v => Math.max(-m, Math.min(m, v))); }; setZ(1);
+    const setZ = z => { zoom = Math.min(9, Math.max(zMin, z)); if (zoom < 1.05) { if (zoom > .95) zoom = 1; pan = [0, 0]; } el.style.touchAction = zoom > 1 ? 'none' : 'pan-y'; const m = fitS; pan = pan.map(v => Math.max(-m, Math.min(m, v))); }; setZ(1);
     const cm = () => 2 * fitS / zoom / H;
     el.onpointerdown = e => { P.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); st = {x: e.clientX, y: e.clientY, moved: P.size > 1, t: Date.now()}; };
     el.onpointermove = e => { const o = P.get(e.pointerId); if (!o) return; const n = [e.clientX, e.clientY], dx = n[0] - o[0], dy = n[1] - o[1]; if (st && Math.hypot(n[0] - st.x, n[1] - st.y) > 7) st.moved = true; if (!st?.moved) return;
@@ -167,11 +177,13 @@ window.G3 = (() => {
       else if (zoom > 1) { pan[0] -= dx * cm(); pan[1] += dy * cm(); setZ(zoom); } else yaw = (yaw - dx * .45 + 360) % 360;
       P.set(e.pointerId, n); draw(); };
     const end = e => { const was = P.delete(e.pointerId); if (e.type === 'pointerup' && was && st && !st.moved && Date.now() - st.t < 700) tap(e); if (!P.size) st = null; }; el.onpointerup = el.onpointercancel = end;
-    G3api.zoom = f => { if (f) setZ(zoom * f); else { zoom = 1; pan = [0, 0]; yaw = 45; setZ(1); } draw(); };
+    G3api.zoom = f => { if (f) setZ(zoom * f); else { const w = zoom <= zMin + .01 && zMin < 1; yaw = 45; pan = [0, 0]; camera(); setZ(w ? 1 : zMin); } draw(); };
+    // zoom to a few places at once
+    G3api.look = at => { pan = [0, 0]; const q = at.map(p => proj(...p)), xs = q.map(p => p[0]), ys = q.map(p => p[1]), span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 8), c = at[0].map((_, i) => at.reduce((s, p) => s + p[i], 0) / at.length); setZ(Math.max(zoom * 1.6, zoom * Math.min(6, W * .55 / span))); draw(); const [x, y] = proj(...c); pan = [(x - W / 2) * cm(), (H / 2 - y) * cm()]; setZ(zoom); draw(); };
     G3api.turn = () => { const from = yaw, to = (Math.round((yaw - 45) / 90) + 1) * 90 + 45, t0 = performance.now(); const go = t => { const u = Math.min(1, (t - t0) / 350), e = 1 - (1 - u) ** 3; yaw = (from + (to - from) * e) % 360; draw(); if (u < 1) requestAnimationFrame(go); }; if (calm) { yaw = to % 360; draw(); } else requestAnimationFrame(go); };
   }
   function tap(e) { const r = host.getBoundingClientRect(), rc = new T.Raycaster(), v = new T.Vector3(); rc.setFromCamera(new T.Vector2((e.clientX - r.left) / W * 2 - 1, 1 - (e.clientY - r.top) / H * 2), cam); let best = null, bd = 1e9; for (const b of boxes) { const h = rc.ray.intersectBox(b.box, v); if (h) { const d = v.distanceTo(cam.position) - (b.t === 'plant' ? 3 : 0); if (d < bd) { bd = d; best = b; } } } if (best) on.tap?.(best.t, best.id); }
   // the screen position of a crop, for checks
-  const G3api = {host, set, on, draw, zoom() {}, turn() {}, info: () => ({W, H, zoom, yaw, tri: R?.info.render.triangles, calls: R?.info.render.calls, boxes: boxes.map(b => [b.t, b.id, ...proj((b.box.min.x + b.box.max.x) / 2, b.box.max.y, (b.box.min.z + b.box.max.z) / 2)])})};
+  const G3api = {host, set, on, draw, zoom() {}, turn() {}, home: () => { zoom = 1; pan = [0, 0]; yaw = 45; draw(); }, info: () => ({W, H, zMin, names: tags.filter(t => !t.pin && t.el.style.visibility !== 'hidden').length, zoom, yaw, tri: R?.info.render.triangles, calls: R?.info.render.calls, boxes: boxes.map(b => [b.t, b.id, ...proj((b.box.min.x + b.box.max.x) / 2, b.box.max.y, (b.box.min.z + b.box.max.z) / 2)])})};
   return G3api;
 })();
