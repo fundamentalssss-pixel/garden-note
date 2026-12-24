@@ -1,6 +1,6 @@
 // オフラインでもアプリ本体を開けるようにする。天気など外部の通信はキャッシュしない。
 const CACHE = 'garden-note-v1';
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './manifest.json', './nouyaku.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
