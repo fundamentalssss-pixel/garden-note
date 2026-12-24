@@ -125,9 +125,11 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .tl-i img{width:56px;height:56px;object-fit:cover;border-radius:8px}
 .tl-b{display:flex;gap:5px;align-items:center}.tl-b button{min-height:36px;padding:0 10px;font-size:13px;min-width:0}.tl-b .hv-b{background:var(--tomato)}
 .tl-now{display:flex;align-items:center;gap:8px;color:var(--tomato);font-size:13px;font-weight:900;margin:4px 0}.tl-now::after{content:'';flex:1;border-top:2px dashed var(--tomato)}
-.chem{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px}.chem>*{margin:0}
-.chem-l{display:grid;grid-auto-rows:max-content;gap:6px;max-height:290px;overflow-y:auto}.chem-l button{display:grid;gap:0;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;min-height:44px;cursor:pointer;line-height:1.45}.chem-l small,.chem-n small{font-size:12px;color:var(--mute)}.chem-l .ok{color:var(--leaf);font-weight:700}
-.chem-n{display:flex;gap:8px;align-items:center;justify-content:space-between}.chem-n b,.chem-n small{display:block;line-height:1.4}
+.chem{scroll-margin-top:80px;display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px}.chem>*{margin:0}
+.chem-l{display:grid;grid-auto-rows:max-content;gap:6px;max-height:340px;overflow-y:auto}.chem-l button{display:grid;gap:0;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;min-height:44px;cursor:pointer;line-height:1.45}.chem-l small,.chem-n small{font-size:12px;color:var(--mute)}.chem-l .ok{color:var(--leaf);font-weight:700}
+.chem h4{margin:0;font-size:14px;font-weight:700}.chem-l h4{color:var(--mute);margin-top:4px}.chem-l .ng{color:var(--tomato);font-weight:700}.chem-t{background:var(--warm);color:var(--warmink);border-radius:10px;padding:8px 12px}.chem-t p{margin:0;font-size:15px}.chem-t small{font-size:12px}.chem-t a{color:inherit}
+.chem-u{display:grid;gap:6px}.chem-u button{display:grid;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;min-height:44px;cursor:pointer;line-height:1.45}.chem-u button[aria-pressed=true]{outline:2px solid var(--leaf);background:color-mix(in srgb,var(--leaf) 12%,transparent)}.chem-u small{font-size:13px;color:var(--mute)}
+.chem-n{display:flex;gap:8px;align-items:center;justify-content:space-between}.chem-n button{flex:none;white-space:nowrap}.chem-n b,.chem-n small{display:block;line-height:1.4}
 .chem dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}.chem dt{color:var(--mute);white-space:nowrap}.chem dd{margin:0;font-weight:700}.chem dd small{display:block;font-weight:500;font-size:12px;color:var(--mute)}.chem dd.ng{color:var(--tomato)}
 .finw{background:color-mix(in srgb,var(--leaf) 12%,transparent);border-radius:12px;padding:10px 12px}
 #frm [hidden]{display:none!important}
@@ -415,7 +417,7 @@ function candidates(crop,w,h,zz){
 }
 // 栽培計画の「作業の予定」に置く作業。並びはおおよその作業の順
 const TASKS=[['thin','間引き','#8a9a3b'],['fert','追肥','#b8791f'],['hill','土寄せ','#a0603c'],['stake','支柱・誘引','#4f7f9e'],['prune','剪定・芽かき','#5b8a4a'],['pest','防除','#b0463c']];
-// 記録の種類：S.logs=[{id,date,type,crop,bed,text,qty,photo, chem:使った農薬（chemBox の上に説明）, ref:どの栽培の記録か（作付け・終えた作付け・計画の id）, skip:予定を見送った印, end:'done'（この記録で完了）|'quit'（中止）}]
+// 記録の種類：S.logs=[{id,date,type,crop,bed,text,qty,photo, chem:防除の内容（nyLoad の上に説明。病害虫だけのこともある。予定 S.tasks にも付く）, ref:どの栽培の記録か（作付け・終えた作付け・計画の id）, skip:予定を見送った印, end:'done'（この記録で完了）|'quit'（中止）}]
 // ▲（実際の種まき・植え付け・収穫）と ✓×（完了・中止）、植えた日・終えた日は、どれもこの記録の日付から決まる（logSync）
 const TYPES={sow:['種まき','var(--soil)'],plant:['植え付け','var(--leaf)'],harvest:['収穫','var(--tomato)'],...Object.fromEntries(TASKS.map(([k,n,c])=>[k,[n,c]])),water:['水やり','#2d7fb8'],note:['観察','#7b5aa6'],work:['その他','#6a6a6a']};
 const KEY='kitchen-garden-v1';
@@ -1171,36 +1173,100 @@ const chemWait=(c,not)=>(c?.logs||[]).filter(l=>l.type==='pest'&&l.chem&&!l.skip
 function chemCount(h,c,not){const ls=(c?.logs||[]).filter(l=>l.type==='pest'&&l.chem&&!l.skip&&l.id!==not).map(l=>l.chem);
  return[['この農薬',1+ls.filter(x=>x.id===h.id).length,cnt1(h.max),h.max],...(h.ing||[]).map((g,i)=>[g,1+ls.filter(x=>x.ing?.includes(g)).length,cnt1(h.tot?.[i]),h.tot?.[i]])].filter(x=>x[2])}
 const chemTxt=h=>[h.n,h.pest,h.use||h.dil].filter(Boolean).join('　');
-// 記録画面の「使った農薬」の欄。get()＝今の野菜・日付
-function chemBox(box,ch,id,get){let q='';const $=s=>box.querySelector(s),src=()=>`<p class="hint"><a href="https://pesticide.maff.go.jp/" target="_blank" rel="noopener">農林水産省の農薬登録情報</a>（${NY?dJ(NY.d):''}時点）をもとに作成。${ch?.id?`<a href="https://pesticide.maff.go.jp/agricultural-chemicals/details/${+ch.id}" target="_blank" rel="noopener">最新の登録を見る</a>`:''}<br><b>使う前に必ず商品のラベルを確かめてください。</b></p>`;
- const dJ=d=>d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日'),base=()=>CM[get().c?.crop]?.b||'',find=()=>ch?.id&&NY?.p.find(p=>p.id===ch.id);
- const pickP=p=>{ch={id:p.id,n:p.n,ing:p.ing};const u=nyUses(p,base());if(u.length===1)Object.assign(ch,u[0]);draw()};
- function list(){const b=base(),k=nyKey(q),nm=get().c?nameB(get().c):'',el=$('.chem-l');let ps=[];
-  if(NY){if(k)ps=NY.p.filter(p=>nyKey(p.n+' '+p.ing.join(' ')).includes(k));else{const o=[...new Set([...S.logs].sort((a,b)=>a.date<b.date?1:-1).map(l=>l.chem?.id).filter(Boolean))].slice(0,5);ps=o.map(i=>NY.p.find(p=>p.id===i)).filter(Boolean)}
-   if(k&&b)ps.sort((x,y)=>!!y.crop[b]-!!x.crop[b])}
-  el.innerHTML=(ps.length&&!k?'<small>前に使った農薬</small>':'')+ps.map(p=>`<button type="button" data-np="${p.id}"><b>${esc(p.n)}</b><small>${esc(p.kind)}・${esc(p.form)}　${esc(p.ing.join('・'))}</small>${b?p.crop[b]?`<small class="ok">${esc(nm)}に使えます</small>`:`<small>${esc(nm)}の登録はありません</small>`:''}</button>`).join('')
-   +(k?`<button type="button" data-nf><b>「${esc(q.trim())}」と記録する</b><small>一覧にない農薬（使い方や回数は出ません）</small></button>`:'');
-  el.hidden=!el.innerHTML;
-  el.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.np)pickP(NY.p.find(p=>p.id===+t.dataset.np));else{ch={n:q.trim()};draw()}}}
- function draw(){const{c,date}=get(),b=base(),p=find(),nm=c?nameB(c):'';
-  if(!ch){box.innerHTML=`<label>使った農薬<input id="c-q" placeholder="名前で探す（例：オルトラン）" autocomplete="off" value="${esc(q)}"></label><div class="chem-l"></div>${NY?src():nyP?'':'<p class="hint">農薬の一覧を読み込めませんでした。名前だけ記録できます。</p>'}`;
+// 病害虫の見分け方と、農薬を使わない方法。[名前に合う形, 見分け方, 方法]。タキイ種苗「やさい症状診断」のページを読んで短く書き直した（出典はメモの docs/NOUYAKU.md）
+const PEST=[
+['アブラムシ','0.5〜2mmの虫が、葉・茎・実に群がって汁を吸う','目の細かい防虫網で覆う。畝に銀色のマルチを敷くと、飛んで来にくくなる。'],
+['コナジラミ','葉に2mmほどの白い羽の虫や、小判形の小さな幼虫がつく','目の細かい防虫網で覆う。'],
+['アザミウマ','1〜2mmの細長い虫が、葉の汁を吸う','目の細かい防虫網で覆う。畝に銀色のマルチを敷く。実の傷が気にならなければ、何もしなくてよいことも多い。'],
+['ハダニ','葉の裏に1mm以下の虫が群がり、葉が白や黄色に変わる','マルチを敷いて、まわりに草を生やさない。'],
+['ハモグリ','葉に白い筋の絵を描いたような跡がつく','目の細かい防虫網で覆う。筋が少なければ、育ちにはあまり影響しない。'],
+['ヨトウ','数枚の葉が白っぽく透けて見え、裏に小さな青虫や黒っぽい虫が集まる','白っぽい葉を切り取って処分する。5mm目の防虫網で覆い、網についた卵のかたまりはつぶす。'],
+['アオムシ','3cmまでの緑の虫が、葉に大きな穴をあける','防虫網で覆って、チョウに卵を産ませない。'],
+['コナガ','1cmまでの薄緑の虫。葉に1〜4mmの穴や、白く透けた所ができる','防虫網で覆って、卵を産ませない。'],
+['ハイマダラノメイガ','苗の中心の葉に、2cmまでの薄茶色の虫がもぐって食べる','防虫網で覆って、卵を産ませない。'],
+['カブラハバチ','1.5cmまでの黒っぽい虫が葉に穴をあける。さわると落ちて丸くなる','防虫網で覆って、卵を産ませない。'],
+['キスジノミハムシ','葉に1mmほどの穴がたくさんあく。2mmの黒い虫が跳ねる','アブラナの仲間を同じ場所で続けて育てない。'],
+['ネキリムシ','苗が株元から切られて倒れる。4cmまでの暗い茶色の虫が、昼は土の中にいる','倒れた株のまわりの土を1〜2cm掘り、虫を探して取る。'],
+['タバコガ','実や茎に2mm〜1cmの穴があき、ふんが出ている','穴のあいた実を切り取って処分する。5mm目の防虫網で覆う。'],
+['ウリハムシ','1cmのオレンジ色の虫が、葉を丸く食べる','目の細かい防虫網で覆う。'],
+['ウリノメイガ','新しい芽や葉が巻かれ、中に緑の虫がいる。下に茶色のふんが落ちる','ふんを目印に虫を探して取る。目の細かい防虫網で覆う。'],
+['カメムシ','さやの汁を吸う。豆がゆがんだり、さやが落ちたりする','目の細かい防虫網で覆う。'],
+['コガネムシ','成虫は葉を食べ、幼虫は土の中で根を食べる','目の細かい防虫網で覆って、成虫を入れない。'],
+['テントウムシダマシ|ホシテントウ','赤茶色に黒い丸が20個以上ある虫。葉が階段のように食べられる','数が少なければ手で取る。5mm目の防虫網で覆う。'],
+['ナメクジ|カタツムリ','葉や実に形のゆがんだ穴があき、ぬめりが残る','夜8時ごろに見回って取る。収穫の後の茎や葉は片付ける。'],
+['うどんこ病','葉に、粉をまぶしたような白い斑点が出る','株の間をあけて風通しをよくする。病気の葉は畑に残さない。'],
+['灰色かび病','実や葉に大きな斑点ができ、灰色のかびが生える','病気の株や葉は取って処分する。湿気がこもらないようにする。'],
+['菌核病','茎や実に、綿のような白いかびが生える','湿気がこもらないようにする。'],
+['すすかび病','葉の裏に白いかびの小さな斑点が出て、すすのようになる','湿気がこもらないようにする。'],
+['葉かび病','葉の表に黄色いぼんやりした斑点、裏に灰色のかびが出る','病気に強い品種を選ぶ。湿気がこもらないようにする。'],
+['べと病','葉に薄い黄色の角ばった斑点が出る。湿ると裏にかびが生える','葉が茂りすぎないようにして、湿気がこもらないようにする。'],
+['^疫病','葉・茎・実に、にじんだような暗い茶色の斑点。湿ると白いかびが生える','マルチを敷いて、雨の泥はねを防ぐ。'],
+['炭疽病','葉や実に丸い斑点ができ、葉では中央が白く破れやすくなる','病気の株は畑の外で処分する。マルチを敷いて、泥はねを防ぐ。'],
+['白さび病','葉の裏に白い小さな斑点ができ、破れて粉が飛ぶ','収穫の後の葉や、病気の葉を早めに片付ける。'],
+['黒斑病','古い葉に、輪の模様がある2〜10mmの丸い斑点が出る','秋冬の栽培では早まきを避ける。肥料を切らさない。'],
+['苗立枯病','芽が出た後、茎の地ぎわが茶色くくびれて倒れる','育苗には新しい土を使う。水をやりすぎない。'],
+['半身萎凋病','株の片側の葉に黄色い斑点が出て、しおれる','病気に強い台木の接ぎ木苗を使う。']].map(([k,...x])=>[new RegExp(k),...x]);
+const pestI=n=>PEST.find(x=>x[0].test(n));
+// 選んだ農薬の見せ方の区分
+const nyWay=(p,u)=>/粒剤|肥料/.test(p.form)?0:u.dil==='原液'||p.form==='エアゾル'?1:/倍$/.test(u.dil)?2:3,NYWAY=['粒をまく','そのまま吹きかける','水で薄める','そのほか'];
+// 登録の言葉の、やさしい言い方（登録の言葉はラベルと見比べられるように、そのまま残して添える）
+const NYEASY=[['全面土壌混和','畑全体の土に混ぜる'],['作条土壌混和','種や苗を植えるすじの土に混ぜる'],['植穴','植える穴に入れる'],['植溝|播溝|作条処理','植える溝にまく'],['株元散布|株元処理','株の根元にまく'],['土壌表面散布','土の表面にまく'],['灌注','水で薄めて根元の土にそそぐ'],['覆土','土をかぶせる'],['は種|播種','種まき'],['定植','苗の植え付け'],['育苗期','苗を育てている間'],['生育期','畑で育っている間']].map(([k,v])=>[new RegExp(k),k,v]);
+const nyEasy=x=>NYEASY.filter(([k])=>k.test(x||'')).map(([k,,v])=>`${k.exec(x)[0]}＝${v}`).join('、');
+// 記録・予定の画面の「防除」の欄：野菜（画面の「野菜と場所」）→病害虫→農薬の順に選ぶ。名前でも探せる。get()＝今の栽培と日付、plan＝予定の画面
+// ch＝今の中身（n があれば農薬を選んだ後、how などがあれば使い方も決まった後）、ps＝病害虫だけ選んだ時の名前
+function chemBox(box,ch,id,get,plan){let q='',ps='';const $=s=>box.querySelector(s),dJ=d=>d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日');
+ const src=()=>`<p class="hint"><a href="https://pesticide.maff.go.jp/" target="_blank" rel="noopener">農林水産省の農薬登録情報</a>（${NY?dJ(NY.d):''}時点）をもとに作成。${ch?.id?`<a href="https://pesticide.maff.go.jp/agricultural-chemicals/details/${+ch.id}" target="_blank" rel="noopener">最新の登録を見る</a>`:''}<br><b>使う前に必ず商品のラベルを確かめてください。</b></p>`;
+ const base=()=>CM[get().c?.crop]?.b||'',nm=()=>get().c?nameB(get().c):'',ofP=(p,pest)=>nyUses(p,base()).filter(u=>u.pest===pest);
+ const uKey=u=>[u.cn,u.how,u.time,u.dil,u.amt,u.at].join('|'),bare=()=>({id:ch.id,n:ch.n,ing:ch.ing,...(ch.pest?{pest:ch.pest}:{}),...(ch.use?{use:ch.use}:{})});
+ // 病害虫が決まったら、使い方が1つならそのまま入れる
+ const fill=(p,pest)=>{const us=ofP(p,pest);ch={id:p.id,n:p.n,ing:p.ing,...(us.length?{pest}:{}),...(us.length===1?us[0]:{}),...(ch?.use?{use:ch.use}:{})};if(us.length)ps=pest};
+ const pickP=p=>{const a=[...new Set(nyUses(p,base()).map(u=>u.pest))];fill(p,a.includes(ps)?ps:a.length===1?a[0]:'');draw()};
+ // この野菜の病害虫：[名前, 使える農薬の数, 病気か]。農薬の多い順
+ const pests=()=>{const b=base(),m={};if(NY&&b)for(const p of NY.p)for(const x of new Set(nyUses(p,b).map(u=>u.pest))){const o=m[x]??={n:0,ill:true};o.n++;if(p.kind==='殺虫剤')o.ill=false}return Object.entries(m).map(([k,o])=>[k,o.n,o.ill]).sort((x,y)=>y[1]-x[1])};
+ const pB=p=>{const b=base();return`<button type="button" data-np="${p.id}"><b>${esc(p.n)}</b><small>${esc(p.kind)}・${esc(p.form)}　${esc(p.ing.join('・'))}</small>${b?p.crop[b]?`<small class="ok">${esc(nm())}に使えます</small>`:`<small>${esc(nm())}の登録はありません</small>`:''}</button>`};
+ const eB=([k,n])=>`<button type="button" data-ps="${esc(k)}"><b>${esc(k)}</b>${pestI(k)?`<small>${pestI(k)[1]}</small>`:''}</button>`;
+ const onList=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;if(d.np)pickP(NY.p.find(p=>p.id===+d.np));else if(d.ps){ps=d.ps;q='';draw();box.scrollIntoView({block:'nearest'})}else if('nf'in d){ch={n:q.trim(),...(ps?{pest:ps}:{})};draw()}};
+ // 1. 病害虫を選ぶ（名前を入れると、病害虫と農薬の両方から探す）
+ function list(){const b=base(),k=nyKey(q),el=$('.chem-l');let h='';
+  if(NY&&k){const e=pests().filter(x=>nyKey(x[0]+(pestI(x[0])?.[1]||'')).includes(k)),p=NY.p.filter(p=>nyKey(p.n+' '+p.ing.join(' ')).includes(k)).sort((x,y)=>!!y.crop[b]-!!x.crop[b]);h=(e.length?'<h4>病害虫</h4>'+e.map(eB).join(''):'')+(p.length?'<h4>農薬</h4>'+p.map(pB).join(''):'')}
+  else if(NY){const us=[...new Set([...S.logs].sort((a,b)=>a.date<b.date?1:-1).map(l=>l.chem?.id).filter(Boolean))].map(i=>NY.p.find(p=>p.id===i)).filter(p=>p&&(!b||p.crop[b])).slice(0,3),e=pests(),g=(t,f)=>{const a=e.filter(f);return a.length?`<h4>${t}</h4>`+a.map(eB).join(''):''};
+   h=(us.length?'<h4>前に使った農薬</h4>'+us.map(pB).join(''):'')+g('虫',x=>!x[2])+g('病気',x=>x[2])}
+  if(k)h+=`<button type="button" data-nf><b>「${esc(q.trim())}」と記録する</b><small>一覧にない農薬（使い方や回数は出ません）</small></button>`;
+  el.innerHTML=h;el.hidden=!h;el.onclick=onList}
+ // 2. 農薬を選ぶ：農薬を使わない方法と、使える農薬
+ function cand(){const i=pestI(ps),c=get().c,ill=pests().find(x=>x[0]===ps)?.[2],G=[[],[],[],[]];
+  for(const p of NY.p){const us=ofP(p,ps);if(!us.length)continue;const left=us.map(u=>{const n=chemCount({id:p.id,ing:p.ing,...u},c,id);return n.length?Math.min(...n.map(x=>x[2]-x[1]+1)):null}),l=left.includes(null)?null:Math.max(...left);G[nyWay(p,us[0])].push([p,us,l])}
+  const row=([p,us,l])=>`<button type="button" data-np="${p.id}"><b>${esc(p.n)}</b><small>${esc([...new Set(us.map(u=>u.time))].filter(Boolean).join('／'))}</small>${l===null?'':l>0?`<small class="ok">あと${l}回使えます</small>`:'<small class="ng">決められた回数を使い終えています</small>'}</button>`;
+  box.innerHTML=`<div class="chem-n"><div><b>${esc(ps)}</b>${i?`<small>${i[1]}</small>`:''}</div><button type="button" class="ghost" id="c-x">選び直す</button></div>
+  <div class="chem-t"><h4>まず、農薬を使わない方法</h4><p>${i?i[2]:ill?'病気の葉や株は取り除き、畑に残さない。株の間をあけて、風通しをよくする。':'早めに見つけて取り除く。目の細かい網で覆う。'}</p>${i?'<small>参考：<a href="https://www.takii.co.jp/tsk/byogai/" target="_blank" rel="noopener">タキイ種苗 やさい症状診断</a></small>':''}</div>
+  <h4>${esc(nm())}に使える農薬</h4><div class="chem-l">${G.map((g,j)=>g.length?`<h4>${NYWAY[j]}</h4>`+g.sort((x,y)=>(y[2]===null||y[2]>0)-(x[2]===null||x[2]>0)).map(row).join(''):'').join('')}</div>
+  <p class="hint">農薬を使わないときは、選ばずに保存できます。</p>${src()}`;
+  $('#c-x').onclick=()=>{ps='';draw()};$('.chem-l').onclick=onList}
+ // 3. 選んだ農薬の使い方
+ function draw(){const{c,date}=get(),b=base(),p=ch?.id&&NY?.p.find(p=>p.id===ch.id);
+  if(ps&&NY&&!ch?.old&&!pests().some(x=>x[0]===ps))ps='';
+  if(!ch?.n){if(ps&&NY)return cand();
+   box.innerHTML=`<h4>${b?esc(nm())+'の、何の対策ですか':'使った農薬'}</h4><input id="c-q" aria-label="病害虫や農薬の名前で探す" placeholder="${b?'病害虫や農薬の':'農薬の'}名前で探す" autocomplete="off" value="${esc(q)}"><div class="chem-l"></div>${!c?'<p class="hint">「野菜と場所」で野菜を選ぶと、病害虫から探せます。</p>':NY&&!b?'<p class="hint">この野菜は、病害虫からは探せません。</p>':''}${NY?src():nyP?'':'<p class="hint">農薬の一覧を読み込めませんでした。名前だけ記録できます。</p>'}`;
    $('#c-q').oninput=e=>{q=e.target.value;list()};$('#c-q').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};return list()}
-  const us=p?nyUses(p,b):[],same=u=>u.pest===ch.pest&&u.cn===ch.cn&&u.how===ch.how&&u.time===ch.time&&u.dil===ch.dil&&u.amt===ch.amt&&u.at===ch.at;
-  // 野菜を変えたら、前の野菜での使い方は消す
-  if(p&&ch.pest&&!us.some(same)&&!ch.old)ch={id:ch.id,n:ch.n,ing:ch.ing,use:ch.use};
-  const multi=new Set(us.map(u=>u.cn)).size>1,lab=u=>{const o=us.filter(x=>x.pest===u.pest&&x.cn===u.cn),t=['how','time','dil','amt','at'].filter(k=>o.some(x=>x[k]!==u[k])).slice(0,2).map(k=>u[k]);return(multi?u.cn+'：':'')+u.pest+(t.join('')?`（${t.filter(Boolean).join('・')}）`:'')};
-  const ok=ch.pest&&chemOk(ch,date),rows=ch.pest?[['薄め方',ch.dil],['量',ch.amt],['使える時期',ch.time],['使い方',ch.how],['場所',ch.at]].filter(x=>x[1]):[],cn=ch.pest&&c?chemCount(ch,c,id):[],over=cn.some(x=>x[1]>x[2]);
+  const us=p?nyUses(p,b):[];
+  // 野菜を変えたら、前の野菜での使い方は消す（同じ病害虫が使えれば残す）
+  if(p&&!ch.old&&ch.pest){const o=ofP(p,ch.pest);if(!o.length){ch=bare();delete ch.pest}else if(!o.some(u=>uKey(u)===uKey(ch)))fill(p,ch.pest)}
+  const ns=[...new Set(us.map(u=>u.pest))],vs=ch.pest&&p?ofP(p,ch.pest):[],set=!!ch.how,multi=new Set(vs.map(u=>u.cn)).size>1;
+  const ok=set&&chemOk(ch,date),rows=set?[['薄め方',ch.dil],['量',ch.amt],['使える時期',ch.time],['使い方',ch.how],['場所',ch.at]].filter(x=>x[1]):[],cn=set&&c?chemCount(ch,c,id):[],over=cn.some(x=>x[1]>x[2]),now=plan?'次で':'今回で';
   box.innerHTML=`<div class="chem-n"><div><b>${esc(ch.n)}</b>${p?`<small>${esc(p.kind)}・${esc(p.form)}　${esc(p.ing.join('・'))}</small>`:''}</div><button type="button" class="ghost" id="c-x">選び直す</button></div>
-  ${!p?'':!c?'<p class="hint">「野菜と場所」を選ぶと、使い方と残りの回数が出ます。</p>':!b?'<p class="hint">この野菜に使えるかは、商品のラベルで確かめてください。</p>':!us.length?`<p class="warn">${esc(nm)}には登録がありません。登録のない野菜には使えません。</p>`
-   :`<label>病害虫<select id="c-p"><option value="">選んでください</option>${us.map((u,i)=>`<option value="${i}"${same(u)?' selected':''}>${esc(lab(u))}</option>`).join('')}</select></label>`}
-  ${rows.length?`<dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}${cn.map(([k,n,m,t])=>`<dt>${k==='この農薬'?'回数':'成分の回数'}</dt><dd${n>m?' class="ng"':''}>${n>m?`今回で${n}回目（${m}回まで）`:`今回で${n}回目・あと${m-n}回`}<small>${k==='この農薬'?'この農薬：'+esc(t):`${esc(k)}を含む農薬の合計：${esc(t)}`}</small></dd>`).join('')}${ok?`<dt>収穫</dt><dd>${dMd(ok)}から</dd>`:''}</dl>
-   ${over?'<p class="warn">決められた回数を超えています。</p>':''}<p class="hint">回数は、この栽培の記録から数えています。買った苗や種に使われた農薬は入っていません。</p>`:''}
-  <label>使った量・薄め方<input id="c-u" placeholder="例：1000倍で2L" autocomplete="off" value="${esc(ch.use||'')}"></label>${p?src():''}`;
-  $('#c-x').onclick=()=>{ch=null;q='';draw();$('#c-q').focus()};$('#c-u').oninput=e=>ch.use=e.target.value;
-  if($('#c-p'))$('#c-p').onchange=e=>{const u=us[e.target.value];ch={id:ch.id,n:ch.n,ing:ch.ing,use:ch.use,...u};draw()}}
- if(ch){ch={...ch,old:1}}// 前に付けた記録は、データが新しくなっても書いたときの内容のまま出す
+  ${!p?'':!c?'<p class="hint">「野菜と場所」を選ぶと、使い方と残りの回数が出ます。</p>':!b?'<p class="hint">この野菜に使えるかは、商品のラベルで確かめてください。</p>':!us.length?`<p class="warn">${esc(nm())}には登録がありません。登録のない野菜には使えません。</p>`
+   :`<label>病害虫<select id="c-p"><option value="">選んでください</option>${ns.map(u=>`<option${u===ch.pest?' selected':''}>${esc(u)}</option>`).join('')}</select></label>
+   ${vs.length>1?`<div class="chem-u"><h4>使い方が${vs.length}つあります。合うものを選んでください</h4>${vs.map((u,i)=>`<button type="button" data-u="${i}" aria-pressed="${uKey(u)===uKey(ch)}"><b>${multi?esc(u.cn.split('／')[0])+'：':''}${esc(u.how)}</b><small>${esc([u.time,u.dil,u.amt,u.at].filter(Boolean).join('・'))}</small>${nyEasy(u.how)?`<small>${esc(nyEasy(u.how))}</small>`:''}</button>`).join('')}</div>`:''}`}
+  ${rows.length?`<dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}${/時期|使い方/.test(k)&&nyEasy(v)?`<small>${esc(nyEasy(v))}</small>`:''}</dd>`).join('')}${cn.map(([k,n,m,t])=>`<dt>${k==='この農薬'?'回数':'成分の回数'}</dt><dd${n>m?' class="ng"':''}>${n>m?`${now}${n}回目（${m}回まで）`:`${now}${n}回目・あと${m-n}回`}<small>${k==='この農薬'?'この農薬：'+esc(t):`${esc(k)}を含む農薬の合計：${esc(t)}`}</small></dd>`).join('')}${ok?`<dt>収穫</dt><dd>${dMd(ok)}から</dd>`:''}</dl>
+   ${over?'<p class="warn">決められた回数を超えています。</p>':''}${cn.length?`<p class="hint">回数は、この栽培の記録から数えています。買った苗や種に使われた農薬は入っていません。</p>`:''}`:''}
+  ${plan?'':`<label>使った量・薄め方<input id="c-u" placeholder="例：1000倍で2L" autocomplete="off" value="${esc(ch.use||'')}"></label>`}${p?src():''}`;
+  $('#c-x').onclick=()=>{ch=null;q='';draw()};if($('#c-u'))$('#c-u').oninput=e=>ch.use=e.target.value;
+  if($('#c-p'))$('#c-p').onchange=e=>{const v=e.target.value;ch=bare();delete ch.pest;if(v)fill(p,v);else ps='';draw()};
+  box.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{ch={...bare(),...vs[x.dataset.u]};draw()})}
+ // 前に付けた記録は、データが新しくなっても書いたときの内容のまま出す（old）
+ if(ch){ps=ch.pest||'';ch=ch.n?{...ch,old:1}:null}
  const crop0=base();draw();if(!NY)nyLoad()?.then(()=>{if(box.isConnected){const f=document.activeElement?.id==='c-q';draw();if(f)$('#c-q')?.focus()}});
- return{draw(){if(ch?.old&&base()!==crop0)delete ch.old;draw()},get(){if(!ch)return q.trim()?{n:q.trim()}:undefined;const{old,...o}=ch;if(o.use!==undefined)o.use=o.use.trim();return o}}}
+ return{draw(){if(ch?.old&&base()!==crop0)delete ch.old;draw()},get(){if(!ch)return q.trim()?{n:q.trim()}:ps?{pest:ps}:undefined;const{old,...o}=ch;if(o.use!==undefined)o.use=o.use.trim();return o}}}
 function tlLog(l,c,who){const[n,col]=TYPES[l.type],im=imgSrc(l.photo);
  if(l.skip)return `<div class="tl-i skip" data-skipped="${l.id}" role="button" tabindex="0"><time>${dMd(l.date)}</time><i></i><div><b>${who?esc(logName(l,c))+'の':''}${n}</b><small>見送り</small></div></div>`;
  return `<div class="tl-i" data-log="${l.id}" role="button" tabindex="0" style="--c:${col}"><time>${dMd(l.date)}</time><i></i><div><b>${who&&logName(l,c)?esc(logName(l,c))+'の':''}${l.type==='work'&&!who?'':n}${l.qty?' '+esc(l.qty)+'kg':''}${l.end?`<em class="${l.end==='quit'?'q':'d'}">${l.end==='quit'?'×中止':'✓完了'}</em>`:''}</b>${l.chem?`<p>${esc(chemTxt(l.chem))}</p>`:''}${l.text?`<p>${esc(l.text)}</p>`:''}</div>${im?`<img src="${esc(im)}" alt="写真">`:''}</div>`}
@@ -2548,7 +2614,7 @@ function cultOpts(sel,y,none='畑全体（野菜を決めない）'){const C=cul
  return `<option value="">${none}</option>${g}`}
 // 記録を書く・直す。o＝{ref:どの栽培か, type, date}
 function logForm(l,o={}){
- const isNew=!l;l=l||{date:o.date||todayS(),type:o.type||'note',ref:o.ref||logSel||'',bed:'',text:'',qty:''};
+ const isNew=!l;l=l||{date:o.date||todayS(),type:o.type||'note',ref:o.ref||logSel||'',bed:'',text:o.text||'',qty:'',chem:o.chem};
  let cb,photo=l.photo||'';const c0=cultOf(l.ref),yOf=d=>+String(d||todayS()).slice(0,4),lone=!isNew&&!c0&&l.crop;// lone＝どの栽培とも結びついていない記録
  open(`<h3>${isNew?'記録を書く':'記録を編集'}</h3>
   <label class="rt-b finw" id="l-finw"><input type="checkbox" id="l-fin"><span><b>完了</b>（この収穫で栽培を終える）</span></label>
@@ -2572,7 +2638,7 @@ function logForm(l,o={}){
   // 植えた記録を別の種類や別の野菜に変えると、その作付けの植えた記録がなくなる
   const own=!isNew&&isStart(l)&&S.plants.find(p=>p.id===l.ref&&!p.pend),lost=own&&!(st&&ref===own.id)&&!S.logs.some(x=>x!==l&&x.id!==l.id&&x.ref===own.id&&isStart(x));
   if(lost)return bad('この記録は、畑で栽培中の野菜を植えた日の記録です。種類や野菜は変えられません（日付は直せます）。');
-  const go2=()=>mutate(fin?`${nameB(c)}の栽培を完了しました`:isNew?'記録しました':'更新しました',()=>{let x;if(isNew){x={id:uid(),...n};S.logs.push(x)}else{x=S.logs.find(q=>q.id===l.id);Object.assign(x,n);delete x.skip}
+  const go2=()=>mutate(fin?`${nameB(c)}の栽培を完了しました`:isNew?'記録しました':'更新しました',()=>{let x;if(isNew){x={id:uid(),...n};S.logs.push(x);if(o.task)S.tasks=S.tasks.filter(k=>k.id!==o.task)}else{x=S.logs.find(q=>q.id===l.id);Object.assign(x,n);delete x.skip}
    if(go){const p=S.plants.find(q=>q.id===c.p.id);delete p.pend;p.planted=n.date}
    if(fin)endCrop(S.plants.find(q=>q.id===c.p.id),n.date,{log:x})});
   if(fin){askBox(`${label(c)}の栽培を完了しますか？\n\n・畑の配置から外します（${cBed(c)}のその場所が空きます）\n・${c.r?'栽培計画は「✓完了」になります':'カレンダーに「✓完了」と出ます'}\n・これからの予定は出なくなります\n・これまでの記録は残ります\n\nまだ収穫が続くなら、「完了」のチェックを外して保存してください。`,{ok:'完了する'}).then(y=>{if(y){dlg.close();go2()}});return false}
@@ -2587,12 +2653,15 @@ function logForm(l,o={}){
    dlg.close();mutate('記録を削除しました',()=>{S.logs=S.logs.filter(x=>x.id!==l.id);if(last)S.plants.find(q=>q.id===p.id).pend=true})}});
 }
 // 予定を入れる・直す。k＝直す予定、o＝{ref, date}
-function taskForm(k,o={}){const isNew=!k;k=k||{title:'',due:o.date||todayS(),type:'work',ref:o.ref||logSel||''};const y=+k.due.slice(0,4);
+// 防除の予定の題（自分で書かなかったとき）
+const chemTitle=h=>!h?'':h.pest?h.pest+'の防除'+(h.n?`（${h.n}）`:''):h.n+'を使う';
+function taskForm(k,o={}){let cb;const isNew=!k;k=k||{title:'',due:o.date||todayS(),type:'work',ref:o.ref||logSel||''};const y=+k.due.slice(0,4);
  open(`<h3>${isNew?'予定を追加':'予定を編集'}</h3><div class="two"><label>種類<select id="k-type" name="type">${Object.entries(TYPES).filter(([n])=>n!=='sow'&&n!=='plant'&&n!=='harvest').map(([n,v])=>`<option value="${n}"${n===(k.type||'work')?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>日付<input id="k-due" type="date" name="due" value="${k.due}" required></label></div>
-  <label>野菜と場所<select id="k-ref" name="ref">${cultOpts(k.ref,y)}</select></label><label>やること<input id="k-title" name="title" value="${esc(k.title)}" placeholder="例：ネットを張り直す"></label><div class="warn" id="kw"></div>${isNew?'':TB('k-del','trash','削除',' danger')}`,
- fd=>{const v=Object.fromEntries(fd);v.title=v.title.trim();if(!v.title&&v.type==='work'){frm.querySelector('#kw').textContent='やることを入れてください。';return false}if(!v.ref)delete v.ref;
+  <label>野菜と場所<select id="k-ref" name="ref">${cultOpts(k.ref,y)}</select></label><label>やること<input id="k-title" name="title" value="${esc(k.title)}" placeholder="例：ネットを張り直す"></label><div class="chem" id="k-chem"></div><div class="warn" id="kw"></div>${isNew?'':TB('k-del','trash','削除',' danger')}`,
+ fd=>{const v=Object.fromEntries(fd);v.title=v.title.trim();v.chem=v.type==='pest'?cb.get():undefined;if(!v.title||v.title===chemTitle(k.chem))v.title=chemTitle(v.chem);if(!v.title&&v.type==='work'){frm.querySelector('#kw').textContent='やることを入れてください。';return false}if(!v.ref)delete v.ref;
   mutate(isNew?'予定を追加しました':'予定を直しました',()=>{if(isNew)S.tasks.push({id:uid(),...v});else S.tasks=S.tasks.map(x=>x.id===k.id?{id:k.id,...v}:x)})},
- ()=>{if(!isNew)frm.querySelector('#k-del').onclick=()=>{dlg.close();mutate('予定を削除しました',()=>S.tasks=S.tasks.filter(x=>x.id!==k.id))}});
+ ()=>{const $=s=>frm.querySelector(s),ty=$('#k-type'),rf=$('#k-ref'),sh=()=>{const on=ty.value==='pest';$('#k-chem').hidden=!on;if(on)cb?cb.draw():cb=chemBox($('#k-chem'),k.chem,'',()=>({c:cultOf(rf.value),date:$('#k-due').value||todayS()}),true)};sh();ty.onchange=rf.onchange=$('#k-due').onchange=sh;
+  if(!isNew)$('#k-del').onclick=()=>{dlg.close();mutate('予定を削除しました',()=>S.tasks=S.tasks.filter(x=>x.id!==k.id))}});
 }
 // ---- その他の管理（カレンダータブ）：栽培している野菜に関係なく、畑全体や一部の畝で行う作業（定期的なもの・一回のみのもの）
 // S.routines=[{id, name, every:日数（0＝一回のみ）, start:最初の日（一回のみなら行う日）, season:[始めの月,終わりの月]|null（null＝通年。11〜2月のように年をまたいでもよい。一回のみでは使わない）, beds:[畝id]（空＝畑全体）, last:前回行った日|null}]
@@ -2726,7 +2795,7 @@ function monR(){const at=()=>view.querySelector('.mhead').getBoundingClientRect(
 view.addEventListener('click',e=>{
  const q=s=>e.target.closest(s),t=todayS();let el;
  const cq=id=>cultOf(id),jobLog=(c,k,d,x={})=>S.logs.push({id:uid(),date:d,type:k,crop:c.crop,bed:c.p?.bed||'',text:'',ref:(c.p&&!c.p.pend?c.p:c.r||c.p).id,...x});
- if(el=q('[data-job]')){const c=cq(el.dataset.job),k=el.dataset.k;if(c){const y=scrollY;mutate(label(c)+'の'+TYPES[k][0]+'を記録しました',()=>jobLog(c,k,t));scrollTo(0,y)}}
+ if(el=q('[data-job]')){const c=cq(el.dataset.job),k=el.dataset.k;if(c&&k==='pest')logForm(null,{ref:c.id,type:'pest'});else if(c){const y=scrollY;mutate(label(c)+'の'+TYPES[k][0]+'を記録しました',()=>jobLog(c,k,t));scrollTo(0,y)}}
  else if(el=q('[data-skip]')){const c=cq(el.dataset.skip),k=el.dataset.k;if(c){const y=scrollY;mutate(`${md(el.dataset.d)}ごろの${TYPES[k][0]}を見送りました`,()=>jobLog(c,k,el.dataset.d,{skip:true}));scrollTo(0,y)}}
  else if(el=q('[data-skipped]')){const id=el.dataset.skipped;askBox('見送りを取り消して、予定に戻しますか？',{ok:'予定に戻す'}).then(y=>{if(y)mutate('予定に戻しました',()=>S.logs=S.logs.filter(l=>l.id!==id))})}
  else if(el=q('[data-lby]')){logBy=el.dataset.lby;render()}
@@ -2739,7 +2808,7 @@ view.addEventListener('click',e=>{
  else if(el=q('#addrt'))rtForm();
  else if(el=q('#rtcopy'))rtCopyForm();
  else if(el=q('[data-rt]'))rtForm((S.routines||[]).find(x=>x.id===el.dataset.rt));
- else if(el=q('[data-task]')){const y=scrollY;mutate('完了しました',()=>{const k=S.tasks.find(x=>x.id===el.dataset.task),c=cq(k.ref);S.tasks=S.tasks.filter(x=>x!==k);if(c)jobLog(c,k.type||'work',t,{text:k.title});else S.logs.push({id:uid(),date:t,type:k.type||'work',crop:'',bed:'',text:k.title})});scrollTo(0,y)}
+ else if(el=q('[data-task]')){const y=scrollY,k0=S.tasks.find(x=>x.id===el.dataset.task);if(k0?.type==='pest')logForm(null,{ref:cq(k0.ref)?.id||'',type:'pest',chem:k0.chem,text:k0.title===chemTitle(k0.chem)?'':k0.title,task:k0.id});else mutate('完了しました',()=>{const k=S.tasks.find(x=>x.id===el.dataset.task),c=cq(k.ref);S.tasks=S.tasks.filter(x=>x!==k);if(c)jobLog(c,k.type||'work',t,{text:k.title});else S.logs.push({id:uid(),date:t,type:k.type||'work',crop:'',bed:'',text:k.title})});scrollTo(0,y)}
  else if(el=q('[data-etask]'))taskForm(S.tasks.find(x=>x.id===el.dataset.etask));
  else if(el=q('[data-deltask]'))mutate('予定を削除しました',()=>S.tasks=S.tasks.filter(x=>x.id!==el.dataset.deltask));
  else if(el=q('[data-sowplan]')){const r=S.plans.find(x=>x.id===el.dataset.sowplan);if(r)mutate(nameB(r)+'の種まきを記録しました',()=>{r.sown=t;delete r.auto;S.logs.push({id:uid(),date:t,type:'sow',crop:r.crop,bed:'',text:'',ref:r.id})})}
