@@ -682,7 +682,7 @@ function mapNews(){const m={},on=(id,k)=>{if(id)(m[id]??={})[k]=true};
  for(const x of dueList())on(x.k==='start'?x.p.id:x.k==='job'?x.c.p?.id:x.k==='task'?cultOf(x.task.ref)?.p?.id:'','job');
  for(const x of harvSoon())if(!x.wait)on(x.p.id,'hv');
  return m}
-// お知らせの吹き出し（！＝やること、野菜の絵＝収穫）。作付けの角に出し、ほかの吹き出しと重ならない角を選ぶ。押すと、野菜と同じく栽培日記へ
+// お知らせの吹き出し（！＝やること、野菜の絵＝収穫）。作付けの角に出し、ほかの吹き出しと重ならない角を選ぶ。野菜の絵（data-hv）を押すと収穫の記録、！は野菜と同じく栽培日記へ
 function newsSvg(G,beds){const news=mapNews(),u=Math.max(G.w,G.h),r=u/27,M=mapM(G),done=[];
  return beds.flatMap(b=>S.plants.filter(p=>p.bed===b.id&&p.area&&pVis(p)&&news[p.id])).map(p=>{
   const a=absA(bedOf(p.bed),p.area),n=news[p.id],two=n.job&&n.hv,w=two?r*3.7:r*2,h=r*2;
@@ -691,9 +691,9 @@ function newsSvg(G,beds){const news=mapNews(),u=Math.max(G.w,G.h),r=u/27,M=mapM(
   // しっぽは、作付けの中の近い所を指す
   const cx=q.x+w/2,cy=q.y+r,up=cy<a.y+a.h/2,tx=clamp(cx-r*.7,a.x+Math.min(a.w/2,r*.3),a.x+a.w-Math.min(a.w/2,r*.3)),ty=up?q.y+h+r*.55:q.y-r*.55,by=up?q.y+h-r*.35:q.y+r*.35;
   const jx=two?q.x+r*1.05:cx,hx=two?q.x+w-r*1.05:cx;
-  return `<g data-pid="${p.id}" data-news="${(n.job?'j':'')+(n.hv?'h':'')}" style="cursor:pointer"><title>${esc(label(p))}：${[n.job&&'やることがあります',n.hv&&'収穫できます'].filter(Boolean).join('・')}</title><g fill="#fff" stroke="#333" stroke-width="${r*.12}" stroke-linejoin="round" paint-order="stroke"><path d="M${cx-r*.55} ${by}L${tx} ${ty}L${cx+r*.35} ${by}z"/><rect x="${q.x}" y="${q.y}" width="${w}" height="${h}" rx="${r}"/><path d="M${cx-r*.55} ${by}L${tx} ${ty}L${cx+r*.35} ${by}z" stroke="none"/></g>
+  return `<g data-pid="${p.id}" data-news="${(n.job?'j':'')+(n.hv?'h':'')}"${n.hv&&!two?` data-hv="${p.id}"`:''} style="cursor:pointer"><title>${esc(label(p))}：${[n.job&&'やることがあります',n.hv&&'収穫できます'].filter(Boolean).join('・')}</title><g fill="#fff" stroke="#333" stroke-width="${r*.12}" stroke-linejoin="round" paint-order="stroke"><path d="M${cx-r*.55} ${by}L${tx} ${ty}L${cx+r*.35} ${by}z"/><rect x="${q.x}" y="${q.y}" width="${w}" height="${h}" rx="${r}"/><path d="M${cx-r*.55} ${by}L${tx} ${ty}L${cx+r*.35} ${by}z" stroke="none"/></g>
   ${n.job?`<path d="M${jx-r*.17} ${cy-r*.6}h${r*.34}l${-r*.08} ${r*.72}h${-r*.18}z" fill="#c62f1d"/><circle cx="${jx}" cy="${cy+r*.46}" r="${r*.17}" fill="#c62f1d"/>`:''}
-  ${n.hv?vegPic(p.crop,`x="${hx-r*.78}" y="${cy-r*.78}" width="${r*1.56}" height="${r*1.56}"`):''}</g>`}).join('')}
+  ${n.hv?`<g${two?` data-hv="${p.id}"`:''}><rect x="${two?cx:q.x}" y="${q.y}" width="${two?w/2:w}" height="${h}" fill="transparent"/>${vegPic(p.crop,`x="${hx-r*.78}" y="${cy-r*.78}" width="${r*1.56}" height="${r*1.56}"`)}</g>`:''}</g>`}).join('')}
 
 // ---- 「畑」の見取り図の下に出す、今日やること・計画の種まき・この先の予定・収穫適期（今年を見ているときだけ）
 function todayPart(){
@@ -1039,8 +1039,8 @@ function bindMap(){
  const draw=(r,x={})=>svg.innerHTML=mapInner(S.garden,gBeds(),{mode,draft:r,...x});
  const near=(a,b)=>Math.hypot(a,b)<Math.max(S.garden.w,S.garden.h)/80;
  let d=null;
- // 何も選んでいない時に野菜をタップ：その野菜の栽培日記へ
- svg.onclick=e=>{if(mode)return;const g=e.target.closest('[data-pid]');if(g)goCult(g.dataset.pid)};
+ // 何も選んでいない時に野菜をタップ：その野菜の栽培日記へ。収穫の印（野菜の絵）なら収穫の記録へ
+ svg.onclick=e=>{if(mode)return;const h=e.target.closest('[data-hv]');if(h)return logForm(null,{ref:h.dataset.hv,type:'harvest'});const g=e.target.closest('[data-pid]');if(g)goCult(g.dataset.pid)};
  svg.onpointerdown=e=>{if(!mode||mode==='rot'||fY<YEAR())return;const p=pt(e),snap=JSON.stringify(S);
   if(mode==='beds'){const h=e.target.closest('[data-h]'),g=e.target.closest('[data-bid]'),b=h?bedOf(h.dataset.h):g?bedOf(g.dataset.bid):null;
    // 作付けをタップしたら「その範囲の畝を撤去」、ドラッグなら畝ごと移動
@@ -1103,7 +1103,7 @@ function vBeds(){
   :`<div class="tools mt t4"><button class="ghost${mode==='beds'?' on':''}" data-mode="beds">${mode==='beds'?'畝を<wbr>終える':'畝'}</button><button class="ghost${mode==='crops'?' on':''}" data-mode="crops">${mode==='crops'?'植付を<wbr>終える':'植付'}</button><button class="ghost${mode==='rot'?' on':''}" data-mode="rot">${mode==='rot'?'連作✓を<wbr>終える':'連作✓'}</button><button class="ghost gsb" id="gset" aria-label="見取り図の設定" title="設定">${PIC.gear}</button>${AI?'<button class="ghost wide" id="ai">写真から自動作成</button>':''}</div>`;
  return `${S.sample?`<p class="sample">いまはサンプルデータを表示しています <button id="clr">消して自分の菜園を始める</button></p>`:''}
  <h2 class="hq">菜園の見取り図${helpBtn('map','見取り図の使い方')}</h2>
- ${helpBox('map',`<p>上の「＋」で見取り図を増やせます（庭・花壇・ベランダなど）。歯車のボタンで名前・大きさ・下絵と、畝を作れない場所（灰色）を決められます。</p><p><b>畝</b>（畝の管理）：空いている所を指でなぞると畝やプランターを追加。ドラッグで移動、赤い丸で大きさ変更、タップで名前・寸法・マルチを編集できます（10cm単位）。穴あきマルチにすると、野菜は穴の位置に合わせて植わります。作物を配置中の畝は、移動・大きさの変更・連結はできません。ほかの畝や、畝を作れない場所とは重ねられません。幅（または長さ）がそろった、作物のない畝の端まで描く・動かすと、連結・拡張できます。<b>作付け（半透明）をタップすると、その部分だけ畝を撤去できます。</b></p><p><b>何も選んでいない時</b>：野菜をタップすると、その野菜の栽培日記（記録と、これからの予定）が開きます。今日やることがある野菜には「！」、収穫できる野菜には野菜の絵の吹き出しが付きます（今年だけ）。</p><p><b>植付</b>（作付けの配置）：畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、タップで野菜・範囲の大きさ・株間を編集できます。畝の幅の方向は「全幅」か「半分」にそろい、半分ずつに別の野菜を植えられます。</p><p><b>年</b>：上で年を切り替えると、その年に畑にある作付けを出します（植えた年から収穫の目安の年まで）。先の年でも配置できます（植える予定になります）。今年より前の年は見るだけで、その年に植えていた場所を出します。</p><p><b>畝は年ごと</b>：先の年を選んで「畝」で変えると、その年からの畝になり、前の年の畝は変わりません（来年の畑の準備に）。変えていない畝は前の年と同じです。年が明けると、その年の見取り図に移ります。前の年の野菜が残っている畝は、片付くまで次の年の見取り図にも出ます。</p><p><b>途中経過</b>：見取り図の右下のしおりで、今の畝と作付けをまるごと残せます（日付とメモ付き。1年に5枚まで）。残したものはしおりの左に小さな◯で並び（左ほど古い）、タップするとその時の見取り図を見られます（削除もここから）。「畝」を押すと出る「途中経過から畝を戻す」で、残した時の畝の形に戻せます。野菜がある畝はそのまま残り、重ならない所だけ戻ります。</p><p><b>連作✓</b>（連作チェック）：見取り図を連作マップ（黒い背景に、過去の作付けの場所を出したもの。畝は輪郭だけを薄い線で出します）に切り替えます。野菜か科を選ぶと、同じ科の野菜をあけるべき年数のうちに育てた場所を赤く出します。赤が濃いほど病害虫の心配が大きい所です（最近育てた所ほど、何年も続けて育てた所ほど濃くなります。畝の形を変えていても、場所で判定します）。選ばなければ、過去5年の作付けを出します（色が薄いほど古い）。野菜名と年は、図の右上の「野菜名と年」にチェックを入れると出せます。</p><p>畝・植付け・連作✓の最中は、見取り図の外（下の一覧や上の見出しなど）をタップすると終わります。</p>`)}
+ ${helpBox('map',`<p>上の「＋」で見取り図を増やせます（庭・花壇・ベランダなど）。歯車のボタンで名前・大きさ・下絵と、畝を作れない場所（灰色）を決められます。</p><p><b>畝</b>（畝の管理）：空いている所を指でなぞると畝やプランターを追加。ドラッグで移動、赤い丸で大きさ変更、タップで名前・寸法・マルチを編集できます（10cm単位）。穴あきマルチにすると、野菜は穴の位置に合わせて植わります。作物を配置中の畝は、移動・大きさの変更・連結はできません。ほかの畝や、畝を作れない場所とは重ねられません。幅（または長さ）がそろった、作物のない畝の端まで描く・動かすと、連結・拡張できます。<b>作付け（半透明）をタップすると、その部分だけ畝を撤去できます。</b></p><p><b>何も選んでいない時</b>：野菜をタップすると、その野菜の栽培日記（記録と、これからの予定）が開きます。今日やることがある野菜には「！」、収穫できる野菜には野菜の絵の吹き出しが付きます（今年だけ）。「！」を押すと栽培日記、野菜の絵を押すと収穫の記録が開きます。</p><p><b>植付</b>（作付けの配置）：畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、タップで野菜・範囲の大きさ・株間を編集できます。畝の幅の方向は「全幅」か「半分」にそろい、半分ずつに別の野菜を植えられます。</p><p><b>年</b>：上で年を切り替えると、その年に畑にある作付けを出します（植えた年から収穫の目安の年まで）。先の年でも配置できます（植える予定になります）。今年より前の年は見るだけで、その年に植えていた場所を出します。</p><p><b>畝は年ごと</b>：先の年を選んで「畝」で変えると、その年からの畝になり、前の年の畝は変わりません（来年の畑の準備に）。変えていない畝は前の年と同じです。年が明けると、その年の見取り図に移ります。前の年の野菜が残っている畝は、片付くまで次の年の見取り図にも出ます。</p><p><b>途中経過</b>：見取り図の右下のしおりで、今の畝と作付けをまるごと残せます（日付とメモ付き。1年に5枚まで）。残したものはしおりの左に小さな◯で並び（左ほど古い）、タップするとその時の見取り図を見られます（削除もここから）。「畝」を押すと出る「途中経過から畝を戻す」で、残した時の畝の形に戻せます。野菜がある畝はそのまま残り、重ならない所だけ戻ります。</p><p><b>連作✓</b>（連作チェック）：見取り図を連作マップ（黒い背景に、過去の作付けの場所を出したもの。畝は輪郭だけを薄い線で出します）に切り替えます。野菜か科を選ぶと、同じ科の野菜をあけるべき年数のうちに育てた場所を赤く出します。赤が濃いほど病害虫の心配が大きい所です（最近育てた所ほど、何年も続けて育てた所ほど濃くなります。畝の形を変えていても、場所で判定します）。選ばなければ、過去5年の作付けを出します（色が薄いほど古い）。野菜名と年は、図の右上の「野菜名と年」にチェックを入れると出せます。</p><p>畝・植付け・連作✓の最中は、見取り図の外（下の一覧や上の見出しなど）をタップすると終わります。</p>`)}
  <div class="chips gsw">${S.gardens.map(g=>`<button class="chip" data-gid="${g.id}" aria-pressed="${g.id===S.gid}">${esc(g.name)}</button>`).join('')}${past?'':'<button class="chip" id="gadd" aria-label="見取り図を追加">＋</button>'}</div>
  ${tools}
  <div class="map${mode&&mode!=='rot'?' editing':''}"><svg id="map" viewBox="${mapVB(G)}" role="img" aria-label="菜園の見取り図">${svg}${mode?'':snapDots(G,ys,isNow)}</svg></div>
