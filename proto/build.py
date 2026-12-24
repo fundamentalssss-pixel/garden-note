@@ -12,11 +12,14 @@ js=['three.min.js','plants/kit.js']+['plants/'+f for f in pl]+['garden3d.js']
 r('</head>','<link rel="stylesheet" href="app3d.css">\n</head>') if s.count('</head>')==1 else None
 k=s.index('<script>\n',s.index('id="cam-f"'));s=s[:k]+''.join(f'<script src="{f}"></script>\n' for f in js)+s[k:]
 if 'app3d.css' not in s:s=s.replace('</style>','</style>\n<link rel="stylesheet" href="app3d.css">',1)
-k='if(!S||!S.beds)S=sample();';r(k,k+'\n'+open(P+'/app3d.js',encoding='utf8').read()+'\nsetTimeout(()=>{g3Sample();render()});\n'+("window.__T={demo(v,w){g3Demo=v!=null;g3Lv=v||0;g3Wx=w||'auto';render()},get S(){return S},render,mutate,gearForm,zooForm,data:g3Data,day(d,w){g3Day=d;g3Wx=w;render()}};\n" if 'test' in sys.argv else ''))
+k='if(!S||!S.beds)S=sample();';r(k,open(P+'/sample3d.js',encoding='utf8').read()+k+'\n'+open(P+'/app3d.js',encoding='utf8').read()+'\nsetTimeout(()=>{g3Track();g3Sample();render()});\n'+("window.__T={beds:g3Beds,changes:g3Changes,get S(){return S},render,mutate,gearForm,zooForm,data:g3Data,day(d,w){g3Day=d;g3Wx=w;render()}};\n" if 'test' in sys.argv else ''))
 r("""<div class="map${mode&&mode!=='rot'?' editing':''}">""","""${isNow&&!mode?g3Sw():''}${g3Use()?g3Html():`<div class="map${mode&&mode!=='rot'?' editing':''}">""")
 r("""${mode?'':snapDots(G,ys,isNow)}</svg></div>""","""${mode?'':snapDots(G,ys,isNow)}</svg></div>`}""")
 r(" const svg=view.querySelector('#map');if(!svg)return;"," g3Bind();const svg=view.querySelector('#map');if(!svg)return;")
 r("return `${S.sample?`<p class=\"sample\">","return `<p class=\"protobar\">試作品です。ここでの記録は、いつものアプリには入りません。</p>${S.sample?`<p class=\"sample\">")
+r('if(used.has(k)||!loadedOK)','if(1)')
+r('const save=()=>{try{','const save=()=>{g3Track();try{')
+r('いつものアプリには入りません。</p>','いつものアプリには入りません。${g3Other()}</p>')
 s=re.sub(r'<link[^>]*rel="(manifest|icon|apple-touch-icon)"[^>]*>\n?','',s)
 open(O+'/index.html','w',encoding='utf8').write(s)
 for f in js+['app3d.css']:shutil.copy(P+'/'+f,O+'/'+f)

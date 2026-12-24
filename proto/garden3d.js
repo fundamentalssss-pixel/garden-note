@@ -132,18 +132,19 @@ window.G3 = (() => {
   const proj = (x, y, z) => { const v = new T.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
   // marks first: those with no room are gathered into one "n件" mark. Then the names
   function place() {
+    const cl = (x, w) => Math.min(W - w / 2 - 2, Math.max(w / 2 + 2, x));
     const done = [], hit = (x, y, w, h) => done.find(o => Math.abs(o.x - x) < (o.w + w) / 2 - 1 && y < o.y + o.h - 1 && o.y < y + h - 1), ppc = H * zoom / (2 * fitS), show = (t, x, y, w) => { const vis = x > 4 && x < W - 4 && y > -20 && y < H - 8; t.el.style.visibility = vis ? '' : 'hidden'; t.el.style.transform = `translate(${Math.round(Math.min(W - w / 2 - 2, Math.max(w / 2 + 2, x)) - w / 2)}px,${Math.round(Math.max(2, y))}px)`; };
     for (const t of tags) { t.x0 = proj(...t.at); if (t.pin && t.el.classList.contains('many')) { t.el.classList.remove('many'); t.el.querySelector('.g3-k').remove(); } t.grp = [t]; t.w ||= t.el.offsetWidth; t.hh ||= t.el.offsetHeight; }
     const inside = t => t.x0[0] > -10 && t.x0[0] < W + 10 && t.x0[1] > -10 && t.x0[1] < H + 40;
     // a gathered mark is wider than a single one, so lay them out again once it is known which ones gather
     const wide = new Set(); for (let n = 0, more = true; more && n < 6; n++) {
-      done.length = 0; for (const t of tags) { if (!t.pin) continue; t.grp = [t]; if (!inside(t)) { t.el.style.visibility = 'hidden'; continue; } const w = wide.has(t) ? 42 : t.w, h = t.hh, x = t.x0[0], y = t.x0[1] - h - 4, c = [[0, 0], [.5, -.2], [-.5, -.2], [0, -1]].find(([a, b]) => !hit(x + a * w, y + b * h, w, h));
-        if (c) done.push({x: x + c[0] * w, y: y + c[1] * h, w, h, t}); else { const o = done.reduce((m, q) => Math.hypot(q.x - x, q.y - y) < Math.hypot(m.x - x, m.y - y) ? q : m); o.t.grp.push(t); t.el.style.visibility = 'hidden'; } }
+      done.length = 0; for (const t of tags) { if (!t.pin) continue; t.grp = [t]; if (!inside(t)) { t.el.style.visibility = 'hidden'; continue; } const w = wide.has(t) ? 42 : t.w, h = t.hh, x = t.x0[0], y = t.x0[1] - h - 4, c = [[0, 0], [.5, -.2], [-.5, -.2], [0, -1]].map(([a, b]) => [cl(x + a * w, w), Math.max(2, y + b * h)]).find(([a, b]) => !hit(a, b, w, h));
+        if (c) done.push({x: c[0], y: c[1], w, h, t}); else { const o = done.reduce((m, q) => Math.hypot(q.x - x, q.y - y) < Math.hypot(m.x - x, m.y - y) ? q : m); o.t.grp.push(t); t.el.style.visibility = 'hidden'; } }
       more = false; for (const o of done) if (o.t.grp.length > 1 && !wide.has(o.t)) { wide.add(o.t); more = true; }
     }
     for (const o of done) { if (o.t.grp.length > 1) { const b = document.createElement('button'), at = o.t.grp.map(t => t.at); b.type = 'button'; b.className = 'g3-k'; b.textContent = o.t.grp.length + '件'; b.setAttribute('aria-label', `お知らせ${o.t.grp.length}件。押すと大きくなります`); b.onclick = e => { e.stopPropagation(); G3api.look(at); }; o.t.el.classList.add('many'); o.t.el.append(b); } show(o.t, o.x, o.y, o.t.grp.length > 1 ? 40 : o.t.w); }
     // names: all of them or none. Each may move a little to find room; if one still has none, every name is hidden
-    const ns = [], cl = (x, w) => Math.min(W - w / 2 - 2, Math.max(w / 2 + 2, x)); let fit = true;
+    const ns = []; let fit = true;
     for (const t of tags) { if (t.pin) continue; const w = t.w, h = t.hh, x = t.x0[0], y = t.x0[1] - h / 2; t.el.style.visibility = 'hidden'; if (x < 4 || x > W - 4 || y < 2 || y > H - h - 2) continue;
       const c = fit && [[0, 0], [0, .9], [0, -.9], [.4, .5], [-.4, .5], [.4, -.5], [-.4, -.5], [0, 1.5]].map(([a, b]) => [cl(x + a * w, w), Math.min(H - h - 2, Math.max(2, y + b * h))]).find(([a, b]) => !hit(a, b, w + 4, h)); if (c) { done.push({x: c[0], y: c[1], w: w + 4, h}); ns.push([t, ...c]); } else fit = false; }
     if (fit) for (const [t, x, y] of ns) show(t, x, y, t.w);
