@@ -1,0 +1,9 @@
+// node proto/tools/shots.js OUTDIR  (serve the built page at :8766 first)
+const {chromium}=require('playwright');const O=process.argv[2];
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:375,height:812},deviceScaleFactor:2,reducedMotion:'reduce'});p.setDefaultTimeout(8000);p.on('pageerror',e=>console.log('エラー',e.message,(e.stack||'').split('\n').slice(1,3).join()));p.on('console',m=>['error','warning'].includes(m.type())&&console.log('注意',m.text().slice(0,200)));
+await p.clock.setFixedTime(new Date('2026-12-24T14:00:00'));await p.goto('http://localhost:8766/');await p.waitForTimeout(900);await p.screenshot({path:O+'/now.png'});await p.screenshot({path:O+'/full.png',fullPage:true});
+const day=async(ds,wx,n,nm)=>{await p.evaluate(([d,w])=>__T.day(d,w),[ds,wx]);await p.waitForTimeout(200);await p.evaluate(()=>{const b=document.querySelector('.g3box');scrollBy(0,b.getBoundingClientRect().top-70)});await p.locator('.g3box').screenshot({path:O+'/'+n+'.png'})};
+await p.click('#g3nm');for(const[d,w,n]of[['2026-04-12','sun','d04'],['2026-07-15','sun','d07'],['2026-09-20','rain','d09'],['2026-11-10','sun','d11'],['2026-12-24','snow','dsnow'],['2027-05-20','sun','d27']])await day(d,w,n);console.log(JSON.stringify(await p.evaluate(()=>{const i=G3.info();delete i.boxes;return i})));
+for(const[d,z,n]of[['2026-07-15',2.4,'z07'],['2026-12-24',2.4,'z12']]){await day(d,'sun','_');await p.evaluate(z=>{G3.zoom(0);G3.zoom(z)},z);await p.waitForTimeout(150);await p.locator('.g3box').screenshot({path:O+'/'+n+'.png'})}
+await p.evaluate(()=>G3.zoom(0));await p.click('#g3gear');await p.waitForTimeout(300);await p.screenshot({path:O+'/gear.png'});await p.click('#cancel');await p.click('#g3zoo');await p.waitForTimeout(600);await p.screenshot({path:O+'/zoo.png'});
+await b.close()})()
