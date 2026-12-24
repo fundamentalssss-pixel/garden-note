@@ -47,6 +47,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .late{color:var(--tomato)!important;font-weight:700}
 .done{flex:none;min-width:64px;min-height:44px;border-radius:12px;border:0;background:var(--leaf);color:var(--bg);font-weight:700}
 .ghost{background:none;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px}
+.ghost.br2{flex:none;text-align:center;line-height:1.25;padding:4px 12px}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px;color:var(--mute);text-align:center}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .primary{background:var(--tomato);color:#fff;border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:700}
@@ -668,14 +669,14 @@ const ICON={water:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s7
  task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12l5 5L20 6"/></svg>',
  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg>'};
 
-// 収穫適期の野菜（2週間以内のものも含む）。一度でも収穫した野菜は、完了にするまで出し続ける。wait＝農薬のためにまだ収穫できないときの、収穫できる日
+// 収穫適期の野菜（収穫期に入ったもの）。一度でも収穫した野菜は、完了にするまで出し続ける。wait＝農薬のためにまだ収穫できないときの、収穫できる日
 function harvSoon(){const hvd=new Set(S.logs.filter(l=>l.type==='harvest'&&!l.skip).map(l=>l.ref)),t=todayS();
- return S.plants.filter(p=>!p.pend).map(p=>{const h=harvestInfo(p),on=hvd.has(p.id),left=on?Math.min(0,h?.left??0):h?.left;return{p,on,left}}).filter(x=>x.left<=14).sort((a,b)=>a.left-b.left)
+ return S.plants.filter(p=>!p.pend).map(p=>{const h=harvestInfo(p),on=hvd.has(p.id),left=on?Math.min(0,h?.left??0):h?.left;return{p,on,left}}).filter(x=>x.left<=0).sort((a,b)=>a.left-b.left)
   .map(x=>{const w=chemWait(cultOf(x.p.id));return{...x,wait:w&&w.d>t?w.d:''}})}
 // 見取り図に出すお知らせ：作付けの id → {job:今日やることがある, hv:収穫できる}
 function mapNews(){const m={},on=(id,k)=>{if(id)(m[id]??={})[k]=true};
  for(const x of dueList())on(x.k==='start'?x.p.id:x.k==='job'?x.c.p?.id:x.k==='task'?cultOf(x.task.ref)?.p?.id:'','job');
- for(const x of harvSoon())if(x.left<=0&&!x.wait)on(x.p.id,'hv');
+ for(const x of harvSoon())if(!x.wait)on(x.p.id,'hv');
  return m}
 // お知らせの吹き出し（！＝やること、野菜の絵＝収穫）。作付けの角に出し、ほかの吹き出しと重ならない角を選ぶ。押すと、野菜と同じく栽培日記へ
 function newsSvg(G,beds){const news=mapNews(),u=Math.max(G.w,G.h),r=u/27,M=mapM(G),done=[];
@@ -712,7 +713,7 @@ function todayPart(){
  ${pd.length?`<h2>計画の種まき・植え付け<small>${pd.length}件</small></h2><div class="list">${pd.map(pdRow).join('')}</div>`:''}
  ${up.length?`<h2>この先の予定</h2><div class="list">${up.map(k=>`<div class="task">${taskIc(k,'color:var(--mute)')}<div class="t"><b>${esc(taskName(k))}</b><span>${md(k.due)}（あと${diff(k.due,t)}日）</span></div><button class="ghost" data-deltask="${k.id}" aria-label="削除">削除</button></div>`).join('')}</div>`:''}
  <h2>収穫適期の野菜</h2>
- <div class="list">${soon.length?soon.map(({p,on,left,wait})=>`<div class="task">${vegIc(p.crop)}<div class="t"><b>${esc(label(p))}</b><span>${esc(bedOf(p.bed)?.name)} · ${left>0?'あと約'+left+'日':on?'収穫中':'収穫期に入りました'}${(n=>n.length?` · これまで${n.length}回収穫（前回 ${md(n[n.length-1].date)}）`:'')(S.logs.filter(l=>l.ref===p.id&&l.type==='harvest').sort((a,b)=>a.date<b.date?-1:1))}${wait?` · </span><span class="late">農薬のため収穫は${dMd(wait)}から`:''}</span></div><button class="done" data-harvest="${p.id}" style="background:var(--tomato)">収穫</button></div>`).join(''):'<div class="empty">2週間以内に収穫を迎える野菜はありません。</div>'}</div>`;
+ <div class="list">${soon.length?soon.map(({p,on,wait})=>`<div class="task">${vegIc(p.crop)}<div class="t"><b>${esc(label(p))}</b><span>${esc(bedOf(p.bed)?.name)} · ${on?'収穫中':'収穫期に入りました'}${(n=>n.length?` · これまで${n.length}回収穫（前回 ${md(n[n.length-1].date)}）`:'')(S.logs.filter(l=>l.ref===p.id&&l.type==='harvest').sort((a,b)=>a.date<b.date?-1:1))}${wait?` · </span><span class="late">農薬のため収穫は${dMd(wait)}から`:''}</span></div><button class="done" data-harvest="${p.id}" style="background:var(--tomato)">収穫</button></div>`).join(''):'<div class="empty">いま収穫適期の野菜はありません。</div>'}</div>`;
 }
 
 // ---- 見取り図（単位はcm、左上が原点、上が北）
@@ -1113,8 +1114,8 @@ function vBeds(){
  
  ${past||GB.length&&mode!=='beds'?'':'<div class="row" style="margin:8px 0 0"><button class="primary" id="addbed">＋ 区画・プランターを追加</button></div>'}
  ${past?pastList():`${(()=>{const todo=calRows(false).filter(x=>x.st==='todo'&&!x.placed&&todoYr(x)===fY);return todo.length?`<h2 class="hq">植え場所が決まっていない野菜<small>${todo.length}件</small>${helpBtn('todo','植え場所が決まっていない野菜の説明')}</h2>
- ${helpBox('todo','<p>栽培計画はあるのに、まだ畑のどこに植えるか決めていない野菜です。上で選んでいる年に種まき（または植え付け）をする計画だけを出しています。計画はカレンダータブで立てられます。</p><p>「植える」で畑に配置すると、ここから消えます。植えるまでは見取り図に薄く表示され、その日になると「今日やること」に種まき・植え付けが出ます。まだ始めていない配置は、「植付」を押してから見取り図の野菜を押し、「中止」を選ぶと、ここに戻ります。</p>')}
- <div class="list">${todo.map(x=>{const w=whenText(x.pl);return `<div class="task">${vegIc(x.crop)}<div class="t"><b>${esc(x.label)}${w.tag?` <span class="late">${w.tag}</span>`:''}</b><span>${esc(w.text)}</span></div><button class="ghost" data-plantplan="${x.r.id}">植える</button></div>`}).join('')}</div>
+ ${helpBox('todo','<p>栽培計画はあるのに、まだ畑のどこに植えるか決めていない野菜です。上で選んでいる年に種まき（または植え付け）をする計画だけを出しています。計画はカレンダータブで立てられます。</p><p>「場所を決める」で畑に配置すると、ここから消えます。植えるまでは見取り図に薄く表示され、その日になると「今日やること」に種まき・植え付けが出ます。まだ始めていない配置は、「植付」を押してから見取り図の野菜を押し、「中止」を選ぶと、ここに戻ります。</p>')}
+ <div class="list">${todo.map(x=>{const w=whenText(x.pl);return `<div class="task">${vegIc(x.crop)}<div class="t"><b>${esc(x.label)}${w.tag?` <span class="late">${w.tag}</span>`:''}</b><span>${esc(w.text)}</span></div><button class="ghost br2" data-plantplan="${x.r.id}">場所を<br>決める</button></div>`}).join('')}</div>
 `:''})()}
  ${isNow?todayPart():''}`}`;
 }
