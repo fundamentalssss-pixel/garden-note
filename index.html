@@ -280,7 +280,7 @@ textarea{min-height:90px;resize:vertical}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .tools.mt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .tools.mt .ghost{padding:3px 4px;line-height:1.2;font-size:13px;word-break:keep-all;min-height:40px}.gsw{margin-bottom:6px}.gsw .chip{min-height:34px;padding:0 12px}
-.tools.mt .wide{grid-column:1/-1}.tools.mt.t4{grid-template-columns:repeat(3,minmax(0,1fr)) 52px}.gsb{display:grid;place-items:center}.gsb svg{width:24px;height:24px}#map [data-snap],#map #snapadd{cursor:pointer}.rotbar{margin:0 0 6px}.rotl{display:block;font-size:14px;margin:0 0 4px}.rotrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:6px}.rotbar label{display:grid;gap:4px;font-size:14px}
+.tools.mt .wide{grid-column:1/-1}.tools.mt.t4{grid-template-columns:repeat(3,minmax(0,1fr)) 52px}.gsb{display:grid;place-items:center}.gsb svg{width:24px;height:24px}#map [data-snap],#map #snapadd{cursor:pointer}.rotbar{margin:0 0 6px}.rotpick{background:var(--warm);border:1px solid var(--warmline);border-radius:14px;padding:8px 10px 10px;margin:8px 0 0}.rotpick :is(input,select){background-color:var(--card);border-color:var(--warmline)}.rotpick select{padding-left:4px;padding-right:4px}.rotl{display:block;font-size:15px;font-weight:700;color:var(--warmink);margin:0 0 4px}.rotrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(128px,1fr);gap:6px}.rotbar label{display:grid;gap:4px;font-size:14px}
 .nobar{display:grid;gap:8px;margin:0 0 6px}.nobar .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0;padding:0}.nobar .chip{padding:0 2px;min-height:44px;font-size:13px;line-height:1.2;white-space:normal;word-break:keep-all}.nobar p{margin:0;min-height:3em}
 .tools .on{background:var(--tomato);color:#fff;border-color:var(--tomato)}
 .prop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;font-size:15px}
@@ -1181,8 +1181,8 @@ function allRot(){const out=[];
  return out}
 function rotBar(){const T=rotTarget(),hs=T?famHits(T.f,T.r,S.gid,null,fY,null):[],yrs=T&&(T.lo<2&&T.lo<T.r?`野菜によって違い、長いもので${T.r}年`:T.lo<T.r?`野菜によって${T.lo}〜${T.r}年`:`${T.r}年`);
  const ex=T&&!T.crop?famList().find(([f])=>f===T.f)?.[1]||[]:[],fn=T&&(T.crop?esc(T.f):`${esc(T.f)}（${esc(ex.slice(0,3).join('・'))}${ex.length>3?'など':''}）`);
- return `<div class="rotbar"><span class="rotl">植えたい野菜</span><div class="rotrow">${cropPick('rot-crop',rotCrop,{empty:'（選ばない）'})}<select id="rot-fam" aria-label="科"><option value="">科で選ぶ</option>${famList().map(([f])=>`<option value="${esc(f)}"${f===rotFam?' selected':''}>${esc(f)}</option>`).join('')}</select></div>
-  <p class="hint" style="margin:4px 0 6px">${!T?`過去${ROT_YRS}年（${fY-ROT_YRS+1}〜${fY}年）の作付けを出しています（色が薄いほど古い）。植えたい野菜か科を選ぶと、連作になる場所を赤く出します。`
+ return `<div class="rotbar"><div class="rotpick"><span class="rotl">植えたい野菜</span><div class="rotrow">${cropPick('rot-crop',rotCrop,{empty:'（選ばない）'})}<select id="rot-fam" aria-label="科"><option value="">科で選ぶ</option>${famList().map(([f])=>`<option value="${esc(f)}"${f===rotFam?' selected':''}>${esc(f)}</option>`).join('')}</select></div></div>
+  <p class="hint" style="margin:6px 0 6px">${!T?`過去${ROT_YRS}年（${fY-ROT_YRS+1}〜${fY}年）の作付けを出しています（色が薄いほど古い）。植えたい野菜か科を選ぶと、連作になる場所を赤く出します。`
    :T.crop?.etc?'「その他」の野菜は科が分からないため、連作は調べられません。右の「科で選ぶ」から選んでください。'
    :T.r<2?`${esc(T.crop?T.crop.b+'（'+T.f+'）':T.f)}は、連作をあまり気にしなくてよい${T.crop?'野菜':'科'}です。`
    :hs.length?`<b style="color:var(--tomato)">赤い所</b>：${fY}年から見て${T.r}年のうちに${fn}を育てた場所です。赤が濃いほど病害虫の心配が大きい所です（最近育てた所ほど、何年も続けて育てた所ほど濃く、間があいた所ほど薄く出しています）。${esc(T.f)}は${yrs}ほど間をあけるのが目安です。なるべく赤くない所に植えましょう。`
