@@ -183,7 +183,11 @@ window.G3 = (() => {
     const end = e => { const was = P.delete(e.pointerId); if (e.type === 'pointerup' && was && st && !st.moved && Date.now() - st.t < 700) tap(e); if (!P.size) st = null; }; el.onpointerup = el.onpointercancel = end;
     G3api.zoom = f => { if (f) setZ(zoom * f); else { const w = zoom <= zMin + .01 && zMin < 1; yaw = 45; pan = [0, 0]; camera(); setZ(w ? 1 : zMin); } draw(); };
     // zoom to a few places at once
-    G3api.look = at => { pan = [0, 0]; const q = at.map(p => proj(...p)), xs = q.map(p => p[0]), ys = q.map(p => p[1]), span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 8), c = at[0].map((_, i) => at.reduce((s, p) => s + p[i], 0) / at.length); setZ(Math.max(zoom * 1.6, zoom * Math.min(6, W * .55 / span))); draw(); const [x, y] = proj(...c); pan = [(x - W / 2) * cm(), (H / 2 - y) * cm()]; setZ(zoom); draw(); };
+    G3api.look = at => {
+      const c = at[0].map((_, i) => at.reduce((s, p) => s + p[i], 0) / at.length), mine = tags.filter(t => t.pin && at.includes(t.at)), z0 = zoom, go = z => { pan = [0, 0]; setZ(z); pan = [0, 0]; camera(); if (zoom === 1) return place(); const [x, y] = proj(...c); pan = [(x - W / 2) * cm(), (H / 2 - y) * cm()]; setZ(zoom); camera(); place(); };
+      // closer little by little, only until every one of them stands alone; from the whole block, first the home view
+      let z = z0; do { z = z < 1 ? 1 : z * 1.1; go(z); } while (z < 9 && mine.some(t => t.el.style.visibility === 'hidden' || t.el.classList.contains('many'))); draw();
+    };
     G3api.turn = () => { const from = yaw, to = (Math.round((yaw - 45) / 90) + 1) * 90 + 45, t0 = performance.now(); const go = t => { const u = Math.min(1, (t - t0) / 350), e = 1 - (1 - u) ** 3; yaw = (from + (to - from) * e) % 360; draw(); if (u < 1) requestAnimationFrame(go); }; if (calm) { yaw = to % 360; draw(); } else requestAnimationFrame(go); };
   }
   function tap(e) { const r = host.getBoundingClientRect(), rc = new T.Raycaster(), v = new T.Vector3(); rc.setFromCamera(new T.Vector2((e.clientX - r.left) / W * 2 - 1, 1 - (e.clientY - r.top) / H * 2), cam); let best = null, bd = 1e9; for (const b of boxes) { const h = rc.ray.intersectBox(b.box, v); if (h) { const d = v.distanceTo(cam.position) - (b.t === 'plant' ? 3 : 0); if (d < bd) { bd = d; best = b; } } } if (best) on.tap?.(best.t, best.id); }
