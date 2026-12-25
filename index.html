@@ -278,7 +278,10 @@ textarea{min-height:90px;resize:vertical}
 .hint{font-size:14px;color:var(--mute);margin:0 0 8px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .tools.mt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.tools.mt .ghost{padding:3px 4px;line-height:1.2;font-size:13px;word-break:keep-all;min-height:40px}.gsw{margin-bottom:6px}.gsw .chip{min-height:34px;padding:0 12px}
+.tools.mt .ghost{padding:3px 4px;line-height:1.2;font-size:13px;word-break:keep-all;min-height:40px}
+/* 畑の題の段：題・見取り図の切り替え・追加・説明を1段に。名前は3文字ほどで切り、多い時は横に送る */
+.ghd{margin:20px 0 8px}.ghd h2{margin:0;flex:none}.ghd .gsw{flex:0 1 auto;min-width:0;margin:0 0 0 4px;padding:0}.ghd .chip{min-height:36px;min-width:44px;padding:0 9px;font-size:15px}.gsw .chip span{display:block;max-width:3.1em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 .tools.mt .wide{grid-column:1/-1}.tools.mt.t4{grid-template-columns:repeat(3,minmax(0,1fr)) 52px}.gsb{display:grid;place-items:center}.gsb svg{width:24px;height:24px}#map [data-snap]{cursor:pointer}.rotbar{margin:0 0 6px}.rotpick{background:var(--warm);border:1px solid var(--warmline);border-radius:14px;padding:8px 10px 10px;margin:8px 0 0}.rotpick :is(input,select){background-color:var(--card);border-color:var(--warmline)}.rotpick select{padding-left:4px;padding-right:4px}.rotl{display:block;font-size:15px;font-weight:700;color:var(--warmink);margin:0 0 4px}.rotrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(128px,1fr);gap:6px}.rotbar label{display:grid;gap:4px;font-size:14px}
 .nobar{display:grid;gap:8px;margin:0 0 6px}.nobar .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0;padding:0}.nobar .chip{padding:0 2px;min-height:44px;font-size:13px;line-height:1.2;white-space:normal;word-break:keep-all}.nobar p{margin:0;min-height:3em}
 .tools .on{background:var(--tomato);color:#fff;border-color:var(--tomato)}
@@ -320,7 +323,7 @@ textarea{min-height:90px;resize:vertical}
 .foot button{font-size:13px;min-height:36px}
 @media(prefers-reduced-motion:no-preference){.task,.entry{transition:opacity .2s}}
 /* 立体の菜園（畑の画面）・設置物・前の畝の復元 */
-.g3box{position:relative;height:max(225px,min(84vw,560px,calc(var(--vh,1dvh)*100 - 338px)));border-radius:14px;overflow:hidden;background:#cfe3ea}#g3at,.g3{position:absolute;inset:0}.g3 canvas{display:block;user-select:none;-webkit-user-select:none}
+.g3box{position:relative;height:max(225px,min(84vw,560px,calc(var(--vh,1dvh)*100 - 294px)));border-radius:14px;overflow:hidden;background:#cfe3ea}#g3at,.g3{position:absolute;inset:0}.g3 canvas{display:block;user-select:none;-webkit-user-select:none}
 .g3-ov{position:absolute;inset:0;overflow:hidden;pointer-events:none}.g3-ov>*{position:absolute;left:0;top:0;white-space:nowrap}
 .g3-n{font-size:11px;font-weight:700;line-height:1.25;color:#fff;text-shadow:0 0 3px #2b2112,0 0 3px #2b2112,0 1px 2px #2b2112}
 .g3-m{display:flex;gap:2px;filter:drop-shadow(0 1px 1px rgb(0 0 0/.35))}.g3-m::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}.g3-m button{pointer-events:auto;position:relative;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#fff;color:#c62f1d;display:grid;place-items:center;font-size:17px;font-weight:900;line-height:1;cursor:pointer}.g3-m button::after{content:"";position:absolute;inset:-6px -1px}.g3-m svg{width:23px;height:23px}
@@ -335,7 +338,7 @@ textarea{min-height:90px;resize:vertical}
 .g3n{min-height:36px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.g3n em{font-style:normal;color:#b0601a}.g3n small{font-weight:400;color:var(--mute)}.g3n .ghost{min-height:36px;padding:0 10px;font-size:13px;margin-left:auto}
 @media(prefers-color-scheme:dark){.g3n em{color:#f0a860}}
 .g3tp{position:absolute;z-index:3;left:8px;right:8px;top:7px;display:flex;justify-content:space-between;pointer-events:none}.g3tp>*{pointer-events:auto}.g3tp .g3-c{position:static;margin-left:auto}
-.fz{position:relative;overflow:hidden;border-radius:14px;background:var(--grass);max-height:max(273px,calc(var(--vh,1dvh)*100 - 276px))}.fzs{display:block}.fz>#map{position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0}
+.fz{position:relative;overflow:hidden;border-radius:14px;background:var(--grass);max-height:max(273px,calc(var(--vh,1dvh)*100 - 232px))}.fzs{display:block}.fz>#map{position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0}
 .g3sg{display:flex;padding:3px;border-radius:12px;background:rgb(255 255 255/.92)}.g3sg button{border:0;background:none;color:#1d221b;border-radius:9px;min-height:34px;padding:0 11px;font-size:14px;font-weight:700;cursor:pointer}.g3sg button[aria-pressed=true]{background:#1d221b;color:#fff}
 .g3rb{display:flex;gap:8px;margin:0 0 6px}.g3rb .ghost{flex:1;min-height:42px;padding:0 6px;font-size:14px;margin:0}#g3turn.on{background:#1d221b;color:#fff}#g3turn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.g3wt{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:13px}.g3wt .ghost{flex:none;min-height:38px;padding:0 10px;font-size:13px}
 .g3ls{display:grid;gap:8px}.g3ls h4{margin:4px 0 0;font-size:14px;color:var(--leaf)}.g3ls details{display:grid;gap:8px}.g3ls details>*+*{margin-top:8px}.g3ls summary{min-height:40px;display:flex;align-items:center;font-size:14px;cursor:pointer;color:var(--mute)}
@@ -1169,9 +1172,8 @@ function vBeds(){
   :mode==='no'?'<div class="tools"><button class="ghost on" data-mode="no" style="width:100%">畝を作れない場所の指定を終える</button></div>'
   :`<div class="tools mt t4"><button class="ghost${mode==='beds'?' on':''}" data-mode="beds">${mode==='beds'?'畝を<wbr>終える':'畝'}</button><button class="ghost${mode==='crops'?' on':''}" data-mode="crops">${mode==='crops'?'植付を<wbr>終える':'植付'}</button><button class="ghost${mode==='rot'?' on':''}" data-mode="rot">${mode==='rot'?'連作✓を<wbr>終える':'連作✓'}</button><button class="ghost gsb" id="gset" aria-label="見取り図の設定" title="設定">${PIC.gear}</button>${AI?'<button class="ghost wide" id="ai">写真から自動作成</button>':''}</div>`;
  return `${S.sample?`<p class="sample">いまはサンプルデータを表示しています <button id="clr">消して自分の菜園を始める</button></p>`:''}
- <h2 class="hq">菜園の見取り図${helpBtn('map','見取り図の使い方')}</h2>
+ <div class="hq ghd"><h2>見取図</h2><div class="chips gsw">${S.gardens.map(g=>`<button class="chip" data-gid="${g.id}" aria-pressed="${g.id===S.gid}" aria-label="${esc(g.name)}" title="${esc(g.name)}"><span>${esc(g.name)}</span></button>`).join('')}</div>${past?'':'<button class="chip" id="gadd" aria-label="見取り図を追加">＋</button>'}${helpBtn('map','見取り図の使い方')}</div>
  ${helpBox('map',`<p>上の「＋」で見取り図を増やせます（庭・花壇・ベランダなど）。歯車のボタンで名前・大きさ・下絵と、畝を作れない場所（灰色）を決められます。</p><p><b>畝</b>（畝の管理）：空いている所を指でなぞると畝やプランターを追加。ドラッグで移動、赤い丸で大きさ変更、タップで名前・寸法・マルチ・設置物を編集できます（10cm単位）。穴あきマルチにすると、野菜は穴の位置に合わせて植わります。作物を配置中の畝は、移動・大きさの変更・連結はできません。ほかの畝や、畝を作れない場所とは重ねられません。幅（または長さ）がそろった、作物のない畝の端まで描く・動かすと、連結・拡張できます。<b>作付け（半透明）をタップすると、その部分だけ畝を撤去できます。</b></p><p><b>何も選んでいない時</b>：野菜をタップすると、その野菜の栽培日記（記録と、これからの予定）が開きます。今日やることがある野菜には「！」、収穫できる野菜には野菜の絵の吹き出しが付きます（今年だけ）。「！」を押すと栽培日記、野菜の絵を押すと収穫の記録が開きます。</p><p><b>植付</b>（作付けの配置）：畝の上を指でなぞって範囲を選ぶと、その範囲に野菜を植えます。畝をタップすると空いている部分全体を選びます。作付けはドラッグで移動、タップで野菜・範囲の大きさ・株間を編集できます。畝の幅の方向は「全幅」か「半分」にそろい、半分ずつに別の野菜を植えられます。</p><p><b>年</b>：上で年を切り替えると、その年に畑にある作付けを出します（植えた年から収穫の目安の年まで）。先の年でも配置できます（植える予定になります）。今年より前の年は見るだけで、その年に植えていた場所を出します。</p><p><b>畝は年ごと</b>：先の年を選んで「畝」で変えると、その年からの畝になり、前の年の畝は変わりません（来年の畑の準備に）。変えていない畝は前の年と同じです。年が明けると、その年の見取り図に移ります。前の年の野菜が残っている畝は、片付くまで次の年の見取り図にも出ます。</p><p><b>立体と真上</b>：何も選んでいない時は、今年の畑を斜め上から見た立体で出します。左上で真上からの図に切り替えられます。どちらも、二本指か「＋」「−」で大きさを変えられ、大きくしている間は指でなぞると見る場所が動きます。「全体」で元に戻ります。</p><p><b>立体の回し方</b>：横になぞると回ります。大きくしている間は、回るボタンを横になぞると回ります（押すだけなら90度）。野菜の名前は、重なる時は全部隠れ、大きくすると出ます。下のつまみで日にちを動かすと、その日の畑（先の日は予定どおり育った場合）を見られます。</p><p><b>設置物</b>：「畝」を押してから畝を押すと、トンネル・支柱・ネットを設置できます。必要な資材の目安も出ます。先の日付にすると、その日の予定に入ります。</p><p><b>前の畝を復元</b>：畝を変えるたびに、前の形を自動で控えています。「畝」を押すと出る「前の畝を復元」で、今年か来年の畝をその形に戻せます。野菜がある畝はそのまま残り、重なる畝は野菜が片付いてから戻せます。</p><p><b>連作✓</b>（連作チェック）：見取り図を連作マップ（黒い背景に、過去の作付けの場所を出したもの。畝は輪郭だけを薄い線で出します）に切り替えます。野菜か科を選ぶと、同じ科の野菜をあけるべき年数のうちに育てた場所を赤く出します。赤が濃いほど病害虫の心配が大きい所です（最近育てた所ほど、何年も続けて育てた所ほど濃くなります。畝の形を変えていても、場所で判定します）。選ばなければ、過去5年の作付けを出します（色が薄いほど古い）。野菜名と年は、図の右上の「野菜名と年」にチェックを入れると出せます。</p><p>畝・植付け・連作✓の最中は、見取り図の外（下の一覧や上の見出しなど）をタップすると終わります。</p>`)}
- <div class="chips gsw">${S.gardens.map(g=>`<button class="chip" data-gid="${g.id}" aria-pressed="${g.id===S.gid}">${esc(g.name)}</button>`).join('')}${past?'':'<button class="chip" id="gadd" aria-label="見取り図を追加">＋</button>'}</div>
  ${tools}${mode==='beds'?g3BedTools():''}
  ${g3Use()?g3Html():`<div class="map${mode?mode!=='rot'?' editing':'':' fz'}">${mode?'':fzTop(G,isNow)}<svg id="map" viewBox="${mapVB(G)}" role="img" aria-label="菜園の見取り図">${svg}${past&&!mode?snapDots(G,ys):''}</svg></div>`}
  ${mode==='rot'?rotBar():mode==='no'?noBar():''}
@@ -2351,6 +2353,8 @@ function render(){
  for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',a.dataset.v===v),a.dataset.v===v&&a.setAttribute('aria-current','page');
  for(const i of['fab','cam'])document.getElementById(i).style.display=v==='log'||(v==='beds'&&!mode&&fY===YEAR())?'':'none';
  bindMap();
+ // 選んでいる見取り図のボタンが、横に送った先にあっても見えるように
+ {const w=view.querySelector('.gsw'),c=w?.querySelector('[aria-pressed=true]');if(c)w.scrollLeft=c.offsetLeft-w.offsetLeft-(w.clientWidth-c.offsetWidth)/2}
  const cal=view.querySelector('.cal'),now=view.querySelector('.cal th.now');
  if(cal&&now)cal.scrollLeft=Math.max(0,now.offsetLeft-cal.clientWidth/2);
 }
@@ -3228,7 +3232,7 @@ document.getElementById('fab').onclick=addMenu;
 // 畝の管理・作付けの配置・連作チェックの最中に、見取り図とその操作部品の外をタップしたら、その作業を終える（押した所の操作はそのまま行う）
 // 見取り図の中から外へなぞったときは終えない（指を置いた場所で決める）。
 // スクロールのつもりの操作も終えない：指が少しでも動いた・押している間や直前に画面が動いていた・長く押した（スマホはわずかな動きならタップとみなすため）
-{const keep=t=>t.closest?.('.map,.tools,.rotbar,.yrnav,.gsw,.nobar,.g3rb,.g3wt,.g3g,[data-hq],.kh,dialog,#toast');let d=null,lastScroll=0;
+{const keep=t=>t.closest?.('.map,.tools,.rotbar,.yrnav,.ghd,.nobar,.g3rb,.g3wt,.g3g,[data-hq],.kh,dialog,#toast');let d=null,lastScroll=0;
  addEventListener('scroll',()=>{lastScroll=Date.now()},{passive:true});
  document.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,sy:scrollY,t:Date.now(),skip:!!keep(e.target)||Date.now()-lastScroll<300}},true);
  document.addEventListener('pointermove',e=>{if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)d.skip=true},true);
