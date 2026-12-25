@@ -1704,7 +1704,7 @@ function vLog(){
  const tot={};for(const l of S.logs)if(l.type==='harvest'&&l.qty&&yr(l.date)){const n=l.crop===ETC?logName(l,by[l.ref]):l.crop;tot[n]=(tot[n]||0)+Number(l.qty)}
  const tv=Object.entries(tot).sort((a,b)=>b[1]-a[1]),mx=Math.max(...tv.map(x=>x[1]),1);
  return `<h2 class="hq">栽培日記${helpBtn('log','栽培日記の説明')}</h2>
- ${helpBox('log','<p>これまでの記録と、これからの予定を日付順に並べます。塗りつぶした丸は記録、白抜きの丸は予定です。見出しをタップすると開きます。</p><p>記録をタップすると、日付や内容を直せます。種まき・植え付け・収穫の日付を直すと、カレンダーの▲も動きます。予定は「済」で今日の記録になります。行わない予定は「見送る」で消せます。</p><p>畑タブの見取り図で野菜をタップしても、その野菜の日記が開きます。</p>')}
+ ${helpBox('log','<p>これまでの記録と、これからの予定を日付順に並べます。塗りつぶした丸は記録、白抜きの丸は予定です。見出しをタップすると開きます。</p><p>記録をタップすると、日付や内容を直せます。種まき・植え付け・収穫の日付を直すと、カレンダーの▲も動きます。予定は「済」で今日の記録になります。行わない予定は「見送る」で消せます。</p><p>畑タブの見取り図で野菜をタップしても、その野菜の日記が開きます。</p><p><b>カメラが真っ黒な時</b>：iPhone の「設定」→「プライバシーとセキュリティ」→「カメラ」で、お使いのブラウザ（Chrome など）をオンにしてください。</p>')}
  ${sel?'':`<div class="chips seg3">${[['crop','野菜ごと'],['bed','菜園ごと'],['type','作業ごと']].map(([k,n])=>`<button class="chip" data-lby="${k}" aria-pressed="${logBy===k}">${n}</button>`).join('')}</div>`}
  ${body}
  ${sel?'':`<h2>${y}年の収穫量<small>合計 ${tv.reduce((s,x)=>s+x[1],0).toFixed(1)}kg</small></h2>
