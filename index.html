@@ -222,7 +222,6 @@ nav a{display:grid;justify-items:center;gap:2px;padding:8px 0 10px;color:var(--m
 nav a svg{width:24px;height:24px}
 nav a[aria-current=page]{color:var(--leaf);font-weight:900}
 .fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--tomato);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 16px rgb(0 0 0/.25);z-index:6}
-.fab.cam{right:max(21px,calc(50% - 339px));bottom:calc(144px + env(safe-area-inset-bottom));width:48px;height:48px;background:var(--card);color:var(--ink);border:1px solid var(--line);display:grid;place-items:center}.fab.cam svg{width:24px;height:24px}
 .camb svg{width:20px;height:20px;vertical-align:-4px}
 dialog{border:0;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--card);color:var(--ink);max-height:92%}
 dialog.cpo{height:100%;max-height:100%;margin:0 auto;border-radius:0}dialog.cpo form{padding-bottom:100vh}dialog.cpo .pe-hd{display:none}
@@ -323,7 +322,7 @@ textarea{min-height:90px;resize:vertical}
 .foot button{font-size:13px;min-height:36px}
 @media(prefers-reduced-motion:no-preference){.task,.entry{transition:opacity .2s}}
 /* 立体の菜園（畑の画面）・設置物・前の畝の復元 */
-.g3box{position:relative;height:max(225px,min(84vw,560px,calc(var(--vh,1dvh)*100 - 294px)));border-radius:14px;overflow:hidden;background:#cfe3ea}#g3at,.g3{position:absolute;inset:0}.g3 canvas{display:block;user-select:none;-webkit-user-select:none}
+.g3box{position:relative;height:max(225px,min(92vw,560px,calc(var(--vh,1dvh)*100 - 210px)));border-radius:14px;overflow:hidden;background:#cfe3ea}#g3at,.g3{position:absolute;inset:0}.g3 canvas{display:block;user-select:none;-webkit-user-select:none}
 .g3-ov{position:absolute;inset:0;overflow:hidden;pointer-events:none}.g3-ov>*{position:absolute;left:0;top:0;white-space:nowrap}
 .g3-n{font-size:11px;font-weight:700;line-height:1.25;color:#fff;text-shadow:0 0 3px #2b2112,0 0 3px #2b2112,0 1px 2px #2b2112}
 .g3-m{display:flex;gap:2px;filter:drop-shadow(0 1px 1px rgb(0 0 0/.35))}.g3-m::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}.g3-m button{pointer-events:auto;position:relative;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#fff;color:#c62f1d;display:grid;place-items:center;font-size:17px;font-weight:900;line-height:1;cursor:pointer}.g3-m button::after{content:"";position:absolute;inset:-6px -1px}.g3-m svg{width:23px;height:23px}
@@ -338,7 +337,7 @@ textarea{min-height:90px;resize:vertical}
 .g3n{min-height:36px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.g3n em{font-style:normal;color:#b0601a}.g3n small{font-weight:400;color:var(--mute)}.g3n .ghost{min-height:36px;padding:0 10px;font-size:13px;margin-left:auto}
 @media(prefers-color-scheme:dark){.g3n em{color:#f0a860}}
 .g3tp{position:absolute;z-index:3;left:8px;right:8px;top:7px;display:flex;justify-content:space-between;pointer-events:none}.g3tp>*{pointer-events:auto}.g3tp .g3-c{position:static;margin-left:auto}
-.fz{position:relative;overflow:hidden;border-radius:14px;background:var(--grass);max-height:max(273px,calc(var(--vh,1dvh)*100 - 232px))}.fzs{display:block}.fz>#map{position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0}
+.fz{position:relative;overflow:hidden;border-radius:14px;background:var(--grass);max-height:max(273px,calc(var(--vh,1dvh)*100 - 174px))}.fzs{display:block}.fz>#map{position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0}
 .g3sg{display:flex;padding:3px;border-radius:12px;background:rgb(255 255 255/.92)}.g3sg button{border:0;background:none;color:#1d221b;border-radius:9px;min-height:34px;padding:0 11px;font-size:14px;font-weight:700;cursor:pointer}.g3sg button[aria-pressed=true]{background:#1d221b;color:#fff}
 .g3rb{display:flex;gap:8px;margin:0 0 6px}.g3rb .ghost{flex:1;min-height:42px;padding:0 6px;font-size:14px;margin:0}#g3turn.on{background:#1d221b;color:#fff}#g3turn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.g3wt{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:13px}.g3wt .ghost{flex:none;min-height:38px;padding:0 10px;font-size:13px}
 .g3ls{display:grid;gap:8px}.g3ls h4{margin:4px 0 0;font-size:14px;color:var(--leaf)}.g3ls details{display:grid;gap:8px}.g3ls details>*+*{margin-top:8px}.g3ls summary{min-height:40px;display:flex;align-items:center;font-size:14px;cursor:pointer;color:var(--mute)}
@@ -357,7 +356,7 @@ textarea{min-height:90px;resize:vertical}
 <main id="view"></main>
 
 <button class="fab" id="fab" aria-label="追加">＋</button>
-<button class="fab cam" id="cam" aria-label="写真を撮る"></button><input type="file" id="cam-f" accept="image/*" capture="environment" hidden>
+<input type="file" id="cam-f" accept="image/*" capture="environment" hidden>
 
 <nav id="nav">
  <a href="#beds" data-v="beds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15h18v5H3z"/><path d="M8 15c0-5-4-6-4-9 3 0 4 3 4 9zM16 15c0-6 4-7 4-10-3 0-4 4-4 10zM12 15V8"/></svg>畑</a>
@@ -765,6 +764,7 @@ let mode='',AI=null;// mode：''=見るだけ、'beds'=畝の管理、'crops'=�
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // 栽培計画の上の帯で使う線のアイコン
 const PIC=Object.fromEntries(Object.entries({
+ cam:'<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
  reset:'<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
  star:'<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><path d="M12 17h.01"/>',
@@ -2351,7 +2351,7 @@ function render(){
  const v=cur();
  layoutFix();topBar(v);view.innerHTML=V[v]();
  for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',a.dataset.v===v),a.dataset.v===v&&a.setAttribute('aria-current','page');
- for(const i of['fab','cam'])document.getElementById(i).style.display=v==='log'||(v==='beds'&&!mode&&fY===YEAR())?'':'none';
+ document.getElementById('fab').style.display=v==='log'||(v==='beds'&&!mode&&fY===YEAR())?'':'none';
  bindMap();
  // 選んでいる見取り図のボタンが、横に送った先にあっても見えるように
  {const w=view.querySelector('.gsw'),c=w?.querySelector('[aria-pressed=true]');if(c)w.scrollLeft=c.offsetLeft-w.offsetLeft-(w.clientWidth-c.offsetWidth)/2}
@@ -3057,7 +3057,8 @@ function photoBox($,not,get,set){let im=null,id='',n=0,big=null;const box=$('#l-
  dlg.addEventListener('close',()=>{if(im){const u=im.src;setTimeout(()=>URL.revokeObjectURL(u),5000)}},{once:true});
  return{refresh,load}}
 // カメラを開いて撮り、撮った写真が入った記録の画面を出す（やめたら何も出さない）。ref＝どの栽培か
-function shoot(ref){const f=document.getElementById('cam-f');f.value='';f.onchange=()=>{if(f.files[0])logForm(null,{ref,file:f.files[0]})};f.click()}
+const camOpen=fn=>{const f=document.getElementById('cam-f');f.value='';f.onchange=()=>{if(f.files[0])fn(f.files[0])};f.click()};
+function shoot(ref){camOpen(file=>logForm(null,{ref,file}))}
 // 記録を書く・直す。o＝{ref:どの栽培か, type, date, file:撮った写真}
 function logForm(l,o={}){
  const isNew=!l;l=l||{date:o.date||todayS(),type:o.type||'note',ref:o.ref||logSel||'',bed:'',text:o.text||'',qty:'',chem:o.chem};
@@ -3073,7 +3074,7 @@ function logForm(l,o={}){
   <label>メモ<textarea id="l-text" name="text" placeholder="様子や気づいたこと">${esc(l.text)}</textarea></label>
   <label>写真<input id="l-photo" type="file" accept="image/*"></label><img id="l-prev" alt="" style="max-width:100%;max-height:340px;border-radius:10px;${imgSrc(photo)?'':'display:none'}" src="${esc(imgSrc(photo))}"><div id="l-st" hidden></div>
   <div class="warn" id="lw"></div>
-  ${isNew?'':TB('l-del','trash','削除',' danger')}`,
+  ${TB('l-cam','cam','カメラ')}${isNew?'':TB('l-del','trash','削除',' danger')}`,
  fd=>{const v=Object.fromEntries(fd),lw=frm.querySelector('#lw'),bad=t=>{lw.textContent=t;lw.scrollIntoView({block:'center'});return false},c=l.end?c0:cultOf(v.ref),st=v.type==='sow'||v.type==='plant';
   if(v.date>todayS())return bad('記録の日付が先の日になっています。これからのことは「＋ 予定」で入れてください。');
   const fin=!l.end&&v.type==='harvest'&&c?.st==='grow'&&frm.querySelector('#l-fin').checked;
@@ -3096,6 +3097,8 @@ function logForm(l,o={}){
   if(l.end)dt.addEventListener('change',ph.refresh);
   // 撮ってすぐのときは、野菜と写真を一番上に並べる
   if(o.file){$('.pe-hd').after(rf.closest('.two'),$('#l-prev'),$('#l-st'));$('#l-photo').closest('label').hidden=true;ph.load(o.file)}
+  // 上のカメラ：撮った写真と文字の項目を、入力欄の上に出す（野菜や種類の入力は残る）
+  $('#l-cam').onclick=()=>camOpen(f=>{const pv=$('#l-prev');if(!o.file)$('.pe-hd').after(pv,$('#l-st'));pv.onload=()=>{pv.onload=null;dlg.scrollTo(0,0);frm.scrollTo(0,0)};ph.load(f)});
   if(!l.end)dt.addEventListener('change',()=>{if(!dt.value)return;const v=rf.value;rf.innerHTML=cultOpts(v,yOf(dt.value),lone?esc(l.crop)+'（どの栽培か決めていない）':undefined);sh()});
   if(!isNew)$('#l-del').onclick=async()=>{const p=isStart(l)&&S.plants.find(p=>p.id===l.ref&&!p.pend),last=p&&!S.logs.some(x=>x.id!==l.id&&x.ref===p.id&&isStart(x));
    if(last&&!await askBox(`この記録は、${label(p)}を植えた日の記録です。削除すると、畑では「まだ植えていない（配置だけ）」に戻ります。`,{ok:'削除する',danger:true}))return;
@@ -3228,7 +3231,6 @@ async function backupIn(file){
 
 // ---- 操作
 document.getElementById('fab').onclick=addMenu;
-{const b=document.getElementById('cam');b.innerHTML=ICON.cam;b.onclick=()=>shoot()}
 // 畝の管理・作付けの配置・連作チェックの最中に、見取り図とその操作部品の外をタップしたら、その作業を終える（押した所の操作はそのまま行う）
 // 見取り図の中から外へなぞったときは終えない（指を置いた場所で決める）。
 // スクロールのつもりの操作も終えない：指が少しでも動いた・押している間や直前に画面が動いていた・長く押した（スマホはわずかな動きならタップとみなすため）
