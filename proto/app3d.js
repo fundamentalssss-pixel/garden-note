@@ -27,10 +27,27 @@ const g3Row = (ar, s = 5, k = 7) => ar.pts.length ? ar.pts : ar.lines.flatMap(([
 // S.bedLog = [{g, until, beds}] the beds as they were before the day `until`; S.bedNow = {y, m: {garden: beds}} the latest; S.bedFrom = the day the noting began
 const g3Slim = b => ({id: b.id, name: b.name, kind: b.kind, x: b.x, y: b.y, w: b.w, h: b.h, ...(b.mulch ? {mulch: {...b.mulch}} : {})});
 function g3Track() {
+  g3Sync();
   if (!S || !S.beds || !S.bedY) return; const Y = YEAR(), t = todayS(), m = {}; for (const g of S.gardens) m[g.id] = yBeds(Y).filter(b => b.g === g.id).map(g3Slim).sort((a, b) => a.id < b.id ? -1 : 1);
   S.bedFrom ||= t; const old = S.bedNow; if (old && old.y === Y) for (const g in m) { const was = old.m[g], J = JSON.stringify; if (!was || J(was) === J(m[g])) continue; const L = S.bedLog ||= [], e = L.find(x => x.g === g && x.until === t); if (!e) L.push({g, until: t, beds: was}); else if (J(e.beds) === J(m[g])) S.bedLog = L.filter(x => x !== e); }
   S.bedNow = {y: Y, m};
 }
+// things to set up or take down on a day still to come: g.wu / g.wd = 1 until marked done. Each keeps one entry in S.tasks, rebuilt at every save
+function g3Sync() {
+  if (!S || !S.tasks || !S.gear) return; const t = todayS(), out = [];
+  for (const g of S.gear) {
+    if (g.from > t) g.wu = 1; if (g.to > t) g.wd = 1; else if (!g.to) delete g.wd;
+    const p = g.plant && (S.plants.find(x => x.id === g.plant) || (S.past || []).find(x => x.id === g.plant)), live = !g.plant || S.plants.some(x => x.id === g.plant), n = GEAR[g.kind][0];
+    const add = (k, due, txt) => { const y = Math.max(YEAR(), +due.slice(0, 4)), b = S.beds.find(b => g3Root(b.id) === g3Root(g.bed) && bedOn(b, y)); if (b || (p && k === 'gd')) out.push({id: k + g.id, gear: g.id, type: 'work', title: (b ? b.name : '') + txt, due, ref: p ? g.plant : ''}); };
+    if (g.wu && live) add('gu', g.from, `に${n}を設置`); if (g.wd) add('gd', g.to, `の${n}を片付け`);
+  }
+  if (out.length || S.tasks.some(k => k.gear)) S.tasks = [...S.tasks.filter(k => !k.gear), ...out];
+}
+// marked done: the real day takes the place of the planned one
+function g3Done(k) { const g = k.gear && gears().find(g => g.id === k.gear); if (!g) return; if (k.id === 'gu' + g.id) { g.from = todayS(); delete g.wu; } else { g.to = todayS(); delete g.wd; } }
+// from the lists of coming work: the entry is changed on the screen of the thing itself
+function g3OpenTask(k) { const g = gears().find(g => g.id === k.gear); if (!g) return; const o = S.gid; S.gid = g.g; g3At(Math.max(YEAR(), +k.due.slice(0, 4)), () => gearForm(g)); if (o !== g.g) g3Close(() => { S.gid = o; save(); render(); }); }
+const g3Up = (g, D) => !(g.wu && D <= todayS()) && g.from <= D && !(g.to && D >= g.to && !(g.wd && D <= todayS()));
 const g3Log = () => (S.bedLog || []).filter(x => x.g === S.gid).sort((a, b) => a.until < b.until ? -1 : 1);
 function g3Beds(D) {
   if (D >= todayS()) return gBeds(+D.slice(0, 4)); const L = g3Log(), old = (S.snaps || []).filter(x => x.g === S.gid && x.date < (S.bedFrom || '9')).map(x => ({until: addD(x.date, 1), beds: x.beds.map((b, i) => ({...b, id: S.beds.find(o => o.g === S.gid && o.name === b.name)?.id || 'sn' + i}))}));
@@ -53,7 +70,7 @@ function g3Data() {
   const lost = {}; for (const p of plants) if (!on(p.area)) { const o = lost[p.bed], a = p.area; lost[p.bed] = o ? {...o, x: Math.min(o.x, a.x), y: Math.min(o.y, a.y), w: Math.max(o.x + o.w, a.x + a.w) - Math.min(o.x, a.x), h: Math.max(o.y + o.h, a.y + a.h) - Math.min(o.y, a.y)} : {id: 'was' + p.bed, name: '', kind: 'plot', ...a}; }
   const L = Object.values(lost); if (L.length) beds = [...beds.filter(b => !L.some(o => hit(fp(o), fp(b))) || plants.some(p => on(p.area, [b]))), ...L];
   for (const p of plants) p.y0 = top(on(p.area));
-  const gear = gears().filter(g => g.g === S.gid && g.from <= D && (!g.to || D < g.to)).map(g => { const p = g.plant && plants.find(x => x.id === g.plant), b = p ? on(p.area) : g3On1(g, beds); if (!b || (g.plant && !p)) return null; return {...g, area: p ? p.area : {x: b.x, y: b.y, w: b.w, h: b.h}, y0: top(b), pts: (p ? [p] : plants.filter(x => on(x.area, [b]))).flatMap(x => x.pts)}; }).filter(Boolean);
+  const gear = gears().filter(g => g.g === S.gid && g3Up(g, D)).map(g => { const p = g.plant && plants.find(x => x.id === g.plant), b = p ? on(p.area) : g3On1(g, beds); if (!b || (g.plant && !p)) return null; return {...g, area: p ? p.area : {x: b.x, y: b.y, w: b.w, h: b.h}, y0: top(b), pts: (p ? [p] : plants.filter(x => on(x.area, [b]))).flatMap(x => x.pts)}; }).filter(Boolean);
   return {garden: {w: G.w, h: G.h}, date: parse(D), wx: g3WxOf(D).k, names: true, plants, gear, no: noOf(G).map(z => z.p), beds: beds.map(b => ({id: b.id, kind: b.kind, x: b.x, y: b.y, w: b.w, h: b.h, mulch: !!b.mulch, foot: fp(b), top: top(b), holes: holed(b) ? holeGrid(b).rows.flatMap(q => q.xs.map(x => holeGrid(b).hz ? [b.x + x, b.y + q.t] : [b.x + q.t, b.y + x])) : []}))};
 }
 
@@ -137,7 +154,7 @@ function g3Html() {
   <p class="hint g3h">横になぞると回り、二本指か「＋」で大きくなります。大きくしている間は、<b>回るボタンを横になぞる</b>と回ります（押すだけなら90度）。名前が重なる時は全部隠れ、大きくすると出ます。野菜を押すと栽培日記が開きます。トンネルや支柱は、上の「畝」を押してから、畝を押すと設置できます。</p></div>`;
 }
 const G3PIC = {turn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/></svg>', play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>', stop: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'};
-const g3Where = g => { const b = bedOf(g.bed), p = g.plant && S.plants.find(x => x.id === g.plant); return (b?.name || '') + (p ? '・' + nameB(p) : '全体'); };
+const g3Where = g => { const b = bedOf(g.bed), p = g.plant && (S.plants.find(x => x.id === g.plant) || (S.past || []).find(x => x.id === g.plant)); return (b?.name || '') + (p ? '・' + nameB(p) : '全体'); };
 
 function g3Draw() { const at = view.querySelector('#g3at'); if (!at) return; if (G3.host.parentNode !== at) at.append(G3.host); if (!G3.set(g3Data())) { g3On = false; render(); toast('この端末では立体を表示できないため、真上からの図にしました。', false); return; }
   const D = g3D(), d = parse(D), w = g3WxOf(D), t = todayS(); g3Load(D); view.querySelector('#g3dl').innerHTML = `<b>${d.getFullYear() !== YEAR() ? d.getFullYear() + '年' : ''}${d.getMonth() + 1}月${d.getDate()}日</b> ${D === t ? '今日' : D < t ? 'この日の畑' : '予定どおり育った場合'} ・ ${G3SEA[d.getMonth()]}${w.none ? '' : '・' + G3WX[w.k]}`;
@@ -179,9 +196,9 @@ const g3MulchMats = (m, w, h) => [{n: m.t === 'hole' ? `穴あきマルチ（${m
 // the right side of each row is left free for a shop button later
 const g3MatHtml = L => `<b>必要な資材</b><ul>${L.map(x => `<li><span>${x.n}${x.o ? '<i>あると便利</i>' : ''}${x.q ? `<em>${x.q}</em>` : ''}${x.w ? `<small>${x.w}</small>` : ''}</span></li>`).join('')}</ul><p class="hint">数と大きさは、図の組み方で計算した目安です。</p>`;
 const g3Close = f => { dlg.addEventListener('close', f, {once: true}); };
-const g3GRow = (g, where) => `<button type="button" data-g3g="${g.id}"><span>${GEAR[g.kind][0]}</span><small>${esc(where)}${g.from > todayS() ? md(g.from) + 'に設置' : md(g.from) + 'から'}</small></button>`;
+const g3GRow = (g, where) => `<button type="button" data-g3g="${g.id}"><span>${GEAR[g.kind][0]}</span><small>${esc(where)}${g.wu ? md(g.from) + 'に設置する予定' : md(g.from) + 'から'}${g.wd ? '、' + md(g.to) + 'に片付ける予定' : ''}</small></button>`;
 // what stands in the year on show and is not taken down yet
-const g3Live = () => gears().filter(g => g.g === S.gid && (!g.to || g.to > todayS()) && g.from <= fY + '-12-31' && g3On1(g, gBeds()));
+const g3Live = () => gears().filter(g => g.g === S.gid && (!g.to || g.to > todayS() || g.wd) && (g.wu || g.from <= fY + '-12-31') && g3On1(g, gBeds()));
 const g3GearList = () => { if (fY < YEAR() || !gBeds().length) return ''; const gs = g3Live(); return `<div class="g3g"><b>設置しているもの</b>${gs.length ? gs.map(g => g3GRow(g, g3Where(g) + ' ・ ')).join('') : '<p class="hint" style="margin:0">まだありません。</p>'}<button type="button" class="g3ad" id="g3gear">＋ トンネル・支柱・ネットを設置</button></div>`; };
 // inside the bed screen: materials for the mulch, and the things set up on this bed. Unsaved entries are kept while the other screen is open
 function g3BedForm(b) {
@@ -190,7 +207,7 @@ function g3BedForm(b) {
   const box = el('b-gear', 'g3g'), at = mw || frm.querySelector('#b-sl'); at.after(box);
   if (!b) { box.innerHTML = '<p class="hint" style="margin:0">トンネル・支柱・ネットは、追加したあとにこの畝を押すと設置できます。</p>'; return; }
   const gs = g3Live().filter(g => g3On1(g, gBeds())?.id === b.id);
-  box.innerHTML = `<b>設置物</b>${gs.map(g => g3GRow(g, g.plant ? nameB(S.plants.find(p => p.id === g.plant) || {}) + ' ・ ' : '')).join('')}<button type="button" class="g3ad" id="b-ga">＋ トンネル・支柱・ネットを設置</button>`;
+  box.innerHTML = `<b>設置物</b>${gs.map(g => g3GRow(g, g.plant ? g3Where({...g, bed: ''}).slice(1) + ' ・ ' : '')).join('')}<button type="button" class="g3ad" id="b-ga">＋ トンネル・支柱・ネットを設置</button>`;
   const go = g => { const v = [...new FormData(frm)], mz = F('mz')?.checked; g3Close(() => { gearForm(g, b.id); g3Close(() => { const B = bedOf(b.id); if (!B) return; bedForm(B); for (const [k, x] of v) if (F(k) && k !== 'mz') F(k).value = x; if (F('mz')) F('mz').checked = mz; F('kind').onchange(); mw && F('mt').dispatchEvent(new Event('input', {bubbles: true})); frm.querySelector('#b-gear').scrollIntoView({block: 'center'}); }); }); dlg.close(); };
   frm.querySelector('#b-ga').onclick = () => go(); box.querySelectorAll('[data-g3g]').forEach(e => e.onclick = () => go(gears().find(g => g.id === e.dataset.g3g)));
 }
@@ -198,13 +215,13 @@ function g3BedForm(b) {
 function g3CutForm(b) { const e = document.createElement('button'); e.type = 'button'; e.className = 'ghost'; e.id = 'g3bed'; e.textContent = 'この畝の設定・設置物を開く'; e.style.width = '100%'; frm.querySelector('.pe-hd').after(e); e.onclick = () => { g3Close(() => bedForm(bedOf(b.id))); dlg.close(); }; }
 function gearForm(g, bed) {
   const isNew = !g, beds = gBeds(); if (!beds.length) return toast('先に畝やプランターを追加してください', false); g = g ? {...g, bed: g3On1(g, beds)?.id || g.bed} : {kind: 'tunnelN', bed: bed || beds[0].id, plant: '', h: 60, from: fY > YEAR() ? fY + '-01-01' : todayS(), to: ''};
-  const val = x => x.bed + '|' + (x.plant || ''), ps = b => S.plants.filter(p => p.bed === b.id && p.area && pVis(p));
-  open(`<h3>${isNew ? '設置する' : '設置しているもの'}</h3><label>場所<select name="at">${beds.map(b => `<optgroup label="${esc(b.name)}"><option value="${b.id}|"${val(g) === b.id + '|' ? ' selected' : ''}>${esc(b.name)}の全体</option>${ps(b).map(p => `<option value="${b.id}|${p.id}"${val(g) === b.id + '|' + p.id ? ' selected' : ''}>${esc(b.name)}の${esc(nameB(p))}の所だけ</option>`).join('')}</optgroup>`).join('')}</select></label>
+  const val = x => x.bed + '|' + (x.plant || ''), ps = b => S.plants.filter(p => p.bed === b.id && p.area && (pVis(p) || p.id === g.plant)), has = beds.some(b => b.id === g.bed && (!g.plant || ps(b).some(p => p.id === g.plant))); // the place it has now always stays among the choices
+  open(`<h3>${isNew ? '設置する' : '設置しているもの'}</h3><label>場所<select name="at">${has ? '' : `<option value="${val(g)}" selected>${esc(g3Where(g) || '今の場所')}</option>`}${beds.map(b => `<optgroup label="${esc(b.name)}"><option value="${b.id}|"${val(g) === b.id + '|' ? ' selected' : ''}>${esc(b.name)}の全体</option>${ps(b).map(p => `<option value="${b.id}|${p.id}"${val(g) === b.id + '|' + p.id ? ' selected' : ''}>${esc(b.name)}の${esc(nameB(p))}の所だけ</option>`).join('')}</optgroup>`).join('')}</select></label>
   <div class="gk">${Object.entries(GEAR).map(([k, [n, , s]]) => `<label><input type="radio" name="kind" value="${k}"${k === g.kind ? ' checked' : ''}><b>${n}</b><small>${s}</small></label>`).join('')}</div>
   <label>高さ（cm）<input name="h" type="number" inputmode="numeric" min="20" max="300" step="5" value="${g.h}" required></label><div class="g3m" id="gm"></div>
-  <div class="two"><label>設置した日<input name="from" type="date" value="${g.from}" required></label><label>片付けた日<input name="to" type="date" value="${g.to || ''}"></label></div><p class="hint" style="margin:0">設置したままなら、片付けた日は空欄にします。</p><div class="warn" id="gw"></div>${isNew ? '' : TB('g3del', 'trash', '削除', ' danger')}`,
-    fd => { const v = Object.fromEntries(fd), [b, p] = v.at.split('|'); if (v.to && v.to < v.from) { frm.querySelector('#gw').textContent = '片付けた日が、設置した日より前になっています。'; return false; } const o = {id: g.id || uid(), g: S.gid, bed: b, plant: p, kind: v.kind, h: Math.min(300, Math.max(20, +v.h || 60)), from: v.from, to: v.to}, y = scrollY; mutate(GEAR[v.kind][0] + (isNew ? 'を設置しました' : 'を直しました'), () => { S.gear = [...gears().filter(x => x.id !== o.id), o]; }); scrollTo(0, y); },
-    () => { const F = frm.elements, D = g3Data().plants, mats = () => { const [b, p] = F.at.value.split('|'), B = bedOf(b), q = p && S.plants.find(x => x.id === p), ids = p ? [p] : ps(B).map(x => x.id); frm.querySelector('#gm').innerHTML = g3MatHtml(g3Mats(F.kind.value, q ? q.area : B, Math.min(300, Math.max(20, +F.h.value || 60)), D.filter(x => ids.includes(x.id)).reduce((n, x) => n + x.pts.length, 0))); };
+  <div class="two"><label>設置する日<input name="from" type="date" value="${g.from}" required></label><label>片付ける日<input name="to" type="date" value="${g.to || ''}"></label></div><p class="hint" style="margin:0">先の日付にすると、その日の予定に出ます。片付ける日が決まっていなければ空欄にします。</p>${g.wu && g.from <= todayS() || g.wd && g.to <= todayS() ? '<p class="hint" style="margin:0">まだ「済」になっていない予定があります。終わっていれば「今日やること」の「済」を押すか、実際の日付に直してください。</p>' : ''}<div class="warn" id="gw"></div>${isNew ? '' : TB('g3del', 'trash', '削除', ' danger')}`,
+    fd => { const v = Object.fromEntries(fd), [b, p] = v.at.split('|'); if (v.to && v.to < v.from) { frm.querySelector('#gw').textContent = '片付ける日が、設置する日より前になっています。'; return false; } const o = {id: g.id || uid(), g: g.g || S.gid, bed: b, plant: p, ...(g.wu && v.from === g.from ? {wu: 1} : {}), ...(g.wd && v.to === g.to ? {wd: 1} : {}), kind: v.kind, h: Math.min(300, Math.max(20, +v.h || 60)), from: v.from, to: v.to}, y = scrollY; mutate(GEAR[v.kind][0] + (!isNew ? 'を直しました' : v.from > todayS() ? 'の設置を予定に入れました' : 'を設置しました'), () => { S.gear = [...gears().filter(x => x.id !== o.id), o]; }); scrollTo(0, y); },
+    () => { const F = frm.elements, D = g3Data().plants, mats = () => { const [b, p] = F.at.value.split('|'), B = bedOf(b), q = p && (S.plants.find(x => x.id === p)?.area || (S.past || []).find(x => x.id === p)), ids = p || !B ? [p] : ps(B).map(x => x.id); frm.querySelector('#gm').innerHTML = g3MatHtml(g3Mats(F.kind.value, q || B || {w: 100, h: 60}, Math.min(300, Math.max(20, +F.h.value || 60)), D.filter(x => ids.includes(x.id)).reduce((n, x) => n + x.pts.length, 0))); };
       frm.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { F.h.value = GEAR[r.value][1]; mats(); }); F.at.onchange = F.h.oninput = mats; mats();
       if (!isNew) frm.querySelector('#g3del').onclick = () => { const y = scrollY; mutate('設置の記録を削除しました', () => { S.gear = gears().filter(x => x.id !== g.id); }); scrollTo(0, y); dlg.close(); }; });
 }
