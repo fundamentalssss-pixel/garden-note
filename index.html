@@ -2882,7 +2882,7 @@ ${helpTop('bcopy')}
 function shrink(file,max,q=.75){return new Promise((ok,ng)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(im.src);
  cv.toBlob(blob=>blob?ok({blob,w:cv.width,h:cv.height}):ng(),'image/jpeg',q)};im.onerror=ng;im.src=URL.createObjectURL(file)})}
 // ---- 地域の自動判定：種袋の地域区分に近い都道府県ごとの区分を基本に、標高で補正する
-// 県庁所在地の緯度経度（現在地から都道府県を推定するのに使う）
+// 県庁所在地の緯度経度（検索で都道府県名が分からない時に、緯度経度から推定するのに使う）
 const PREF={北海道:[43.06,141.35],青森:[40.82,140.74],岩手:[39.70,141.15],宮城:[38.27,140.87],秋田:[39.72,140.10],山形:[38.24,140.36],福島:[37.75,140.47],茨城:[36.34,140.45],栃木:[36.57,139.88],群馬:[36.39,139.06],埼玉:[35.86,139.65],千葉:[35.61,140.12],東京:[35.69,139.69],神奈川:[35.45,139.64],新潟:[37.90,139.02],富山:[36.70,137.21],石川:[36.59,136.63],福井:[36.07,136.22],山梨:[35.66,138.57],長野:[36.65,138.18],岐阜:[35.39,136.72],静岡:[34.98,138.38],愛知:[35.18,136.91],三重:[34.73,136.51],滋賀:[35.00,135.87],京都:[35.02,135.76],大阪:[34.69,135.52],兵庫:[34.69,135.18],奈良:[34.69,135.83],和歌山:[34.23,135.17],鳥取:[35.50,134.24],島根:[35.47,133.05],岡山:[34.66,133.93],広島:[34.40,132.46],山口:[34.19,131.47],徳島:[34.07,134.56],香川:[34.34,134.04],愛媛:[33.84,132.77],高知:[33.56,133.53],福岡:[33.61,130.42],佐賀:[33.25,130.30],長崎:[32.74,129.87],熊本:[32.79,130.74],大分:[33.24,131.61],宮崎:[31.91,131.42],鹿児島:[31.56,130.56],沖縄:[26.21,127.68]};
 const COLD_P=['北海道','青森','岩手','宮城','秋田','山形','福島','新潟','長野'],WARM_P=['静岡','和歌山','徳島','香川','愛媛','高知','福岡','佐賀','長崎','熊本','大分','宮崎','鹿児島','沖縄'];
 const prefName=s=>{s=String(s||'').replace(/[都府県]$/,'');return PREF[s]?s:null};
@@ -2907,7 +2907,7 @@ function basicForm(){
   <div class="pe-help" id="h-basicf" hidden><p>最初に一度だけ設定すれば、天気やカレンダーに使われます。引っ越しなどで栽培地が変わったときに変更してください。</p><p>所在地を選ぶと、地域を自動で判定します。判定のあとで手で変えることもできます。</p></div>
   <label for="g-q">所在地（天気の取得に使います）</label>
   <p class="hint" id="g-cur" style="margin:-8px 0 0">${loc?'いまの設定：'+esc(loc.name):'まだ設定されていません'}</p>
-  <div class="row"><input id="g-q" placeholder="市区町村名（例：さいたま市）" style="flex:1 1 12em"><button type="button" class="ghost" id="g-search">検索</button><button type="button" class="ghost" id="g-geo">現在地を使う</button></div>
+  <div class="row"><input id="g-q" placeholder="市区町村名（例：さいたま市）" style="flex:1 1 12em"><button type="button" class="ghost" id="g-search">検索</button></div>
   <div class="locres" id="g-res"></div>
   <label>地域（種まき・収穫時期の目安に使います）<select id="g-rg" name="region">${Object.entries(REGIONS).map(([k,v])=>`<option value="${k}"${k===region()?' selected':''}>${v[0]}（${v[1]}）</option>`).join('')}</select></label>
   <p class="hint" id="g-auto" style="margin:-8px 0 0"></p>`,
@@ -2928,12 +2928,7 @@ function basicForm(){
     res.innerHTML=xs.length?xs.map((x,i)=>`<button type="button" class="ghost" data-i="${i}">${esc(x.name)}<small style="color:var(--mute)"> ${esc([x.admin1,x.country].filter(Boolean).join('、'))}</small></button>`).join(''):'<p class="hint">見つかりませんでした。市区町村名だけ、またはローマ字で試してください。</p>';
     res.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const x=xs[+b.dataset.i];pick({name:x.name+(x.admin1?'（'+x.admin1+'）':''),lat:+x.latitude,lon:+x.longitude},x.country_code==='JP'?(prefName(x.admin1)||nearPref(+x.latitude,+x.longitude)):null,x.elevation)});
    }catch(e){res.innerHTML='<p class="warn">検索できませんでした。通信環境を確認してください。</p>'}};
-  frm.querySelector('#g-search').onclick=search;qi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search()}};
-  frm.querySelector('#g-geo').onclick=()=>{if(!navigator.geolocation)return toast('この端末では現在地を取得できません',false);res.innerHTML='<p class="hint">現在地を取得中…</p>';
-   navigator.geolocation.getCurrentPosition(async p=>{const lat=+p.coords.latitude.toFixed(3),lon=+p.coords.longitude.toFixed(3);let elev=null;
-     try{const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`);elev=(await r.json()).elevation?.[0]??null}catch(e){}
-     pick({name:'現在地（'+lat.toFixed(2)+', '+lon.toFixed(2)+'）',lat,lon},nearPref(lat,lon),elev)},
-    ()=>{res.innerHTML='<p class="warn">現在地を取得できませんでした。市区町村名で検索してください。</p>'},{timeout:10000})}});
+  frm.querySelector('#g-search').onclick=search;qi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search()}};});
 }
 // 見取り図の設定：名前・大きさ・下絵。isNew＝新しい見取り図を足す（庭・花壇・ベランダなど）
 function gardenForm(isNew){
@@ -3015,23 +3010,23 @@ function applyAI(res,map){
 function cultOpts(sel,y,none='畑全体（野菜を決めない）'){const C=cults(),inY=c=>c.logs.some(l=>+l.date.slice(0,4)===y)||cultPlan(c).some(x=>+x.d.slice(0,4)===y),o=c=>`<option value="${c.id}"${c.ids.includes(sel)?' selected':''}>${esc(label(c))}${cBed(c)?' ／ '+esc(cBed(c)):''}${c.st==='done'?`（${dMd((c.h?.from)||c.logs[0]?.date||c.r.y+'-01-01')}〜）`:''}</option>`;
  const g=[['grow','栽培中'],['todo','これから・育苗中'],['done','終えたもの']].map(([k,n])=>{const l=C.filter(c=>c.st===k&&(k==='grow'||c.ids.includes(sel)||inY(c)));return l.length?`<optgroup label="${n}">${l.map(o).join('')}</optgroup>`:''}).join('');
  return `<option value="">${none}</option>${g}`}
-// ---- 写真に入れる文字（日付・気温・種まきや定植からの日数）
+// ---- 写真に入れる文字（野菜の名前と品種・日付・気温・種まきや定植からの日数）
 // 項目ごとに出す・出さないを選べる（出さないものを prof().stampOff に覚える）。値のないもの（所在地が未登録・天気が取れない・種まきの記録がないなど）は出さない
-const STAMP={d:'日付',max:'最高気温',min:'最低気温',sow:'種まきから',pl:'定植から'};
-function stampVals(c,date,not){const v={},[y,m,d]=date.split('-'),w=S.loc&&WX.loc===locKey()&&WX.days[date],
+const STAMP={n:'野菜名',d:'日付',max:'最高気温',min:'最低気温',sow:'種まきから',pl:'定植から'};
+function stampVals(c,date,not){const v=c?{n:nameB(c)+(c.crop!==ETC&&c.name?`（${c.name}）`:'')}:{},[y,m,d]=date.split('-'),w=S.loc&&WX.loc===locKey()&&WX.days[date],
  st=k=>{const a=(c?.logs||[]).filter(l=>l.type===k&&!l.skip&&l.id!==not&&l.date<=date).map(l=>l.date).sort();return a.length?diff(date,a[0]):null};
  v.d=`${y}/${+m}/${+d}`;if(w){if(w.max!=null)v.max=`最高 ${w.max.toFixed(1)}℃`;if(w.min!=null)v.min=`最低 ${w.min.toFixed(1)}℃`}
  const a=st('sow'),b=st('plant');if(a!=null)v.sow=`種まきから${a}日`;if(b!=null)v.pl=`定植から${b}日`;return v}
 const stampOn=k=>!(prof().stampOff||[]).includes(k);
-// 実際に入れる行。wx＝気温を入れた（隅に出典を書く）
-function stampLines(v){const p=ks=>ks.filter(k=>v[k]&&stampOn(k)).map(k=>v[k]).join('　');return{ls:[p(['d']),p(['max','min']),p(['sow','pl'])].filter(Boolean),wx:['max','min'].some(k=>v[k]&&stampOn(k))}}
+// 実際に入れる行。nm＝野菜名（一番上に、少し大きく）、wx＝気温を入れた（隅に出典を書く）
+function stampLines(v){const p=ks=>ks.filter(k=>v[k]&&stampOn(k)).map(k=>v[k]).join('　');return{nm:p(['n']),ls:[p(['d']),p(['max','min']),p(['sow','pl'])].filter(Boolean),wx:['max','min'].some(k=>v[k]&&stampOn(k))}}
 // 画像 im を長辺 max に縮め、左下に文字を入れた JPEG を作る
-function stampImg(im,max,q,{ls,wx}){const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas'),W=cv.width=Math.round(im.naturalWidth*k),H=cv.height=Math.round(im.naturalHeight*k),x=cv.getContext('2d');
+function stampImg(im,max,q,{nm,ls,wx}){const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas'),W=cv.width=Math.round(im.naturalWidth*k),H=cv.height=Math.round(im.naturalHeight*k),x=cv.getContext('2d');
  x.drawImage(im,0,0,W,H);
- if(ls.length){const ff=getComputedStyle(document.body).fontFamily,font=(z,b)=>{x.font=`${b} ${z}px ${ff}`};let z=Math.min(W,H)/17;const pd=z*.7;font(z,700);
-  z*=Math.min(1,(W-pd*2)/Math.max(...ls.map(t=>x.measureText(t).width)));const lh=z*1.4,c=z*.55,h=lh*ls.length+pd*1.3+(wx?c*.9:0),g=x.createLinearGradient(0,H-h-z,0,H);
+ if(nm||ls.length){const ff=getComputedStyle(document.body).fontFamily,font=(z,b)=>{x.font=`${b} ${z}px ${ff}`};let z=Math.min(W,H)/17;const pd=z*.7,big=z*1.25;font(z,700);
+  z*=Math.min(1,(W-pd*2)/Math.max(1,...ls.map(t=>x.measureText(t).width)));font(big,700);const nz=nm?big*Math.min(1,(W-pd*2)/x.measureText(nm).width):0,lh=z*1.4,c=z*.55,h=lh*ls.length+nz*1.35+pd*1.3+(wx?c*.9:0),g=x.createLinearGradient(0,H-h-z,0,H);
   g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,.65)');x.fillStyle=g;x.fillRect(0,H-h-z,W,h+z);
-  x.fillStyle='#fff';x.textBaseline='alphabetic';font(z,700);const by=H-pd-(wx?c*.9:0);ls.forEach((t,i)=>x.fillText(t,pd,by-lh*(ls.length-1-i)));
+  x.fillStyle='#fff';x.textBaseline='alphabetic';font(z,700);const by=H-pd-(wx?c*.9:0);ls.forEach((t,i)=>x.fillText(t,pd,by-lh*(ls.length-1-i)));if(nm){font(nz,700);x.fillText(nm,pd,by-lh*ls.length-(ls.length?nz*.08:0))}
   if(wx){font(c,400);x.textAlign='right';x.fillStyle='rgba(255,255,255,.8)';x.fillText('Open-Meteo',W-pd*.7,H-pd*.5)}}
  return new Promise((ok,ng)=>cv.toBlob(b=>b?ok(b):ng(),'image/jpeg',q))}
 // 記録の画面の写真の欄。get()＝{c:栽培, date}、set(値)＝記録に残す写真。refresh（日付や野菜を変えたら呼ぶ）と load（写真を入れる）を返す
