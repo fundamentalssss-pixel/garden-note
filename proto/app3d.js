@@ -1,10 +1,12 @@
 // Connects the app (index.html) to the 3D garden (garden3d.js). build.py puts it inside the app's own script, so it can see the app's functions.
-let g3On = true, g3Day = null, g3Wx = 'auto', g3Names = true, g3Play = 0;
-const GEAR = {tunnelV: ['トンネル（ビニール）', 60, '寒さよけ'], tunnelN: ['トンネル（防虫ネット）', 60, '虫よけ'], tunnelF: ['トンネル（不織布）', 50, '寒さ・霜よけ'], poles: ['まっすぐな支柱', 180, '1株に1本'], gassho: ['合掌の支柱', 180, '2列を上で交差'], trellis: ['つるもの用ネット', 180, '支柱2本以上に張る'], bird: ['鳥よけネット', 100, '畝をおおう']};
+let g3On = true, g3Day = null, g3Wx = 'auto', g3Play = 0;
+const GEAR = {tunnelV: ['トンネル（ビニール）', 60, '寒さよけ'], tunnelN: ['トンネル（防虫ネット）', 60, '虫よけ'], tunnelF: ['トンネル（不織布）', 50, '寒さ・霜よけ'], poles: ['まっすぐな支柱', 180, '1株に1本'], gassho: ['合掌の支柱', 180, '2列を上で交差'], trellis: ['きゅうりネット', 180, 'つるものを登らせる'], bird: ['鳥よけネット', 100, '畝をおおう']};
 const G3WX = {auto: '自動', sun: '晴れ', cloud: 'くもり', rain: '雨', snow: '雪'}, G3SEA = ['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'];
 const g3Use = () => g3On && !mode && fY === YEAR();
 const g3D = () => g3Day || todayS();
 const gears = () => S.gear || [];
+// a bed keeps its root when a later year gets its own shape, so what is set up stays with it
+const g3Root = id => bedOf(id)?.o || id, g3On1 = (g, beds) => beds.find(b => b.id === g.bed) || beds.find(b => g3Root(b.id) === g3Root(g.bed));
 // planted as a tuber, clove, slip or runner: starts from stage 0 even when "planted"
 const G3SET = new Set(['ジャガイモ', 'サトイモ', 'ショウガ', 'サツマイモ', 'ニンニク', 'ラッキョウ', 'ワケギ', 'イチゴ']);
 
@@ -51,8 +53,8 @@ function g3Data() {
   const lost = {}; for (const p of plants) if (!on(p.area)) { const o = lost[p.bed], a = p.area; lost[p.bed] = o ? {...o, x: Math.min(o.x, a.x), y: Math.min(o.y, a.y), w: Math.max(o.x + o.w, a.x + a.w) - Math.min(o.x, a.x), h: Math.max(o.y + o.h, a.y + a.h) - Math.min(o.y, a.y)} : {id: 'was' + p.bed, name: '', kind: 'plot', ...a}; }
   const L = Object.values(lost); if (L.length) beds = [...beds.filter(b => !L.some(o => hit(fp(o), fp(b))) || plants.some(p => on(p.area, [b]))), ...L];
   for (const p of plants) p.y0 = top(on(p.area));
-  const gear = gears().filter(g => g.g === S.gid && g.from <= D && (!g.to || D < g.to)).map(g => { const p = g.plant && plants.find(x => x.id === g.plant), b = p ? on(p.area) : beds.find(b => b.id === g.bed); if (!b || (g.plant && !p)) return null; return {...g, area: p ? p.area : {x: b.x, y: b.y, w: b.w, h: b.h}, y0: top(b), pts: (p ? [p] : plants.filter(x => on(x.area, [b]))).flatMap(x => x.pts)}; }).filter(Boolean);
-  return {garden: {w: G.w, h: G.h}, date: parse(D), wx: g3WxOf(D).k, names: g3Names, plants, gear, no: noOf(G).map(z => z.p), beds: beds.map(b => ({id: b.id, kind: b.kind, x: b.x, y: b.y, w: b.w, h: b.h, mulch: !!b.mulch, foot: fp(b), top: top(b), holes: holed(b) ? holeGrid(b).rows.flatMap(q => q.xs.map(x => holeGrid(b).hz ? [b.x + x, b.y + q.t] : [b.x + q.t, b.y + x])) : []}))};
+  const gear = gears().filter(g => g.g === S.gid && g.from <= D && (!g.to || D < g.to)).map(g => { const p = g.plant && plants.find(x => x.id === g.plant), b = p ? on(p.area) : g3On1(g, beds); if (!b || (g.plant && !p)) return null; return {...g, area: p ? p.area : {x: b.x, y: b.y, w: b.w, h: b.h}, y0: top(b), pts: (p ? [p] : plants.filter(x => on(x.area, [b]))).flatMap(x => x.pts)}; }).filter(Boolean);
+  return {garden: {w: G.w, h: G.h}, date: parse(D), wx: g3WxOf(D).k, names: true, plants, gear, no: noOf(G).map(z => z.p), beds: beds.map(b => ({id: b.id, kind: b.kind, x: b.x, y: b.y, w: b.w, h: b.h, mulch: !!b.mulch, foot: fp(b), top: top(b), holes: holed(b) ? holeGrid(b).rows.flatMap(q => q.xs.map(x => holeGrid(b).hz ? [b.x + x, b.y + q.t] : [b.x + q.t, b.y + x])) : []}))};
 }
 
 // top left of the garden picture: which view
@@ -111,6 +113,7 @@ const g3BedTools = () => { const W = g3Waits(fY); return `<div class="g3rb"><but
 const g3Ready = () => { const W = g3Waits(YEAR()).filter(g3Free); return W.length ? `<h2 class="hq">戻せるようになった畝</h2><div class="list">${W.map(w => `<div class="task"><div class="t"><b>${esc(w.bed.name)}</b><span>重なっていた野菜が片付きました</span></div><button type="button" class="ghost" data-g3no="${w.id}">やめる</button><button type="button" class="done" data-g3ok="${w.id}">戻す</button></div>`).join('')}</div>` : ''; };
 function g3BindBeds() {
   const $ = s => view.querySelector(s), keep = f => { const y = scrollY; f(); scrollTo(0, y); }, drop = id => { S.bedWait = S.bedWait.filter(w => w.id !== id); };
+  if ($('#g3gear')) $('#g3gear').onclick = () => gearForm(); view.querySelectorAll('[data-g3g]').forEach(b => b.onclick = () => gearForm(gears().find(g => g.id === b.dataset.g3g)));
   if ($('#g3rest')) $('#g3rest').onclick = g3Pick; if ($('#g3wx')) $('#g3wx').onclick = () => keep(() => mutate('取りやめました', () => { S.bedWait = S.bedWait.filter(w => !(w.g === S.gid && w.y === fY)); }));
   view.querySelectorAll('[data-g3no]').forEach(b => b.onclick = () => keep(() => mutate('戻すのをやめました', () => drop(b.dataset.g3no))));
   view.querySelectorAll('[data-g3ok]').forEach(b => b.onclick = () => keep(() => { const w = S.bedWait.find(w => w.id === b.dataset.g3ok); mutate(`「${w.bed.name}」を戻しました`, () => { for (const o of gBeds()) if (hit(fp(w.bed), fp(o))) bedDrop(o); S.beds.push({...w.bed, id: uid(), g: w.g, name: g3Name(w.bed.name, gBeds()), y0: w.y}); drop(w.id); bedSettle(); }); }));
@@ -125,15 +128,13 @@ function g3Load(D) { if (!S.loc || g3Wx !== 'auto' || g3Play) return; const k = 
 
 let g3Seen = '';
 function g3Html() {
-  const Y = YEAR(), n = Math.round((parse(g3D()) - parse(Y + '-01-01')) / 864e5), max = Math.round((parse(Y + 1 + '-12-31') - parse(Y + '-01-01')) / 864e5), gs = gears().filter(g => g.g === S.gid && !g.to);
+  const Y = YEAR(), n = Math.round((parse(g3D()) - parse(Y + '-01-01')) / 864e5), max = Math.round((parse(Y + 1 + '-12-31') - parse(Y + '-01-01')) / 864e5);
   const pc = d => Math.min(1, (parse(d) - parse(Y + '-01-01')) / 864e5 / max) * 100;
   return `<div class="map g3box"><div id="g3at"></div>${g3Top()}<div class="g3-c"><button type="button" data-g3z="1.5" aria-label="大きくする">＋</button><button type="button" data-g3z=".667" aria-label="小さくする">−</button><button type="button" data-g3z="0" aria-label="全体を見る">全体</button><button type="button" id="g3turn" aria-label="向きを変える。横になぞると回し続けます">${G3PIC.turn}</button></div></div>
   <div class="g3p"><div class="g3d"><button type="button" class="ghost" id="g3play" aria-label="早送り">${G3PIC.play}</button><div class="g3dd"><div class="g3dt"><span id="g3dl"></span><button type="button" id="g3now">今日に戻る</button></div><input type="range" id="g3day" min="0" max="${max}" value="${n}" aria-label="日にちを動かす"><span class="g3t" aria-hidden="true"><span>${g3Changes().map(c => `<i style="left:${pc(c.d)}%"></i>`).join('')}</span></span></div></div>
   <div class="g3n" id="g3n"></div>
   <div class="chips g3w" role="group" aria-label="天気">${Object.entries(G3WX).map(([k, t]) => `<button type="button" class="chip" data-g3w="${k}" aria-pressed="${k === g3Wx}">${t}</button>`).join('')}</div>
-  <p class="hint g3h">横になぞると回り、二本指か「＋」で大きくなります。大きくしている間は、<b>回るボタンを横になぞる</b>と回ります（押すだけなら90度）。名前が重なる時は全部隠れ、大きくすると出ます。野菜を押すと栽培日記、空いた畝を押すと設置の画面が開きます。</p>
-  <div class="g3b"><button type="button" class="ghost" id="g3gear">＋ 設置する</button><button type="button" class="ghost" id="g3zoo">生長図鑑</button><button type="button" class="ghost" id="g3nm" aria-pressed="${g3Names}">名前${g3Names ? 'を消す' : 'を出す'}</button></div>
-  ${gs.length ? `<div class="g3g"><b>設置しているもの</b>${gs.map(g => `<button type="button" data-g3g="${g.id}"><span>${GEAR[g.kind][0]}</span><small>${esc(g3Where(g))} ・ ${md(g.from)}から</small></button>`).join('')}</div>` : ''}</div>`;
+  <p class="hint g3h">横になぞると回り、二本指か「＋」で大きくなります。大きくしている間は、<b>回るボタンを横になぞる</b>と回ります（押すだけなら90度）。名前が重なる時は全部隠れ、大きくすると出ます。野菜を押すと栽培日記が開きます。トンネルや支柱は、上の「畝」を押してから、畝を押すと設置できます。</p></div>`;
 }
 const G3PIC = {turn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/></svg>', play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>', stop: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'};
 const g3Where = g => { const b = bedOf(g.bed), p = g.plant && S.plants.find(x => x.id === g.plant); return (b?.name || '') + (p ? '・' + nameB(p) : '全体'); };
@@ -151,31 +152,64 @@ function g3Bind() {
   if (!$('#g3at')) { G3.host.remove(); g3Stop(); return; }
   g3Memo = {}; g3Draw(); if (!g3On) return;
   const vk = S.gid; if (g3Seen !== vk) { g3Seen = vk; G3.home(); }
-  G3.on.tap = (t, id) => { if (t === 'bed' && !gBeds(YEAR()).some(b => b.id === id)) { const b = g3Beds(g3D()).find(b => b.id === id); toast(b ? `「${b.name}」は、今はない畝です。` : '今はない畝です。', false); return; } if (t === 'plant') goCult(id); else gearForm(null, id); };
+  G3.on.tap = (t, id) => { if (t === 'plant') goCult(id); };
   G3.on.mark = (id, k) => k === 'hv' ? logForm(null, {ref: id, type: 'harvest'}) : goCult(id);
   view.querySelectorAll('[data-g3z]').forEach(b => b.onclick = () => G3.zoom(+b.dataset.g3z)); G3.dial($('#g3turn'));
   const go = n => { g3Day = addD(YEAR() + '-01-01', +n); if (g3Day === todayS()) g3Day = null; g3Draw(); };
   $('#g3day').oninput = e => { g3Stop(); go(e.target.value); }; $('#g3now').onclick = () => keep(() => { g3Stop(); g3Day = null; });
   $('#g3play').onclick = () => { if (g3Play) return g3Stop(); const r = $('#g3day'); let n = g3Day ? +r.value : 0, l = 0; if (n >= +r.max) n = 0; $('#g3play').innerHTML = G3PIC.stop; const f = t => { if (!r.isConnected) { g3Play = 0; return; } if (t - l > 60) { l = t; n += 1.5; if (n > +r.max) return g3Stop(); r.value = Math.floor(n); go(Math.floor(n)); } g3Play = requestAnimationFrame(f); }; g3Play = requestAnimationFrame(f); };
   view.querySelectorAll('[data-g3w]').forEach(b => b.onclick = () => { g3Wx = b.dataset.g3w; view.querySelectorAll('[data-g3w]').forEach(x => x.setAttribute('aria-pressed', x === b)); g3Draw(); });
-  $('#g3gear').onclick = () => gearForm(); $('#g3zoo').onclick = () => zooForm(); $('#g3nm').onclick = () => keep(() => { g3Names = !g3Names; });
-  view.querySelectorAll('[data-g3g]').forEach(b => b.onclick = () => gearForm(gears().find(g => g.id === b.dataset.g3g)));
 }
 function g3Stop() { if (g3Play) cancelAnimationFrame(g3Play); g3Play = 0; const b = view.querySelector('#g3play'); if (b) b.innerHTML = G3PIC.play; }
 
-// ---- set up / take down
+// ---- what is set up: managed with the beds, like the mulch
+// materials for one thing: {n: name, q: amount, w: what for, o: 1 = handy but not needed}. Amounts follow the way the picture builds it
+const g3M = v => v >= 100 ? +(Math.ceil(v / 10) / 10).toFixed(1) + 'm' : Math.ceil(v / 5) * 5 + 'cm';
+function g3Mats(kind, a, h, pts) {
+  const L = Math.max(a.w, a.h), B = Math.min(a.w, a.h), stick = '地上' + h + 'cm＋土に差す分', tie = w => ({n: '園芸用のひも（麻ひもなど）', w});
+  if (kind.startsWith('tunnel')) {
+    const A = 40, P = Array.from({length: A + 1}, (_, i) => [Math.sin(i / A * Math.PI) ** .8 * h, -Math.cos(i / A * Math.PI) * (B / 2 + 3)]), arc = P.slice(1).reduce((t, p, i) => t + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0);
+    return [{n: {tunnelV: '農業用ビニール', tunnelN: '防虫ネット', tunnelF: '不織布'}[kind], q: `幅${g3M(arc)}以上 × 長さ${g3M(L + h * 1.1)}以上`, w: '裾を留める分は別に足す'}, {n: 'トンネル支柱（ダンポールなど）', q: Math.max(2, Math.round(L / 55)) + 1 + '本', w: `1本の長さは${g3M(arc)}＋土に差す分`}, {n: '固定ピン', w: '裾を土に留める'}, {n: 'パッカー（留め具）', w: 'シートを支柱に留める', o: 1}, ...(kind === 'tunnelV' ? [{n: 'マイカ線（押さえひも）', w: '風でめくれないよう上から押さえる', o: 1}] : [])]; }
+  if (kind === 'poles') return [{n: '支柱', q: (pts || Math.max(1, Math.round(L / 50))) + '本', w: stick}, tie('茎を支柱に結ぶ')];
+  if (kind === 'gassho') return [{n: '支柱', q: 2 * (Math.max(2, Math.round(L / 50)) + 1) + '本', w: stick + '。2本ずつ交差させる'}, {n: '横に渡す支柱', q: '長さ' + g3M(L + 12) + '分', w: '交差した所に載せる'}, tie('交差した所と茎を結ぶ')];
+  if (kind === 'trellis') return [{n: 'きゅうりネット', q: `高さ${g3M(h)} × 長さ${g3M(L)}`, w: 'つるを登らせる'}, {n: '支柱', q: Math.max(1, Math.round(L / 120)) + 1 + '本', w: stick}, {n: '横に渡す支柱', q: '長さ' + g3M(L) + '分', w: 'ネットの上を吊る'}, tie('ネットを支柱に留める')];
+  return [{n: '防鳥ネット', q: `${g3M(B + 10 + 2 * h)} × ${g3M(L + 10 + 2 * h)}以上`, w: '上と四方をおおう'}, {n: '支柱', q: '4本', w: stick + '。四隅に立てる'}, {n: '固定ピン', w: '裾を土に留める'}, tie('ネットを支柱に留める')];
+}
+const g3MulchMats = (m, w, h) => [{n: m.t === 'hole' ? `穴あきマルチ（${m.n}条・株間${m.k}cm・条間${m.j}cm${m.zz ? '・千鳥' : ''}）` : 'マルチ（穴なし）', q: `幅${g3M(Math.min(w, h) + 2 * SLOPE)}以上 × 長さ${g3M(Math.max(w, h) + 2 * SLOPE)}以上`, w: '裾を土に埋める分は別に足す'}, {n: 'マルチ押さえ（固定ピン）', w: '風でめくれないよう留める'}, ...(m.t === 'hole' ? [] : [{n: '穴あけ器', w: '植える所に穴をあける', o: 1}])];
+// the right side of each row is left free for a shop button later
+const g3MatHtml = L => `<b>必要な資材</b><ul>${L.map(x => `<li><span>${x.n}${x.o ? '<i>あると便利</i>' : ''}${x.q ? `<em>${x.q}</em>` : ''}${x.w ? `<small>${x.w}</small>` : ''}</span></li>`).join('')}</ul><p class="hint">数と大きさは、図の組み方で計算した目安です。</p>`;
+const g3Close = f => { dlg.addEventListener('close', f, {once: true}); };
+const g3GRow = (g, where) => `<button type="button" data-g3g="${g.id}"><span>${GEAR[g.kind][0]}</span><small>${esc(where)}${g.from > todayS() ? md(g.from) + 'に設置' : md(g.from) + 'から'}</small></button>`;
+// what stands in the year on show and is not taken down yet
+const g3Live = () => gears().filter(g => g.g === S.gid && (!g.to || g.to > todayS()) && g.from <= fY + '-12-31' && g3On1(g, gBeds()));
+const g3GearList = () => { if (fY < YEAR() || !gBeds().length) return ''; const gs = g3Live(); return `<div class="g3g"><b>設置しているもの</b>${gs.length ? gs.map(g => g3GRow(g, g3Where(g) + ' ・ ')).join('') : '<p class="hint" style="margin:0">まだありません。</p>'}<button type="button" class="g3ad" id="g3gear">＋ トンネル・支柱・ネットを設置</button></div>`; };
+// inside the bed screen: materials for the mulch, and the things set up on this bed. Unsaved entries are kept while the other screen is open
+function g3BedForm(b) {
+  const el = (id, cls) => { const e = document.createElement('div'); e.id = id; e.className = cls; return e; }, F = n => frm.elements[n], mw = frm.querySelector('#b-mw');
+  if (mw) { const m = el('b-mm', 'g3m'), up = () => { const mu = mulchOf(Object.fromEntries(new FormData(frm))); m.hidden = !mu; if (mu) m.innerHTML = g3MatHtml(g3MulchMats(mu, +F('w').value || 20, +F('h').value || 20)); }; mw.append(m); up(); for (const n of ['kind', 'w', 'h', 'mt', 'mn', 'mk', 'mj', 'mz']) F(n).addEventListener('input', up); }
+  const box = el('b-gear', 'g3g'), at = mw || frm.querySelector('#b-sl'); at.after(box);
+  if (!b) { box.innerHTML = '<p class="hint" style="margin:0">トンネル・支柱・ネットは、追加したあとにこの畝を押すと設置できます。</p>'; return; }
+  const gs = g3Live().filter(g => g3On1(g, gBeds())?.id === b.id);
+  box.innerHTML = `<b>設置物</b>${gs.map(g => g3GRow(g, g.plant ? nameB(S.plants.find(p => p.id === g.plant) || {}) + ' ・ ' : '')).join('')}<button type="button" class="g3ad" id="b-ga">＋ トンネル・支柱・ネットを設置</button>`;
+  const go = g => { const v = [...new FormData(frm)], mz = F('mz')?.checked; g3Close(() => { gearForm(g, b.id); g3Close(() => { const B = bedOf(b.id); if (!B) return; bedForm(B); for (const [k, x] of v) if (F(k) && k !== 'mz') F(k).value = x; if (F('mz')) F('mz').checked = mz; F('kind').onchange(); mw && F('mt').dispatchEvent(new Event('input', {bubbles: true})); frm.querySelector('#b-gear').scrollIntoView({block: 'center'}); }); }); dlg.close(); };
+  frm.querySelector('#b-ga').onclick = () => go(); box.querySelectorAll('[data-g3g]').forEach(e => e.onclick = () => go(gears().find(g => g.id === e.dataset.g3g)));
+}
+// a crop pressed in the bed tools opens "take this part away"; from there the bed itself can be opened too
+function g3CutForm(b) { const e = document.createElement('button'); e.type = 'button'; e.className = 'ghost'; e.id = 'g3bed'; e.textContent = 'この畝の設定・設置物を開く'; e.style.width = '100%'; frm.querySelector('.pe-hd').after(e); e.onclick = () => { g3Close(() => bedForm(bedOf(b.id))); dlg.close(); }; }
 function gearForm(g, bed) {
-  const isNew = !g, beds = gBeds(YEAR()); if (!beds.length) return toast('先に畝やプランターを追加してください', false); g = g || {kind: 'tunnelN', bed: bed || beds[0].id, plant: '', h: 60, from: todayS(), to: ''};
-  const val = x => x.bed + '|' + (x.plant || '');
-  open(`<h3>${isNew ? '設置する' : '設置しているもの'}</h3><label>場所<select name="at">${beds.map(b => `<optgroup label="${esc(b.name)}"><option value="${b.id}|"${val(g) === b.id + '|' ? ' selected' : ''}>${esc(b.name)}の全体</option>${S.plants.filter(p => p.bed === b.id && p.area).map(p => `<option value="${b.id}|${p.id}"${val(g) === b.id + '|' + p.id ? ' selected' : ''}>${esc(nameB(p))}の所だけ</option>`).join('')}</optgroup>`).join('')}</select></label>
+  const isNew = !g, beds = gBeds(); if (!beds.length) return toast('先に畝やプランターを追加してください', false); g = g ? {...g, bed: g3On1(g, beds)?.id || g.bed} : {kind: 'tunnelN', bed: bed || beds[0].id, plant: '', h: 60, from: fY > YEAR() ? fY + '-01-01' : todayS(), to: ''};
+  const val = x => x.bed + '|' + (x.plant || ''), ps = b => S.plants.filter(p => p.bed === b.id && p.area && pVis(p));
+  open(`<h3>${isNew ? '設置する' : '設置しているもの'}</h3><label>場所<select name="at">${beds.map(b => `<optgroup label="${esc(b.name)}"><option value="${b.id}|"${val(g) === b.id + '|' ? ' selected' : ''}>${esc(b.name)}の全体</option>${ps(b).map(p => `<option value="${b.id}|${p.id}"${val(g) === b.id + '|' + p.id ? ' selected' : ''}>${esc(b.name)}の${esc(nameB(p))}の所だけ</option>`).join('')}</optgroup>`).join('')}</select></label>
   <div class="gk">${Object.entries(GEAR).map(([k, [n, , s]]) => `<label><input type="radio" name="kind" value="${k}"${k === g.kind ? ' checked' : ''}><b>${n}</b><small>${s}</small></label>`).join('')}</div>
-  <div class="two"><label>高さ（cm）<input name="h" type="number" inputmode="numeric" min="20" max="300" step="5" value="${g.h}" required></label><label>設置した日<input name="from" type="date" value="${g.from}" required></label></div>
-  <label>片付けた日（設置したままなら空欄）<input name="to" type="date" value="${g.to || ''}"></label><div class="warn" id="gw"></div>${isNew ? '' : TB('g3del', 'trash', '削除', ' danger')}`,
+  <label>高さ（cm）<input name="h" type="number" inputmode="numeric" min="20" max="300" step="5" value="${g.h}" required></label><div class="g3m" id="gm"></div>
+  <div class="two"><label>設置した日<input name="from" type="date" value="${g.from}" required></label><label>片付けた日<input name="to" type="date" value="${g.to || ''}"></label></div><p class="hint" style="margin:0">設置したままなら、片付けた日は空欄にします。</p><div class="warn" id="gw"></div>${isNew ? '' : TB('g3del', 'trash', '削除', ' danger')}`,
     fd => { const v = Object.fromEntries(fd), [b, p] = v.at.split('|'); if (v.to && v.to < v.from) { frm.querySelector('#gw').textContent = '片付けた日が、設置した日より前になっています。'; return false; } const o = {id: g.id || uid(), g: S.gid, bed: b, plant: p, kind: v.kind, h: Math.min(300, Math.max(20, +v.h || 60)), from: v.from, to: v.to}, y = scrollY; mutate(GEAR[v.kind][0] + (isNew ? 'を設置しました' : 'を直しました'), () => { S.gear = [...gears().filter(x => x.id !== o.id), o]; }); scrollTo(0, y); },
-    () => { frm.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { frm.querySelector('[name=h]').value = GEAR[r.value][1]; }); if (!isNew) frm.querySelector('#g3del').onclick = () => { dlg.close(); const y = scrollY; mutate('設置の記録を削除しました', () => { S.gear = gears().filter(x => x.id !== g.id); }); scrollTo(0, y); }; });
+    () => { const F = frm.elements, D = g3Data().plants, mats = () => { const [b, p] = F.at.value.split('|'), B = bedOf(b), q = p && S.plants.find(x => x.id === p), ids = p ? [p] : ps(B).map(x => x.id); frm.querySelector('#gm').innerHTML = g3MatHtml(g3Mats(F.kind.value, q ? q.area : B, Math.min(300, Math.max(20, +F.h.value || 60)), D.filter(x => ids.includes(x.id)).reduce((n, x) => n + x.pts.length, 0))); };
+      frm.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { F.h.value = GEAR[r.value][1]; mats(); }); F.at.onchange = F.h.oninput = mats; mats();
+      if (!isNew) frm.querySelector('#g3del').onclick = () => { const y = scrollY; mutate('設置の記録を削除しました', () => { S.gear = gears().filter(x => x.id !== g.id); }); scrollTo(0, y); dlg.close(); }; });
 }
 
-// ---- picture book: the six stages of every vegetable, turned by finger
+// ---- picture book (kept, but no button opens it now: its place is not decided yet): the six stages of every vegetable, turned by finger
 let zooR = null;
 function zooForm() {
   const names = [...new Set(CROPS.map(c => c.b))].filter(n => PLANTS[n]); let cur = names.find(n => n === 'トマト') || names[0], yaw = 40, big = -1;
