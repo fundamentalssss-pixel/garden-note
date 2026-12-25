@@ -7,11 +7,6 @@ for(const[D,has,no]of[['2026-04-15',['s1','bwide'],['z1','r1','bs']],['2026-05-0
 {let o=[];for(let i=0;i<730;i+=7){const D=new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10),r=await at(D);if(r.off.length)o.push([D,r.off])}ok('野菜が畝の外に浮く日がない',!o.length,o.slice(0,3))}
 {const r=(await at('2026-07-20')).plants;ok('夏にズッキーニ・カボチャ・スイカ',['ズッキーニ','カボチャ','スイカ'].every(n=>r.some(x=>x.startsWith(n))),r)}
 await p.evaluate(()=>__T.day(null,'auto'));
-await p.locator('[data-g3s]',{hasText:'夏の盛り'}).click();ok('しおりでその日へ',(await p.innerText('#g3dl')).includes('7月20日')&&(await p.innerText('#g3n')).includes('夏の盛り'),await p.innerText('#g3dl'));if(O)await p.screenshot({path:O+'/s_shiori.png'});
-await p.click('#g3sv');ok('しおりから真上の図',await p.isVisible('dialog[open] svg[aria-label^=途中]'));await p.click('#cancel');
-await p.evaluate(()=>{const r=document.querySelector('#g3day');r.value=155;r.dispatchEvent(new Event('input'))});await p.click('#g3keep');await p.fill('[name=memo]','育ち始め');await p.click('.pe-ib.primary');await p.waitForTimeout(200);{const x=await p.evaluate(()=>__T.S.snaps.at(-1));ok('昔の日のしおりが残る',x.date==='2026-06-05'&&x.beds.some(b=>b.name==='ズッキーニの畝')&&x.items.some(i=>i.crop.startsWith('ズッキーニ'))&&!x.beds.some(b=>b.id),x)}
-await p.click('[data-g3v="0"]');ok('真上の図の◯にも出る',await p.locator('#map [data-snap]').count()===4);await p.click('[data-g3v="1"]');
-await p.evaluate(()=>{const r=document.querySelector('#g3day');r.value=500;r.dispatchEvent(new Event('input'))});await p.click('#g3keep');ok('先の日は残せない',!await p.locator('dialog[open]').count());await p.click('#g3now');
 // changes made by hand are noted by date; undo takes the note back
 const L=()=>p.evaluate(()=>(__T.S.bedLog||[]).filter(x=>x.until==='2026-12-25').length);const mut=f=>p.evaluate(f);
 await mut(()=>__T.mutate('x',()=>{__T.S.beds=__T.S.beds.filter(b=>b.id!=='r3');__T.S.plants=__T.S.plants.filter(p=>p.bed!=='r3')}));let r=await at('2026-12-24');const t=await at('2026-12-25');ok('消した畝は前の日には残る',r.beds.includes('r3')&&!t.beds.includes('r3')&&await L()===1);
