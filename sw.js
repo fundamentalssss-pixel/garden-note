@@ -1,6 +1,8 @@
 // オフラインでもアプリ本体を開けるようにする。天気など外部の通信はキャッシュしない。
 const CACHE = 'garden-note-v1';
-const FILES = ['./', './index.html', './manifest.json', './nouyaku.json', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './manifest.json', './nouyaku.json', './icon-192.png', './icon-512.png',
+  // 立体の菜園の部品
+  ...['three.min','kit','fruit','herb','leafy','root','sample','vine','garden3d'].map(f => `./garden3d/${f}.js`)];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
