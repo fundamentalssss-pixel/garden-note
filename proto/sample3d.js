@@ -13,9 +13,7 @@ function g3NewSample() {
   D.past.push(past('k1', 'ホウレンソウ（春まき）', spring, 60, 300, '03-10', '04-30'), past('k2', 'コマツナ', spring, 360, 300, '03-15', '04-28'), past('k3', 'ズッキーニ（春まき）', summer[0], 60, 280, '05-05', '08-20'), past('k4', 'カボチャ（春まき）', summer[1], 400, 320, '05-08', '08-31'), past('k5', 'スイカ', summer[2], 60, 360, '05-10', '08-25'), past('k6', 'メロン', summer[2], 420, 300, '05-10', '08-18'), past('k7', 'コマツナ', r5, 420, 300, '09-28', '11-30'));
   const now = (id, crop, b, from, k, j, row, x = {}) => ({id, bed: b.id, crop, name: '', planted: from, plan: '-', noplan: true, area: {x: 0, y: 0, w: b.w, h: b.h}, k, j, row, count: 1, ...x});
   D.plants.push(now('m1', 'ホウレンソウ（夏・秋まき）', rows[0], d('09-25'), 5, 15, true), now('m2', 'カブ（秋まき）', rows[1], d('09-20'), 10, 15, true), now('m3', 'ニンジン（夏まき）', rows[2], d('09-08'), 10, 25, true), now('m4', 'エンドウ（秋まき）', r4, d('11-12'), 30, 45, false), {...now('m5', 'ズッキーニ（春まき）', {id: 'n1', w: 300, h: 90}, Y + 1 + '-05-05', 90, 90, false, {pend: true}), count: 3});
-  // this year's bookmarks, made from the records above
-  const at = t => { const L = D.bedLog.find(x => x.until > t), beds = L ? L.beds : D.beds.filter(b => b.g === g && !b.y0); return {beds: beds.map(({id, g, ...b}) => ({...b})), items: [...D.past.filter(h => h.g === g && h.from <= t && t < h.to).map(h => ({crop: h.crop, name: h.name, pend: false, x: h.x, y: h.y, w: h.w, h: h.h})), ...D.plants.filter(p => !p.pend && p.planted <= t && D.beds.some(b => b.id === p.bed && b.g === g)).map(p => { const b = D.beds.find(b => b.id === p.bed); return {crop: p.crop, name: p.name, pend: false, x: b.x + p.area.x, y: b.y + p.area.y, w: p.area.w, h: p.area.h}; })]}; };
-  D.snaps = D.snaps.filter(x => x.date < d('01-01')); for (const [t, memo] of [['04-15', '春の葉物'], ['07-20', '夏の盛り'], ['10-20', '秋の条まき']]) D.snaps.push({id: 'n' + t, g, date: d(t), memo, w: 800, h: 960, ...at(d(t))});
+  D.snaps = D.snaps.filter(x => x.date < d('01-01'));
   return D;
 }
 // an older sample kept from an earlier try-out is set aside, not thrown away

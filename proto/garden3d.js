@@ -133,7 +133,7 @@ window.G3 = (() => {
   // marks first: those with no room are gathered into one "n件" mark. Then the names
   function place() {
     const cl = (x, w) => Math.min(W - w / 2 - 2, Math.max(w / 2 + 2, x));
-    const done = [], walls = [[62, 0, 124, 46], [W - 26, 0, 52, 46], [98, H - 50, 196, 50]].map(([x, y, w, h]) => ({x, y, w, h})), hit = (x, y, w, h) => [...walls, ...done].find(o => Math.abs(o.x - x) < (o.w + w) / 2 - 1 && y < o.y + o.h - 1 && o.y < y + h - 1), ppc = H * zoom / (2 * fitS), show = (t, x, y, w) => { const vis = x > 4 && x < W - 4 && y > -20 && y < H - 8; t.el.style.visibility = vis ? '' : 'hidden'; t.el.style.transform = `translate(${Math.round(Math.min(W - w / 2 - 2, Math.max(w / 2 + 2, x)) - w / 2)}px,${Math.round(Math.max(2, y))}px)`; };
+    const done = [], walls = [[62, 0, 124, 46], [98, H - 50, 196, 50]].map(([x, y, w, h]) => ({x, y, w, h})), hit = (x, y, w, h) => [...walls, ...done].find(o => Math.abs(o.x - x) < (o.w + w) / 2 - 1 && y < o.y + o.h - 1 && o.y < y + h - 1), ppc = H * zoom / (2 * fitS), show = (t, x, y, w) => { const vis = x > 4 && x < W - 4 && y > -20 && y < H - 8; t.el.style.visibility = vis ? '' : 'hidden'; t.el.style.transform = `translate(${Math.round(Math.min(W - w / 2 - 2, Math.max(w / 2 + 2, x)) - w / 2)}px,${Math.round(Math.max(2, y))}px)`; };
     for (const t of tags) { t.x0 = proj(...t.at); if (t.pin && t.el.classList.contains('many')) { t.el.classList.remove('many'); t.el.querySelector('.g3-k').remove(); } t.grp = [t]; t.w ||= t.el.offsetWidth; t.hh ||= t.el.offsetHeight; }
     const inside = t => t.x0[0] > -10 && t.x0[0] < W + 10 && t.x0[1] > -10 && t.x0[1] < H + 40;
     // a gathered mark is wider than a single one, so lay them out again once it is known which ones gather
@@ -189,11 +189,20 @@ window.G3 = (() => {
       // closer little by little, only until every one of them stands alone; from the whole block, first the home view
       let z = z0; do { z = z < 1 ? 1 : z * 1.1; go(z); } while (z < 9 && mine.some(t => t.el.style.visibility === 'hidden' || t.el.classList.contains('many'))); draw();
     };
-    G3api.turn = () => { const from = yaw, to = (Math.round((yaw - 45) / 90) + 1) * 90 + 45, t0 = performance.now(); const go = t => { const u = Math.min(1, (t - t0) / 350), e = 1 - (1 - u) ** 3; yaw = (from + (to - from) * e) % 360; draw(); if (u < 1) requestAnimationFrame(go); }; if (calm) { yaw = to % 360; draw(); } else requestAnimationFrame(go); };
+    // turn round the place in the middle of the picture, so that it stays in view when zoomed in
+    const middle = () => { camera(); const d = dirOf(), t = cam.position.y / d[1]; return [cam.position.x - d[0] * t, 0, cam.position.z - d[2] * t]; };
+    const face = (y, c) => { yaw = (y % 360 + 360) % 360; if (zoom > 1) { camera(); const [px, py] = proj(...c); pan = [pan[0] + (px - W / 2) * cm(), pan[1] + (H / 2 - py) * cm()]; } draw(); };
+    let turning = 0;
+    G3api.turn = () => { const c = middle(), from = yaw, to = (Math.round((yaw - 45) / 90) + 1) * 90 + 45, t0 = performance.now(), me = ++turning, go = t => { if (me !== turning) return; const u = Math.min(1, Math.max(0, (t - t0) / 350)), e = 1 - (1 - u) ** 3; face(from + (to - from) * e, c); if (u < 1) requestAnimationFrame(go); }; if (calm) face(to, c); else requestAnimationFrame(go); };
+    // the turn button: a tap is a quarter turn, a sideways swipe turns freely for as long as the finger moves
+    G3api.dial = b => { let g = null, slid = false; b.style.touchAction = 'none';
+      b.onpointerdown = e => { b.setPointerCapture(e.pointerId); turning++; g = {x: e.clientX, y0: yaw, c: middle()}; slid = false; };
+      b.onpointermove = e => { if (!g) return; const dx = e.clientX - g.x; if (!slid && Math.abs(dx) < 6) return; slid = true; b.classList.add('on'); face(g.y0 - dx * .9, g.c); };
+      b.onpointerup = b.onpointercancel = () => { g = null; b.classList.remove('on'); }; b.onclick = () => { if (slid) slid = false; else G3api.turn(); }; };
   }
   function tap(e) { const r = host.getBoundingClientRect(), rc = new T.Raycaster(), v = new T.Vector3(); rc.setFromCamera(new T.Vector2((e.clientX - r.left) / W * 2 - 1, 1 - (e.clientY - r.top) / H * 2), cam); let best = null, bd = 1e9; for (const b of boxes) { const h = rc.ray.intersectBox(b.box, v); if (h) { const d = v.distanceTo(cam.position) - (b.t === 'plant' ? 3 : 0); if (d < bd) { bd = d; best = b; } } } if (best) on.tap?.(best.t, best.id); }
   // the screen position of a crop, for checks
-  const G3api = {host, set, on, draw, zoom() {}, turn() {}, // a small picture of data d, without names and marks
+  const G3api = {host, set, on, draw, zoom() {}, turn() {}, dial() {}, mid: () => { const d = dirOf(), t = cam.position.y / d[1]; return [cam.position.x - d[0] * t, cam.position.z - d[2] * t]; }, // a small picture of data d, without names and marks
     shot(d) { const was = data, v = [yaw, zoom, pan]; if (!set({...d, names: false, plants: d.plants.map(p => ({...p, marks: null}))})) return ''; if (!W) { W = 343; H = 258; R.setSize(W, H); } yaw = 45; zoom = 1; pan = [0, 0]; camera(); if (fx) fx.visible = false; R.setClearColor('#cfe3ea', 1); R.render(scene, cam); const u = R.domElement.toDataURL('image/jpeg', .8); R.setClearColor('#000', 0); if (fx) fx.visible = true; [yaw, zoom, pan] = v; if (was && host.isConnected) set(was); return u; },
     home: () => { zoom = 1; pan = [0, 0]; yaw = 45; draw(); }, info: () => ({nameAll: tags.filter(t => !t.pin && t.x0 && t.x0[0] >= 4 && t.x0[0] <= W - 4 && t.x0[1] - t.hh / 2 >= 2 && t.x0[1] - t.hh / 2 <= H - t.hh - 2).length, W, H, zMin, names: tags.filter(t => !t.pin && t.el.style.visibility !== 'hidden').length, zoom, yaw, tri: R?.info.render.triangles, calls: R?.info.render.calls, boxes: boxes.map(b => [b.t, b.id, ...proj((b.box.min.x + b.box.max.x) / 2, b.box.max.y, (b.box.min.z + b.box.max.z) / 2)])})};
   return G3api;

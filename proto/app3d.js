@@ -55,27 +55,17 @@ function g3Data() {
   return {garden: {w: G.w, h: G.h}, date: parse(D), wx: g3WxOf(D).k, names: g3Names, plants, gear, no: noOf(G).map(z => z.p), beds: beds.map(b => ({id: b.id, kind: b.kind, x: b.x, y: b.y, w: b.w, h: b.h, mulch: !!b.mulch, foot: fp(b), top: top(b), holes: holed(b) ? holeGrid(b).rows.flatMap(q => q.xs.map(x => holeGrid(b).hz ? [b.x + x, b.y + q.t] : [b.x + q.t, b.y + x])) : []}))};
 }
 
-// ---- bookmarks: the app's own S.snaps, so they are the same ones as in the view from above
-const g3Snaps = () => snapsOf(YEAR());
-const g3BM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4h11v17L12 16.5 6.5 21z"/></svg>';
-// top corners of the garden picture: which view, and the bookmark
-const g3Top = () => `<div class="g3tp"><div class="g3sg" role="group" aria-label="見取り図の見せ方"><button type="button" data-g3v="1" aria-pressed="${g3On}">立体</button><button type="button" data-g3v="0" aria-pressed="${!g3On}">真上</button></div><button type="button" id="g3keep" aria-label="今の畝の形をしおりに残す">${g3BM}</button></div>`;
+// top left of the garden picture: which view
+const g3Top = () => `<div class="g3tp"><div class="g3sg" role="group" aria-label="見取り図の見せ方"><button type="button" data-g3v="1" aria-pressed="${g3On}">立体</button><button type="button" data-g3v="0" aria-pressed="${!g3On}">真上</button></div></div>`;
 const g3Go = t => { frm.querySelector('.primary span').textContent = t; };
-// record: today's beds
-function g3Keep() {
-  const t = todayS(), GB = gBeds(YEAR()); if (!GB.length) return toast('畝がないので、残すものがありません。', false);
-  open(`<h3>今の畝の形を残しますか？<small>${md(t)}</small></h3><p style="margin:0">「${esc(S.garden.name)}」の今の畝${GB.length}か所の形を、しおりとして記録します。</p><p class="hint" style="margin:0">来年などに同じ形へ戻したい時は、「畝」を押して「前の畝の形に戻す」から選べます。</p><label>名前（なくてもかまいません）<input name="memo" maxlength="30" placeholder="例：夏野菜の畝"></label>`,
-    fd => { const memo = String(fd.get('memo') || '').trim(), y = scrollY; mutate('今の畝の形を残しました', () => { (S.snaps ||= []).push({id: uid(), g: S.gid, date: t, memo, w: S.garden.w, h: S.garden.h, beds: GB.map(b => { const {id, ...x} = g3Slim(b); return x; }), items: S.plants.filter(p => pVis(p, YEAR()) && GB.some(b => b.id === p.bed)).map(p => ({crop: p.crop, name: p.name || '', pend: !!p.pend, ...absA(bedOf(p.bed), p.area)}))}); }); scrollTo(0, y); }, () => g3Go('残す'));
-}
-
-// ---- bring back earlier beds (from 畝). Shapes come from the dated changes and from the bookmarks
+// ---- bring back earlier beds (from 畝). Shapes come from the dated changes, and from the app's older S.snaps for the time before the noting began
 const g3K = b => [b.kind, b.x, b.y, b.w, b.h].join(), g3Same = (a, b) => a.length === b.length && a.map(g3K).sort().join('|') === b.map(g3K).sort().join('|');
 const g3At = (y, f) => { const o = fY; fY = y; try { return f(); } finally { fY = o; } };
 function g3Shapes() {
   const L = g3Log(), out = []; let from = S.bedFrom || todayS(); for (const x of L) { if (x.until > from) out.push({from, to: addD(x.until, -1), beds: x.beds}); from = x.until > from ? x.until : from; }
   out.push({from, to: '', beds: gBeds(YEAR()).map(g3Slim)}); for (const p of out) p.names = [];
   for (const s of (S.snaps || []).filter(s => s.g === S.gid)) { const p = out.find(p => p.names && s.date >= p.from && (!p.to || s.date <= p.to) && g3Same(p.beds, s.beds)); if (p) p.names.push(s); else out.push({from: s.date, to: s.date, beds: s.beds, names: [s], one: 1}); }
-  for (const p of out) { const a = {}, add = (c, n, z) => { const k = cropShort(c) === 'その他' && n || cropShort(c); a[k] = (a[k] || 0) + z; }, to = p.to || todayS(); for (const h of PAST()) if (h.g === S.gid && h.from <= to && h.to > p.from) add(h.crop, h.name, h.w * h.h); for (const q of S.plants) if (!q.pend && q.area && bedOf(q.bed)?.g === S.gid && q.planted <= to) add(q.crop, q.name, q.area.w * q.area.h); p.crops = Object.entries(a).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]); p.key = p.names[0]?.date || (p.to ? addD(p.from, Math.floor(diff(p.to, p.from) / 2)) : todayS()); }
+  for (const p of out) { const a = {}, add = (c, n, z) => { const k = cropShort(c) === 'その他' && n || cropShort(c); a[k] = (a[k] || 0) + z; }, to = p.to || todayS(); for (const h of PAST()) if (h.g === S.gid && h.from <= to && h.to > p.from) add(h.crop, h.name, h.w * h.h); for (const q of S.plants) if (!q.pend && q.area && bedOf(q.bed)?.g === S.gid && q.planted <= to) add(q.crop, q.name, q.area.w * q.area.h); p.crops = Object.entries(a).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]); p.brief = !p.names.length && p.to && diff(p.to, p.from) < 13; p.key = p.names[0]?.date || (p.to ? addD(p.from, Math.floor(diff(p.to, p.from) / 2)) : todayS()); }
   return out.filter(p => p.beds.length).sort((a, b) => a.key < b.key ? 1 : -1);
 }
 const g3YMD = d => (parse(d).getFullYear() === YEAR() ? '' : parse(d).getFullYear() + '/') + md(d);
@@ -83,13 +73,12 @@ const g3Term = p => p.one ? g3YMD(p.from) + 'の畝' : p.to ? `${g3YMD(p.from)}�
 const g3Title = p => p.names.map(s => s.memo).filter(Boolean).join('・') || (p.crops.length ? p.crops.slice(0, 2).join('・') + 'の頃' : g3Term(p));
 const g3Pic = p => `<svg viewBox="0 0 ${S.garden.w} ${S.garden.h}" aria-hidden="true"><rect width="100%" height="100%" fill="var(--grass)"/>${p.beds.map(b => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${b.kind === 'pot' ? 'var(--pot)' : 'var(--soil)'}"/>`).join('')}</svg>`;
 function g3Pick() {
-  const ps = g3Shapes(), now = gBeds(fY), card = (p, i) => `<div class="g3cd"><div class="g3th" data-i="${i}">${g3Pic(p)}</div><div><b>${p.names.length ? `<i>${g3BM}</i>` : ''}${esc(g3Title(p))}</b><small>${g3Term(p)}・${p.beds.length}か所</small><div class="g3cb">${g3Same(p.beds, now) ? '<em>今と同じ形</em>' : `<button type="button" class="primary" data-g3r="${i}">この形に戻す</button>`}<button type="button" class="ghost" data-g3l="${i}">見る</button>${p.names.length ? `<button type="button" class="ghost" data-g3x="${i}" aria-label="しおりを外す">外す</button>` : ''}</div></div></div>`;
-  const yr = p => parse(p.key).getFullYear(), group = f => [...new Set(ps.filter(f).map(yr))].map(y => `<h4>${y}年</h4>${ps.map((p, i) => f(p) && yr(p) === y ? card(p, i) : '').join('')}`).join(''), nb = ps.filter(p => !p.names.length).length, nn = ps.length - nb;
-  open(`<h3>前の畝の形に戻す<small>${fY}年の畝へ</small></h3><p class="hint" style="margin:0">戻したい形を選んでください。次の画面で、どう変わるかを確かめられます。</p><div class="g3ls">${nn ? group(p => p.names.length) : '<p class="hint" style="margin:0">しおりはまだありません。「畑」の図の右上のしおりの印で、今の畝の形を残せます。</p>'}${nb ? `<details${nn ? '' : ' open'}><summary>しおりに残していない形も見る（${nb}件）</summary><p class="hint" style="margin:0">畝を変えるたびに、変える前の形を自動で控えています。</p>${group(p => !p.names.length)}</details>` : ''}</div>`, () => {}, () => {
+  const ps = g3Shapes(), now = gBeds(fY), card = (p, i) => `<div class="g3cd"><div class="g3th" data-i="${i}">${g3Pic(p)}</div><div><b>${esc(g3Title(p))}</b><small>${g3Term(p)}・${p.beds.length}か所</small><div class="g3cb">${g3Same(p.beds, now) ? '<em>今と同じ形</em>' : `<button type="button" class="primary" data-g3r="${i}">この形に戻す</button>`}<button type="button" class="ghost" data-g3l="${i}">見る</button></div></div></div>`;
+  const yr = p => parse(p.key).getFullYear(), group = f => [...new Set(ps.filter(f).map(yr))].map(y => `<h4>${y}年</h4>${ps.map((p, i) => f(p) && yr(p) === y ? card(p, i) : '').join('')}`).join(''), nb = ps.filter(p => p.brief).length;
+  open(`<h3>前の畝を復元<small>${fY}年の畝へ</small></h3><p class="hint" style="margin:0">畝を変えるたびに、前の形を自動で控えています。戻したい形を選ぶと、どう変わるかを確かめられます。</p><div class="g3ls">${group(p => !p.brief)}${nb ? `<details><summary>2週間より短かった形も見る（${nb}件）</summary>${group(p => p.brief)}</details>` : ''}</div>`, () => {}, () => {
     frm.querySelector('.pe-ib.primary')?.remove(); const q = (k, f) => frm.querySelectorAll(`[data-${k}]`).forEach(b => b.onclick = () => f(ps[+b.dataset[k]]));
     q('g3r', p => { dlg.close(); g3Back(p, fY); });
     q('g3l', p => { dlg.close(); mode = ''; fY = YEAR(); g3On = true; g3Day = p.key === todayS() ? null : p.key; render(); view.querySelector('.hq')?.scrollIntoView(); scrollBy(0, -56); });
-    q('g3x', async p => { if (!await askBox(`しおり「${p.names.map(s => s.memo || md(s.date)).join('・')}」を外しますか？${p.one ? '' : '畝の形の控えは残ります。'}`, {ok: '外す', danger: true})) return; dlg.close(); mutate('しおりを外しました', () => { S.snaps = S.snaps.filter(s => !p.names.includes(s)); }); });
     // real pictures one by one, so that the list opens at once
     const th = [...frm.querySelectorAll('.g3th')], step = () => { const e = th.shift(); if (!e || !e.isConnected || !dlg.open) return; try { const D = ps[+e.dataset.i].key, o = [g3Day, g3Wx], fy = fY; g3Day = D; g3Wx = 'sun'; fY = YEAR(); let u = ''; try { u = G3.shot(g3Data()); } finally { [g3Day, g3Wx] = o; fY = fy; } if (u) e.innerHTML = `<img src="${u}" alt="">`; else return; } catch (x) { return; } setTimeout(step, 30); }; setTimeout(step, 250);
   });
@@ -118,7 +107,7 @@ function g3Back(p, y) {
 // beds waiting for the crops in their way
 const g3Waits = y => (S.bedWait || []).filter(w => w.g === S.gid && w.y === y);
 const g3Free = w => g3At(w.y, () => !gBeds().some(b => (bedLock(b) || bedLive(b).length) && hit(fp(w.bed), fp(b))));
-const g3BedTools = () => { const W = g3Waits(fY); return `<button type="button" class="ghost g3rb" id="g3rest">${g3BM}前の畝の形に戻す</button>${W.length ? `<p class="g3wt"><span>野菜が片付いたら戻す畝：${W.map(w => esc(w.bed.name)).join('、')}</span><button type="button" class="ghost" id="g3wx">取りやめる</button></p>` : ''}`; };
+const g3BedTools = () => { const W = g3Waits(fY); return `<div class="g3rb"><button type="button" class="ghost" id="g3rest">前の畝を復元</button>${gBeds().length ? '<button type="button" class="ghost danger" id="bedclear">畝を全て撤去</button>' : ''}</div>${W.length ? `<p class="g3wt"><span>野菜が片付いたら戻す畝：${W.map(w => esc(w.bed.name)).join('、')}</span><button type="button" class="ghost" id="g3wx">取りやめる</button></p>` : ''}`; };
 const g3Ready = () => { const W = g3Waits(YEAR()).filter(g3Free); return W.length ? `<h2 class="hq">戻せるようになった畝</h2><div class="list">${W.map(w => `<div class="task"><div class="t"><b>${esc(w.bed.name)}</b><span>重なっていた野菜が片付きました</span></div><button type="button" class="ghost" data-g3no="${w.id}">やめる</button><button type="button" class="done" data-g3ok="${w.id}">戻す</button></div>`).join('')}</div>` : ''; };
 function g3BindBeds() {
   const $ = s => view.querySelector(s), keep = f => { const y = scrollY; f(); scrollTo(0, y); }, drop = id => { S.bedWait = S.bedWait.filter(w => w.id !== id); };
@@ -138,11 +127,11 @@ let g3Seen = '';
 function g3Html() {
   const Y = YEAR(), n = Math.round((parse(g3D()) - parse(Y + '-01-01')) / 864e5), max = Math.round((parse(Y + 1 + '-12-31') - parse(Y + '-01-01')) / 864e5), gs = gears().filter(g => g.g === S.gid && !g.to);
   const pc = d => Math.min(1, (parse(d) - parse(Y + '-01-01')) / 864e5 / max) * 100;
-  return `<div class="map g3box"><div id="g3at"></div>${g3Top()}<div class="g3-c"><button type="button" data-g3z="1.5" aria-label="大きくする">＋</button><button type="button" data-g3z=".667" aria-label="小さくする">−</button><button type="button" data-g3z="0" aria-label="全体を見る">全体</button><button type="button" id="g3turn" aria-label="向きを変える">${G3PIC.turn}</button></div></div>
-  <div class="g3p"><div class="g3d"><button type="button" class="ghost" id="g3play" aria-label="早送り">${G3PIC.play}</button><div class="g3dd"><div class="g3dt"><span id="g3dl"></span><button type="button" id="g3now">今日に戻る</button></div><input type="range" id="g3day" min="0" max="${max}" value="${n}" aria-label="日にちを動かす"><span class="g3t" aria-hidden="true"><span>${g3Changes().map(c => `<i style="left:${pc(c.d)}%"></i>`).join('')}${g3Snaps().map(x => `<i class="s" style="left:${pc(x.date)}%"></i>`).join('')}</span></span></div></div>
+  return `<div class="map g3box"><div id="g3at"></div>${g3Top()}<div class="g3-c"><button type="button" data-g3z="1.5" aria-label="大きくする">＋</button><button type="button" data-g3z=".667" aria-label="小さくする">−</button><button type="button" data-g3z="0" aria-label="全体を見る">全体</button><button type="button" id="g3turn" aria-label="向きを変える。横になぞると回し続けます">${G3PIC.turn}</button></div></div>
+  <div class="g3p"><div class="g3d"><button type="button" class="ghost" id="g3play" aria-label="早送り">${G3PIC.play}</button><div class="g3dd"><div class="g3dt"><span id="g3dl"></span><button type="button" id="g3now">今日に戻る</button></div><input type="range" id="g3day" min="0" max="${max}" value="${n}" aria-label="日にちを動かす"><span class="g3t" aria-hidden="true"><span>${g3Changes().map(c => `<i style="left:${pc(c.d)}%"></i>`).join('')}</span></span></div></div>
   <div class="g3n" id="g3n"></div>
   <div class="chips g3w" role="group" aria-label="天気">${Object.entries(G3WX).map(([k, t]) => `<button type="button" class="chip" data-g3w="${k}" aria-pressed="${k === g3Wx}">${t}</button>`).join('')}</div>
-  <p class="hint g3h">横になぞると回り、二本指か「＋」で大きくなります。名前が重なる時は全部隠れ、大きくすると出ます。野菜を押すと栽培日記、空いた畝を押すと設置の画面が開きます。</p>
+  <p class="hint g3h">横になぞると回り、二本指か「＋」で大きくなります。大きくしている間は、<b>回るボタンを横になぞる</b>と回ります（押すだけなら90度）。名前が重なる時は全部隠れ、大きくすると出ます。野菜を押すと栽培日記、空いた畝を押すと設置の画面が開きます。</p>
   <div class="g3b"><button type="button" class="ghost" id="g3gear">＋ 設置する</button><button type="button" class="ghost" id="g3zoo">生長図鑑</button><button type="button" class="ghost" id="g3nm" aria-pressed="${g3Names}">名前${g3Names ? 'を消す' : 'を出す'}</button></div>
   ${gs.length ? `<div class="g3g"><b>設置しているもの</b>${gs.map(g => `<button type="button" data-g3g="${g.id}"><span>${GEAR[g.kind][0]}</span><small>${esc(g3Where(g))} ・ ${md(g.from)}から</small></button>`).join('')}</div>` : ''}</div>`;
 }
@@ -152,19 +141,19 @@ const g3Where = g => { const b = bedOf(g.bed), p = g.plant && S.plants.find(x =>
 function g3Draw() { const at = view.querySelector('#g3at'); if (!at) return; if (G3.host.parentNode !== at) at.append(G3.host); if (!G3.set(g3Data())) { g3On = false; render(); toast('この端末では立体を表示できないため、真上からの図にしました。', false); return; }
   const D = g3D(), d = parse(D), w = g3WxOf(D), t = todayS(); g3Load(D); view.querySelector('#g3dl').innerHTML = `<b>${d.getFullYear() !== YEAR() ? d.getFullYear() + '年' : ''}${d.getMonth() + 1}月${d.getDate()}日</b> ${D === t ? '今日' : D < t ? 'この日の畑' : '予定どおり育った場合'} ・ ${G3SEA[d.getMonth()]}${w.none ? '' : '・' + G3WX[w.k]}`;
   view.querySelector('#g3now').hidden = D === t;
-  const sn = g3Snaps().find(x => x.date === D), ch = g3Changes().find(c => D >= c.d && D < addD(c.d, 14));
-  view.querySelector('#g3n').innerHTML = ch ? `<em>${md(ch.d)}：${g3Diff(ch)}</em>` : sn ? `しおり「${esc(sn.memo || md(sn.date))}」の日` : '<small>橙の印＝畝が変わった日、緑の印＝しおり</small>'; }
+  const ch = g3Changes().find(c => D >= c.d && D < addD(c.d, 14));
+  view.querySelector('#g3n').innerHTML = ch ? `<em>${md(ch.d)}：${g3Diff(ch)}</em>` : '<small>橙の印＝畝が変わった日</small>'; }
 function g3Bind() {
   const $ = s => view.querySelector(s), keep = f => { const y = scrollY; f(); render(); scrollTo(0, y); };
   view.querySelectorAll('[data-g3v]').forEach(b => b.onclick = () => keep(() => { g3On = b.dataset.g3v === '1'; g3Stop(); }));
   if ($('#g3other')) $('#g3other').onclick = g3Swap;
-  if ($('#g3keep')) $('#g3keep').onclick = () => { g3Stop(); g3Keep(); }; g3BindBeds();
+  g3BindBeds();
   if (!$('#g3at')) { G3.host.remove(); g3Stop(); return; }
   g3Memo = {}; g3Draw(); if (!g3On) return;
   const vk = S.gid; if (g3Seen !== vk) { g3Seen = vk; G3.home(); }
   G3.on.tap = (t, id) => { if (t === 'bed' && !gBeds(YEAR()).some(b => b.id === id)) { const b = g3Beds(g3D()).find(b => b.id === id); toast(b ? `「${b.name}」は、今はない畝です。` : '今はない畝です。', false); return; } if (t === 'plant') goCult(id); else gearForm(null, id); };
   G3.on.mark = (id, k) => k === 'hv' ? logForm(null, {ref: id, type: 'harvest'}) : goCult(id);
-  view.querySelectorAll('[data-g3z]').forEach(b => b.onclick = () => G3.zoom(+b.dataset.g3z)); $('#g3turn').onclick = () => G3.turn();
+  view.querySelectorAll('[data-g3z]').forEach(b => b.onclick = () => G3.zoom(+b.dataset.g3z)); G3.dial($('#g3turn'));
   const go = n => { g3Day = addD(YEAR() + '-01-01', +n); if (g3Day === todayS()) g3Day = null; g3Draw(); };
   $('#g3day').oninput = e => { g3Stop(); go(e.target.value); }; $('#g3now').onclick = () => keep(() => { g3Stop(); g3Day = null; });
   $('#g3play').onclick = () => { if (g3Play) return g3Stop(); const r = $('#g3day'); let n = g3Day ? +r.value : 0, l = 0; if (n >= +r.max) n = 0; $('#g3play').innerHTML = G3PIC.stop; const f = t => { if (!r.isConnected) { g3Play = 0; return; } if (t - l > 60) { l = t; n += 1.5; if (n > +r.max) return g3Stop(); r.value = Math.floor(n); go(Math.floor(n)); } g3Play = requestAnimationFrame(f); }; g3Play = requestAnimationFrame(f); };
