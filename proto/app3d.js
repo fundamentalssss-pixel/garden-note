@@ -200,6 +200,25 @@ const g3GRow = (g, where) => `<button type="button" data-g3g="${g.id}"><span>${G
 // what stands in the year on show and is not taken down yet
 const g3Live = () => gears().filter(g => g.g === S.gid && (!g.to || g.to > todayS() || g.wd) && (g.wu || g.from <= fY + '-12-31') && g3On1(g, gBeds()));
 const g3GearList = () => { if (fY < YEAR() || !gBeds().length) return ''; const gs = g3Live(); return `<div class="g3g"><b>設置しているもの</b>${gs.length ? gs.map(g => g3GRow(g, g3Where(g) + ' ・ ')).join('') : '<p class="hint" style="margin:0">まだありません。</p>'}<button type="button" class="g3ad" id="g3gear">＋ トンネル・支柱・ネットを設置</button></div>`; };
+// the same things on the plan seen from above: on the view, the bed tools and the planting tools. This year = as it stands today; what is only planned is dashed in the bed tools
+function g3Flat(G, beds, o, fs, sw) {
+  if (G !== S.garden || o.dark || o.faint || o.smallLab || o.mode === 'no' || fY < YEAR()) return '';
+  const now = fY === YEAR(), t = todayS(), u = Math.max(G.w, G.h) / 400;
+  const seen = new Set(), out = gears().filter(g => g.g === S.gid).map(g => {
+    const up = now ? g3Up(g, t) : g.from <= fY + '-12-31' && (!g.to || g.to >= fY + '-01-01'), plan = now && g.wu; if (!up && !(plan && o.mode === 'beds')) return '';
+    const p = g.plant && S.plants.find(x => x.id === g.plant && x.area && pVis(x)), b = p ? beds.find(b => b.id === p.bed) : g3On1(g, beds); if (!b || !b.id || (g.plant && !p)) return ''; seen.add(b);
+    const a = p ? absA(b, p.area) : b, hz = a.w >= a.h, L = hz ? a.w : a.h, B = hz ? a.h : a.w, x0 = -L / 2, y0 = -B / 2, k = g.kind, P = '#2f7a48';
+    const ln = (d, c, w, x = '') => `<path d="${d}" fill="none" stroke="rgb(0 0 0/.35)" stroke-width="${w + u * 1.2}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${x}/>`, dot = (x, y, r = u * 2.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${P}" stroke="#fff" stroke-width="${r * .3}"/>`, across = (n, f) => Array.from({length: n + 1}, (_, i) => f(x0 + L * i / n)).join('');
+    let h = '';
+    if (k.startsWith('tunnel')) { const c = {tunnelV: '#eaf6ff', tunnelN: '#bfe6d2', tunnelF: '#ffffff'}[k]; h = `<rect x="${x0 - u * 2}" y="${y0 - u * 2}" width="${L + u * 4}" height="${B + u * 4}" rx="${u * 5}" fill="${c}" fill-opacity="${k === 'tunnelF' ? .5 : .32}" stroke="${c}" stroke-width="${u * 1.6}"/>` + ln(across(Math.max(2, Math.round(L / 55)), x => `M${x} ${y0 - u * 2}V${-y0 + u * 2}`), c, u * 1.5); }
+    else if (k === 'poles') { const q = (p ? [p] : S.plants.filter(x => x.bed === b.id && x.area && pVis(x))).flatMap(x => { const A = absA(b, x.area); return g3Row(arrP(x), 3, x.k).map(([m, n]) => [A.x + m, A.y + n]); }), near = q.length > 1 ? Math.min(...q.slice(1, 60).map(([x, y]) => Math.hypot(x - q[0][0], y - q[0][1]))) : 99, R = Math.min(u * 2.6, near * .2); return `<g pointer-events="none" data-flat="${g.id}"${up ? '' : ' opacity=".55"'}>${q.length ? q.map(([x, y]) => dot(x, y, R)).join('') : `<g transform="translate(${a.x + a.w / 2} ${a.y + a.h / 2})${hz ? '' : ' rotate(90)'}">${Array.from({length: Math.max(1, Math.round(L / 50))}, (_, i, n = Math.max(1, Math.round(L / 50))) => dot(x0 + L * (i + .5) / n, 0)).join('')}</g>`}</g>`; }
+    else if (k === 'gassho') { const n = Math.max(2, Math.round(L / 50)); const X = Array.from({length: n + 1}, (_, i) => x0 + 5 + (L - 10) * i / n); h = `<path d="${X.map(x => `M${x} ${-B * .4}V${B * .4}`).join('')}M${x0} 0H${-x0}" fill="none" stroke="${P}" stroke-opacity=".55" stroke-width="${u * 1.3}"/>` + X.map(x => dot(x, -B * .4) + dot(x, B * .4)).join(''); }
+    else if (k === 'trellis') { const n = Math.max(1, Math.round(L / 120)), z = u * 3, Y = B * .3, m = Math.max(4, Math.round(L / (z * 2))); h = ln('M' + Array.from({length: m + 1}, (_, i) => `${x0 + L * i / m} ${Y + (i % 2 ? z : -z)}`).join('L') + 'M' + Array.from({length: m + 1}, (_, i) => `${x0 + L * i / m} ${Y + (i % 2 ? -z : z)}`).join('L'), '#d7f0dc', u * .9) + across(n, x => dot(x, Y)); }
+    else { const X = x0 - u * 3, Y = y0 - u * 3, st = Math.max(14, u * 9); let d = ''; for (let x = X; x <= -X; x += st) d += `M${x} ${Y}V${-Y}`; for (let y = Y; y <= -Y; y += st) d += `M${X} ${y}H${-X}`; h = `<path d="${d}" stroke="#fff" stroke-opacity=".55" stroke-width="${u * .7}"/>` + ln(`M${X} ${Y}H${-X}V${-Y}H${X}z`, '#eef3e6', u * 1.3) + [[X, Y], [-X, Y], [X, -Y], [-X, -Y]].map(q => dot(...q)).join(''); }
+    return `<g pointer-events="none" data-flat="${g.id}"${up ? '' : ` opacity=".55" stroke-dasharray="${u * 5} ${u * 4}"`} transform="translate(${a.x + a.w / 2} ${a.y + a.h / 2})${hz ? '' : ' rotate(90)'}">${h}</g>`; }).join('');
+  // the red dots for resizing stay on top
+  return out + (o.mode === 'beds' ? [...seen].filter(b => !bedLock(b)).map(b => `<circle data-h="${b.id}" cx="${b.x + b.w}" cy="${b.y + b.h}" r="${fs * .45}" fill="var(--tomato)" stroke="#fff" stroke-width="${sw * 2}"/>`).join('') : '');
+}
 // inside the bed screen: materials for the mulch, and the things set up on this bed. Unsaved entries are kept while the other screen is open
 function g3BedForm(b) {
   const el = (id, cls) => { const e = document.createElement('div'); e.id = id; e.className = cls; return e; }, F = n => frm.elements[n], mw = frm.querySelector('#b-mw');
@@ -208,7 +227,12 @@ function g3BedForm(b) {
   if (!b) { box.innerHTML = '<p class="hint" style="margin:0">トンネル・支柱・ネットは、追加したあとにこの畝を押すと設置できます。</p>'; return; }
   const gs = g3Live().filter(g => g3On1(g, gBeds())?.id === b.id);
   box.innerHTML = `<b>設置物</b>${gs.map(g => g3GRow(g, g.plant ? g3Where({...g, bed: ''}).slice(1) + ' ・ ' : '')).join('')}<button type="button" class="g3ad" id="b-ga">＋ トンネル・支柱・ネットを設置</button>`;
-  const go = g => { const v = [...new FormData(frm)], mz = F('mz')?.checked; g3Close(() => { gearForm(g, b.id); g3Close(() => { const B = bedOf(b.id); if (!B) return; bedForm(B); for (const [k, x] of v) if (F(k) && k !== 'mz') F(k).value = x; if (F('mz')) F('mz').checked = mz; F('kind').onchange(); mw && F('mt').dispatchEvent(new Event('input', {bubbles: true})); frm.querySelector('#b-gear').scrollIntoView({block: 'center'}); }); }); dlg.close(); };
+  const read = () => JSON.stringify([...new FormData(frm)].filter(([k]) => k !== 'at')), first = read();
+  const go = g => { const v = [...new FormData(frm)], mz = F('mz')?.checked, dirty = read() !== first, was = JSON.stringify(gears());
+    g3Close(() => { gearForm(g, b.id); g3Close(() => { const now = () => g3On1({bed: b.id}, gBeds()), B = now(); if (!B) return; bedForm(B); for (const [k, x] of v) if (F(k) && k !== 'mz') F(k).value = x; if (F('mz')) F('mz').checked = mz; F('kind').onchange(); mw && F('mt').dispatchEvent(new Event('input', {bubbles: true})); const here = () => frm.querySelector('#b-gear')?.scrollIntoView({block: 'center'});
+      // the thing was saved: save the bed's own changes (mulch and so on) with it, as one step to undo
+      if (dirty && JSON.stringify(gears()) !== was) { const u = undoSnap, y = scrollY; frm.onsubmit({preventDefault() {}}); if (dlg.open) return; undoSnap = u; scrollTo(0, y); g3Close(() => { bedForm(now()); here(); toast('畝の変更と設置物を保存しました'); }); return; }
+      here(); }); }); dlg.close(); };
   frm.querySelector('#b-ga').onclick = () => go(); box.querySelectorAll('[data-g3g]').forEach(e => e.onclick = () => go(gears().find(g => g.id === e.dataset.g3g)));
 }
 // a crop pressed in the bed tools opens "take this part away"; from there the bed itself can be opened too
