@@ -1,5 +1,0 @@
-// node proto/tools/views.js OUTDIR : the sample through the year, and the whole screen
-const {chromium}=require('playwright');const O=process.argv[2];(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:375,height:812},deviceScaleFactor:2,reducedMotion:'reduce'});p.on('pageerror',e=>console.log('エラー',e.message,(e.stack||'').split('\n').slice(1,3)));await p.clock.setFixedTime(new Date('2026-12-25T14:00:00'));await p.goto('http://localhost:8766/');await p.waitForTimeout(800);
-await p.screenshot({path:O+'/v_screen.png',fullPage:true});
-for(const D of['2026-02-01','2026-04-15','2026-05-04','2026-06-05','2026-07-05','2026-09-06','2026-10-20','2026-11-10','2026-12-25','2027-01-02','2027-07-01']){await p.evaluate(D=>__T.day(D,'auto'),D);await p.waitForTimeout(100);await p.locator('.g3box').screenshot({path:O+'/v_'+D+'.png'});console.log(D,await p.innerText('#g3dl'),'|',await p.innerText('#g3n'),await p.evaluate(()=>{const i=G3.info();return i.names+'/'+i.nameAll+' 面'+i.tri}))}
-await b.close()})()

@@ -75,7 +75,7 @@ window.G3 = (() => {
     const sheet = (v, uv, f, k) => { const o = new T.Mesh(uvGeo(v, uv, f), sm[k] ||= sheetMat[k]()); o.renderOrder = 5; o.castShadow = k === 'fleece'; g.add(o); }, POLE = '#3f8a55', frame = fn => g.add(mesh(make(q.kind, fn)));
     const local = (q.pts || []).map(([x, y]) => { const a = x - r.x - r.w / 2, b = y - r.y - r.h / 2; return hz ? [a, b] : [-b, a]; });
     if (q.kind.startsWith('tunnel')) {
-      const n = Math.max(2, Math.round(L / 55)), A = 10, arch = t => [Math.sin(t * Math.PI) ** .8 * h, -Math.cos(t * Math.PI) * (B / 2 + 3)];
+      const n = Math.max(2, Math.round(L / 50)), A = 10, arch = t => [Math.sin(t * Math.PI) ** .8 * h, -Math.cos(t * Math.PI) * (B / 2 + 3)];
       frame(k => { for (let i = 0; i <= n; i++) { const x = -L / 2 + L * i / n; k.tube(Array.from({length: A + 1}, (_, j) => { const [y, z] = arch(j / A); return [x, y - (j % A ? 0 : 12), z]; }), 1.1, 1.1, '#e9efe9', '#e9efe9', 4); } });
       const v = [], uv = [], f = [], st = [[-L / 2 - h * .55, .06], [-L / 2 - h * .16, .75], ...Array.from({length: n + 1}, (_, i) => [-L / 2 + L * i / n, 1.02]), [L / 2 + h * .16, .75], [L / 2 + h * .55, .06]];
       st.forEach(([x, s], i) => { for (let j = 0; j <= A; j++) { const [y, z] = arch(j / A); v.push([x, y * s + .5, z * s]); uv.push([x / 6, j]); if (i && j) { const a = i * (A + 1) + j, b = a - A - 1; f.push([b - 1, a - 1, a], [b - 1, a, b]); } } });

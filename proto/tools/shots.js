@@ -1,9 +1,0 @@
-// node proto/tools/shots.js OUTDIR : the screens on a small phone (593 px high inside the Claude app)
-const {chromium}=require('playwright');const O=process.argv[2];(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const mk=async t=>{const c=await b.newContext({viewport:{width:375,height:593},deviceScaleFactor:2,reducedMotion:'reduce',hasTouch:true}),p=await c.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>console.log('エラー',e.message,(e.stack||'').split('\n').slice(1,3)));await p.clock.setFixedTime(new Date(t));await p.goto('http://localhost:8766/');await p.waitForTimeout(700);return p};
-const top=p=>p.evaluate(()=>{document.querySelector('.hq').scrollIntoView();scrollBy(0,-54)});
-const p=await mk('2026-12-25T14:00:00');await top(p);await p.waitForTimeout(150);await p.screenshot({path:O+'/n1.png'});console.log(await p.evaluate(()=>['.hq','.g3box','.g3d','nav'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return s+' '+Math.round(r.top)+'-'+Math.round(r.bottom)}).join(' | ')));
-
-await p.click('[data-g3v="0"]');await top(p);await p.screenshot({path:O+'/n3.png'});await p.click('[data-g3v="1"]');
-await p.click('[data-mode=beds]');await top(p);await p.waitForTimeout(100);await p.screenshot({path:O+'/n4.png'});await p.click('#g3rest');await p.waitForTimeout(2500);await p.screenshot({path:O+'/n5.png'});
-await p.locator('.g3cd',{hasText:'5/3〜9/4'}).locator('[data-g3r]').click();await p.waitForTimeout(100);await p.screenshot({path:O+'/n6.png'});await p.click('[data-y="2027"]');await p.waitForTimeout(100);await p.screenshot({path:O+'/n7.png'});await p.click('.pe-ib.primary');await p.waitForTimeout(200);await top(p);await p.screenshot({path:O+'/n8.png'});await b.close()})().catch(e=>{console.log(e.message.slice(0,500));process.exit(1)})

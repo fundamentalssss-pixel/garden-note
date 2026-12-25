@@ -1,4 +1,0 @@
-// node proto/tools/sheet.js OUT.png plants/FILE.js 野菜,野菜,…  : draws the 6 stages of each vegetable
-const {chromium}=require('playwright'),path=require('path');const[,,out,file,list]=process.argv;
-(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),n=list.split(','),p=await b.newPage({viewport:{width:1260,height:230*n.length}});p.on('pageerror',e=>console.log('ERROR',e.message));p.on('console',m=>m.type()==='error'&&console.log(m.text()));
-await p.goto('file://'+path.join(__dirname,'sheet.html'));await p.addScriptTag({path:path.join(__dirname,'..',file)});const r=await p.evaluate(n=>go(n),n);await p.screenshot({path:out});for(const[m,s,t,bad]of r)if(bad||t>1500||t<4)console.log('CHECK',m,s,t,bad?'NaN':'');console.log('ok',r.map(x=>x[2]).join(' '));await b.close()})()
