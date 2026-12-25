@@ -253,7 +253,7 @@ textarea{min-height:90px;resize:vertical}
 :root{--noarea:light-dark(#a9aaa4,#5b5d58);--mulch:light-dark(#3a3a3c,#1b1b1d);--mulch2:light-dark(#5a5a5e,#38383b);--grass:light-dark(#dfe9cf,#1e2a1a);--pot:light-dark(#b9643c,#9a5232)}
 /* 見取り図は台紙なしで幅いっぱいに。作業中（畝の管理・作付けの配置）の赤い枠は outline で図の外側に重ねるだけ（幅を取らない） */
 .map{margin-bottom:10px}
-.map svg{display:block;width:100%;height:auto;max-height:64vh;touch-action:manipulation;border-radius:12px;user-select:none;-webkit-user-select:none}
+.map svg{display:block;width:100%;height:auto;max-height:calc(var(--vh,1dvh)*64);touch-action:manipulation;border-radius:12px;user-select:none;-webkit-user-select:none}
 .map.editing>svg{outline:2px solid var(--tomato);outline-offset:2px}
 .map.editing svg{touch-action:none}
 .map g[data-bid]{cursor:pointer}
@@ -320,7 +320,7 @@ textarea{min-height:90px;resize:vertical}
 .foot button{font-size:13px;min-height:36px}
 @media(prefers-reduced-motion:no-preference){.task,.entry{transition:opacity .2s}}
 /* 立体の菜園（畑の画面）・設置物・前の畝の復元 */
-.g3box{position:relative;height:max(225px,min(84vw,560px,calc(100dvh - 338px)));border-radius:14px;overflow:hidden;background:#cfe3ea}#g3at,.g3{position:absolute;inset:0}.g3 canvas{display:block;user-select:none;-webkit-user-select:none}
+.g3box{position:relative;height:max(225px,min(84vw,560px,calc(var(--vh,1dvh)*100 - 338px)));border-radius:14px;overflow:hidden;background:#cfe3ea}#g3at,.g3{position:absolute;inset:0}.g3 canvas{display:block;user-select:none;-webkit-user-select:none}
 .g3-ov{position:absolute;inset:0;overflow:hidden;pointer-events:none}.g3-ov>*{position:absolute;left:0;top:0;white-space:nowrap}
 .g3-n{font-size:11px;font-weight:700;line-height:1.25;color:#fff;text-shadow:0 0 3px #2b2112,0 0 3px #2b2112,0 1px 2px #2b2112}
 .g3-m{display:flex;gap:2px;filter:drop-shadow(0 1px 1px rgb(0 0 0/.35))}.g3-m::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}.g3-m button{pointer-events:auto;position:relative;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#fff;color:#c62f1d;display:grid;place-items:center;font-size:17px;font-weight:900;line-height:1;cursor:pointer}.g3-m button::after{content:"";position:absolute;inset:-6px -1px}.g3-m svg{width:23px;height:23px}
@@ -335,7 +335,7 @@ textarea{min-height:90px;resize:vertical}
 .g3n{min-height:36px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.g3n em{font-style:normal;color:#b0601a}.g3n small{font-weight:400;color:var(--mute)}.g3n .ghost{min-height:36px;padding:0 10px;font-size:13px;margin-left:auto}
 @media(prefers-color-scheme:dark){.g3n em{color:#f0a860}}
 .g3tp{position:absolute;z-index:3;left:8px;right:8px;top:7px;display:flex;justify-content:space-between;pointer-events:none}.g3tp>*{pointer-events:auto}.g3tp .g3-c{position:static;margin-left:auto}
-.fz{position:relative;overflow:hidden;border-radius:14px;background:var(--grass);max-height:max(273px,calc(100dvh - 276px))}.fzs{display:block}.fz>#map{position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0}
+.fz{position:relative;overflow:hidden;border-radius:14px;background:var(--grass);max-height:max(273px,calc(var(--vh,1dvh)*100 - 276px))}.fzs{display:block}.fz>#map{position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0}
 .g3sg{display:flex;padding:3px;border-radius:12px;background:rgb(255 255 255/.92)}.g3sg button{border:0;background:none;color:#1d221b;border-radius:9px;min-height:34px;padding:0 11px;font-size:14px;font-weight:700;cursor:pointer}.g3sg button[aria-pressed=true]{background:#1d221b;color:#fff}
 .g3rb{display:flex;gap:8px;margin:0 0 6px}.g3rb .ghost{flex:1;min-height:42px;padding:0 6px;font-size:14px;margin:0}#g3turn.on{background:#1d221b;color:#fff}#g3turn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.g3wt{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:13px}.g3wt .ghost{flex:none;min-height:38px;padding:0 10px;font-size:13px}
 .g3ls{display:grid;gap:8px}.g3ls h4{margin:4px 0 0;font-size:14px;color:var(--leaf)}.g3ls details{display:grid;gap:8px}.g3ls details>*+*{margin-top:8px}.g3ls summary{min-height:40px;display:flex;align-items:center;font-size:14px;cursor:pointer;color:var(--mute)}
@@ -376,6 +376,8 @@ textarea{min-height:90px;resize:vertical}
 <script src="garden3d/vine.js"></script>
 <script src="garden3d/garden3d.js"></script>
 <script>
+// 見取り図の大きさの元にする画面の高さ（--vh＝高さの1%）。スクロールでブラウザの帯が縮んでも変えず、画面の幅が変わった時（向きを変えた時など）だけ決め直す
+{const E=document.documentElement;let w=0,t=0;const f=()=>{const n=E.clientWidth,now=Date.now();if(n!==w){w=n;t=now}else if(now-t>600)return;if(E.clientHeight)E.style.setProperty('--vh',E.clientHeight/100+'px')};f();addEventListener('resize',f)}
 {
 // 野菜の目安データ（種苗会社4社＝サカタ・タキイ・トーホク・アタリヤの栽培暦の早まき〜遅まきから。作り方はメモの docs/schedule/、入れ替えは src/app/build_app.py。時期は旬の番号 0〜35 の範囲 [始め,終わり]、年またぎあり）
 // n 名前（区分ごと）、b 野菜、f 科、c 色、fe 追肥の間隔(日)、r 連作をあける年数、hf 収穫までを数える起点（p 植え付け / s 種まき）、k 1株を畑に置いておける期間(旬)、hy 収穫は次の年から
