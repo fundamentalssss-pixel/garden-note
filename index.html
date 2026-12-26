@@ -3040,16 +3040,22 @@ function stampVals(c,date,not){const v=c?{n:nameB(c)+(c.crop!==ETC&&c.name?`（$
  v.d=`${y}/${+m}/${+d}`;if(w){if(w.max!=null)v.max=`最高 ${w.max.toFixed(1)}℃`;if(w.min!=null)v.min=`最低 ${w.min.toFixed(1)}℃`}
  const a=st('sow'),b=st('plant');if(a!=null)v.sow=`種まきから${a}日`;if(b!=null)v.pl=`定植から${b}日`;return v}
 const stampOn=k=>!(prof().stampOff||[]).includes(k);
-// 実際に入れる行。nm＝野菜名（一番上に、少し大きく）、wx＝気温を入れた（隅に出典を書く）
-function stampLines(v){const p=ks=>ks.filter(k=>v[k]&&stampOn(k)).map(k=>v[k]).join('　');return{nm:p(['n']),ls:[p(['d']),p(['max','min']),p(['sow','pl'])].filter(Boolean),wx:['max','min'].some(k=>v[k]&&stampOn(k))}}
-// 画像 im を長辺 max に縮め、左下に文字を入れた JPEG を作る
+// 実際に入れる行。nm＝野菜名（一番上に、少し大きく）、ls＝日付と気温・日数の2行、wx＝気温を入れた（隅に出典を書く）
+function stampLines(v){const p=ks=>ks.filter(k=>v[k]&&stampOn(k)).map(k=>v[k]).join('　');return{nm:p(['n']),ls:[p(['d','max','min']),p(['sow','pl'])].filter(Boolean),wx:['max','min'].some(k=>v[k]&&stampOn(k))}}
+// 画像 im を長辺 max に縮め、左下に文字を入れた JPEG を作る。文字は白。後ろの明るさを測り、白い字が読める暗さになる分だけ下を暗くする（暗い写真はほとんどそのまま）
 function stampImg(im,max,q,{nm,ls,wx}){const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas'),W=cv.width=Math.round(im.naturalWidth*k),H=cv.height=Math.round(im.naturalHeight*k),x=cv.getContext('2d');
  x.drawImage(im,0,0,W,H);
- if(nm||ls.length){const ff=getComputedStyle(document.body).fontFamily,font=(z,b)=>{x.font=`${b} ${z}px ${ff}`};let z=Math.min(W,H)/17;const pd=z*.7,big=z*1.25;font(z,700);
-  z*=Math.min(1,(W-pd*2)/Math.max(1,...ls.map(t=>x.measureText(t).width)));font(big,700);const nz=nm?big*Math.min(1,(W-pd*2)/x.measureText(nm).width):0,lh=z*1.4,c=z*.55,h=lh*ls.length+nz*1.35+pd*1.3+(wx?c*.9:0),g=x.createLinearGradient(0,H-h-z,0,H);
-  g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,.65)');x.fillStyle=g;x.fillRect(0,H-h-z,W,h+z);
-  x.fillStyle='#fff';x.textBaseline='alphabetic';font(z,700);const by=H-pd-(wx?c*.9:0);ls.forEach((t,i)=>x.fillText(t,pd,by-lh*(ls.length-1-i)));if(nm){font(nz,700);x.fillText(nm,pd,by-lh*ls.length-(ls.length?nz*.08:0))}
-  if(wx){font(c,400);x.textAlign='right';x.fillStyle='rgba(255,255,255,.8)';x.fillText('Open-Meteo',W-pd*.7,H-pd*.5)}}
+ if(nm||ls.length){const ff=getComputedStyle(document.body).fontFamily,font=(z,b)=>{x.font=`${b} ${z}px ${ff}`},M=Math.min(W,H),pd=M/24,fit=(z,b,ts)=>{font(z,b);return z*Math.min(1,(W-pd*2)/Math.max(1,...ts.map(t=>x.measureText(t).width)))};
+  const z=fit(M/29,500,ls),nz=nm?fit(M/21,700,[nm]):0,c=M/46,lh=z*1.5;
+  // 出典は右下。最後の行と重なる時だけ、その下に置く
+  font(c,400);const cw=wx?x.measureText('Open-Meteo').width:0;font(z,500);const lw=ls.length?x.measureText(ls[ls.length-1]).width:0,dn=wx&&(!ls.length||pd*2+lw+cw+z>W)?c*1.5:0;
+  const by=H-pd*.9-dn,h=pd*.9+dn+lh*Math.max(0,ls.length-1)+(ls.length?z:0)+(nm?nz+(ls.length?z*.55:0):0),top=Math.max(0,Math.floor(H-h));
+  // 文字の後ろの明るい所（上から5%目）が、白い字に対して十分に暗くなる濃さ a
+  const N=48,s=document.createElement('canvas');s.width=N;s.height=N;const g2=s.getContext('2d');g2.drawImage(cv,0,top,W,H-top,0,0,N,N);const D=g2.getImageData(0,0,N,N).data,L=[];for(let i=0;i<D.length;i+=4)L.push(.3*D[i]+.59*D[i+1]+.11*D[i+2]);L.sort((a,b)=>a-b);
+  const a=clamp(1-112/L[Math.floor(L.length*.95)],.12,.6),f=h*.95,g=x.createLinearGradient(0,top-f,0,H);
+  g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(f/(h+f)*.4,`rgba(0,0,0,${a*.2})`);g.addColorStop(f/(h+f)*.75,`rgba(0,0,0,${a*.7})`);g.addColorStop(f/(h+f),`rgba(0,0,0,${a})`);g.addColorStop(1,`rgba(0,0,0,${a})`);x.fillStyle=g;x.fillRect(0,top-f,W,h+f);
+  x.fillStyle='#fff';x.textBaseline='alphabetic';x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=z*.3;font(z,500);ls.forEach((t,i)=>x.fillText(t,pd,by-lh*(ls.length-1-i)));if(nm){font(nz,700);x.fillText(nm,pd,ls.length?by-lh*(ls.length-1)-z*1.55:by)}
+  if(wx){font(c,400);x.textAlign='right';x.fillStyle='rgba(255,255,255,.85)';x.fillText('Open-Meteo',W-pd,dn?H-pd*.7:by)}}
  return new Promise((ok,ng)=>cv.toBlob(b=>b?ok(b):ng(),'image/jpeg',q))}
 // 記録の画面の写真の欄。get()＝{c:栽培, date}、set(値)＝記録に残す写真。refresh（日付や野菜を変えたら呼ぶ）と load（写真を入れる）を返す
 // 日記には文字入りの小さい写真（長辺640）を残す。大きい写真（長辺3000まで）は、押したときだけ作って保存の画面へ渡す
