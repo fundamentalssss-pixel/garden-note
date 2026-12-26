@@ -223,7 +223,7 @@ nav a svg{width:24px;height:24px}
 nav a[aria-current=page]{color:var(--leaf);font-weight:900}
 .camb svg{width:20px;height:20px;vertical-align:-4px}
 dialog{border:0;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--card);color:var(--ink);max-height:92%}
-dialog.cpo{bottom:auto;max-height:none;margin:0 auto;border-radius:0}dialog.typ{top:0;bottom:auto;margin:0 auto;height:100%;max-height:none;border-radius:0}dialog.typ form{align-content:start;padding-bottom:60vh}dialog.cpn .pe-hd{display:none}/* cpo＝野菜の一覧を開いている間（見えている範囲に重ねる。上端と高さは place）、cpn＝上の帯をしまう */
+dialog.cpo{bottom:auto;max-height:none;margin:0 auto;border-radius:0;box-shadow:0 25vh var(--card),0 50vh var(--card),0 75vh var(--card)}/* 影＝キーボードの後ろに背面の画面が透けて見えないよう、下を同じ色で埋める */dialog.typ{top:0;bottom:auto;margin:0 auto;height:100%;max-height:none;border-radius:0}dialog.typ form{align-content:start;padding-bottom:60vh}dialog.cpn .pe-hd{display:none}/* cpo＝野菜の一覧を開いている間（見えている範囲に重ねる。上端と高さは place）、cpn＝上の帯をしまう */
 body:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=file],[type=color]),textarea):focus) nav{display:none}#f-zz[hidden]{display:none}.cp-host{position:relative}.cp-list.cp-fl{position:absolute;left:0;right:0;bottom:calc(100% + 4px);margin:0;max-height:calc(5 * (1.35em + 12px) + 2px);z-index:7}.cpw{display:block!important}.cpw>:not(.cpme):not(.cp-list){display:none!important}
 dialog::backdrop{background:rgb(0 0 0/.45)}
 /* 画面（ダイアログ）は縦だけスクロールし、端まで来ても背面のページを動かさない */
@@ -2391,7 +2391,7 @@ function bgLock(){const on=!!document.querySelector('dialog[open]'),b=document.b
  if(on&&lockY==null){lockY=scrollY;Object.assign(b,{position:'fixed',top:-lockY+'px',left:'0',right:'0'})}
  else if(!on&&lockY!=null){Object.assign(b,{position:'',top:'',left:'',right:''});scrollTo(0,lockY);lockY=null}}
 // 画面の外（暗くなっている所）をタップしたら閉じる。押し始めも外だったときだけ（中で文字を選んで外で離した時は閉じない）
-function tapOutside(d,fn){let down=false;const out=e=>{if(e.target!==d)return false;const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+function tapOutside(d,fn){let down=false;const out=e=>{if(e.target!==d||d.classList.contains('cpo'))return false;/* 野菜の一覧を開いている間は、外を押しても一覧を閉じるだけ */const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
  d.addEventListener('pointerdown',e=>{down=out(e)});d.addEventListener('click',e=>{if(down&&out(e))fn();down=false})}
 tapOutside(dlg,()=>dlg.close());dlg.addEventListener('close',bgLock);
 let cpClose=()=>{};
