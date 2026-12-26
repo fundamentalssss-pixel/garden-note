@@ -223,7 +223,7 @@ nav a svg{width:24px;height:24px}
 nav a[aria-current=page]{color:var(--leaf);font-weight:900}
 .camb svg{width:20px;height:20px;vertical-align:-4px}
 dialog{border:0;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--card);color:var(--ink);max-height:92%}
-dialog.cpo{bottom:auto;max-height:none;margin:0 auto;border-radius:0}dialog.kbo{top:auto;margin:0 auto}dialog.cpn .pe-hd{display:none}/* cpo＝野菜の一覧を開いている間（見えている範囲に重ねる。上端と高さは place）、cpn＝上の帯をしまう */
+dialog.cpo{bottom:auto;max-height:none;margin:0 auto;border-radius:0}dialog.kbo{bottom:auto;margin:0 auto}dialog.cpn .pe-hd{display:none}/* cpo＝野菜の一覧を開いている間（見えている範囲に重ねる。上端と高さは place）、cpn＝上の帯をしまう */
 body:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=file],[type=color]),textarea):focus) nav{display:none}#f-zz[hidden]{display:none}.cp-host{position:relative}.cp-list.cp-fl{position:absolute;left:0;right:0;bottom:calc(100% + 4px);margin:0;max-height:calc(5 * (1.35em + 12px) + 2px);z-index:7}.cpw{display:block!important}.cpw>:not(.cpme):not(.cp-list){display:none!important}
 dialog::backdrop{background:rgb(0 0 0/.45)}
 /* 画面（ダイアログ）は縦だけスクロールし、端まで来ても背面のページを動かさない */
@@ -2504,7 +2504,7 @@ const cropPick=(id,sel,{name='',empty='',ph='',noEtc=false}={})=>`<span class="c
  const KB=8;// 欄とキーボードの間のすき間。iPhone の自動入力の帯（鍵・カード・現在地）は見えている範囲（visualViewport）の外にあるので含めない（含めると欄が帯より70px ほど上で止まっていた）
  const vis=()=>{const vv=window.visualViewport;return{top:vv?vv.offsetTop:0,bot:vv?vv.offsetTop+vv.height:innerHeight}};
  const place=inp=>{const L=list(inp),dg=inp.closest('dialog');if(L.hidden||!dg||tap)return;/* 一覧に指が触れている間は動かさない（離した時に合わせる） */
-  const{top,bot}=vis(),H=bot-top,hd=dg.querySelector('.pe-hd');dg.classList.add('cpo');dg.classList.remove('cpn','kbo');dg.style.bottom=dg.style.maxHeight='';dg.style.top=top+'px';dg.style.height=H+'px';
+  const{top,bot}=vis(),H=bot-top,hd=dg.querySelector('.pe-hd');dg.classList.add('cpo');dg.classList.remove('cpn','kbo');dg.style.maxHeight='';dg.style.top=top+'px';dg.style.height=H+'px';
   const F=inp.getBoundingClientRect().bottom-L.getBoundingClientRect().bottom,room=()=>H-(hd?.offsetHeight||0)-F-2*KB;// F＝一覧の下から欄の下まで（見出しと欄）
   if(room()<200)dg.classList.add('cpn');// 一覧の場所が足りない（小さい画面でキーボードが出た時）は、上の帯（閉じる・保存）もしまう
   L.style.height=L.style.maxHeight=Math.round(Math.max(60,Math.min(360,room())))+'px';
@@ -2520,12 +2520,14 @@ const cropPick=(id,sel,{name='',empty='',ph='',noEtc=false}={})=>`<span class="c
  document.addEventListener('focusout',()=>setTimeout(()=>{const vv=window.visualViewport;if(vv&&vv.offsetTop>1&&!(vv.scale>1.01)&&document.querySelector('dialog[open]')&&!document.querySelector('input:focus,textarea:focus'))scrollTo(0,0)},400));
  // ほかの欄に入力している間も、ダイアログをキーボードのすぐ上の、見えている範囲に収める（下にはみ出すと、上の欄まで動かして戻れないことがあるため）。
  // 大きさが変わった時だけ、入力中の欄が見えるように中を動かす
- const kbFit=mv=>{const vv=window.visualViewport,a=document.activeElement,on=vv&&dlg.open&&!dlg.classList.contains('cpo')&&!(vv.scale>1.01)&&innerHeight-vv.height>120&&dlg.contains(a)&&a.matches('input,textarea');
-  if(!on){if(dlg.classList.contains('kbo')){dlg.classList.remove('kbo');dlg.style.bottom=dlg.style.maxHeight=''}return}
-  const{top,bot}=vis();dlg.classList.add('kbo');dlg.style.bottom=Math.max(0,innerHeight-bot)+'px';dlg.style.maxHeight=bot-top+'px';if(!mv)return;
+ // キーボードが出たかは、見えている範囲がいちばん高かった時（キーボードなし）と比べて決める。innerHeight は iPhone ではキーボードと一緒に縮むので使わない（使っていたら、実機でだけ働かなかった）
+ let full=0,fw=0;const seen=()=>{const vv=window.visualViewport;if(!vv)return;if(Math.abs(vv.width*(vv.scale||1)-fw)>2){fw=vv.width*(vv.scale||1);full=0}full=Math.max(full,vv.height)};seen();
+ const kbFit=mv=>{seen();const vv=window.visualViewport,a=document.activeElement,on=vv&&dlg.open&&!dlg.classList.contains('cpo')&&!(vv.scale>1.01)&&full-vv.height>120&&dlg.contains(a)&&a.matches('input,textarea');
+  if(!on){if(dlg.classList.contains('kbo')){dlg.classList.remove('kbo');dlg.style.top=dlg.style.maxHeight=''}return}
+  const{top,bot}=vis();dlg.classList.add('kbo');dlg.style.maxHeight=bot-top+'px';dlg.style.top=bot-Math.min(dlg.offsetHeight,bot-top)+'px';if(!mv)return;
   const r=a.getBoundingClientRect(),hi=Math.max(top,dlg.querySelector('.pe-hd')?.getBoundingClientRect().bottom||0)+8;if(r.top<hi)dlg.scrollTop-=hi-r.top;else if(r.bottom>bot-KB)dlg.scrollTop+=Math.min(r.bottom-bot+KB,r.top-hi)};
  window.visualViewport?.addEventListener('resize',()=>kbFit(true));window.visualViewport?.addEventListener('scroll',()=>kbFit(false));
- document.addEventListener('focusin',()=>setTimeout(()=>kbFit(true),0));document.addEventListener('focusout',()=>setTimeout(()=>kbFit(false),60));dlg.addEventListener('close',()=>kbFit(false));
+ document.addEventListener('focusin',()=>{setTimeout(()=>kbFit(true),0);for(const ms of[350,700])setTimeout(()=>kbFit(false),ms)});document.addEventListener('focusout',()=>setTimeout(()=>kbFit(false),60));dlg.addEventListener('close',()=>kbFit(false));
  // 開いたままの一覧をすべて閉じる（画面を開き直す時は open が先に呼ぶ。中身を入れ替えた後では閉じられず、重ねた形が残るため）
  cpClose=()=>{for(const L of document.querySelectorAll('dialog .cp-list:not([hidden])'))hide(L._inp);tap=null};
  // ダイアログを閉じたら、開いたままの一覧も閉じる
