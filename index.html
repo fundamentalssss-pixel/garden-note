@@ -2354,14 +2354,16 @@ function render(){
  const cal=view.querySelector('.cal'),now=view.querySelector('.cal th.now');
  if(cal&&now)cal.scrollLeft=Math.max(0,now.offsetLeft-cal.clientWidth/2);
 }
-addEventListener('hashchange',()=>{if(cur()!=='log')logSel=null;render();scrollTo(0,0)});
-// 下の「記録」を押したら、1つの野菜への絞り込みをやめて全体を出す
+// 先頭へ。画面がまだ動いている途中（日にちを押した後など）でも止まるよう、次の描画でももう一度合わせる
+const goTop=()=>{scrollTo(0,0);requestAnimationFrame(()=>{scrollTo(0,0);requestAnimationFrame(()=>scrollTo(0,0))})};
+addEventListener('hashchange',()=>{if(cur()!=='log')logSel=null;render();goTop()});
 // 下のメニュー：続けて押しても画面が拡大しないよう、1本指のタップはブラウザの2回押しの判定に渡さず、ここで切り替える（二本指の拡大はそのまま）
 {const nav=document.getElementById('nav');let s=null;
  nav.addEventListener('touchstart',e=>{const t=e.touches[0];s=e.touches.length===1?{x:t.clientX,y:t.clientY}:null},{passive:true});
  nav.addEventListener('touchcancel',()=>{s=null});
  nav.addEventListener('touchend',e=>{const t=e.changedTouches[0],o=s;s=null;if(!o||!e.cancelable||Math.hypot(t.clientX-o.x,t.clientY-o.y)>12)return;e.preventDefault();e.target.closest('a')?.click()},{passive:false})}
-document.querySelector('nav a[data-v=log]').addEventListener('click',()=>{const s=logSel;logSel=null;if(s&&cur()==='log'){render();scrollTo(0,0)}});
+// 下のメニュー：開いているタブをもう一度押すと先頭へ（別のタブへ移った時は hashchange で先頭から）。記録は、1つの野菜に絞っていても全体に戻す
+document.getElementById('nav').addEventListener('click',e=>{const v=e.target.closest('a')?.dataset.v;if(!v)return;const s=logSel;if(v==='log')logSel=null;if(v!==cur())return;if(v==='log'&&s)render();goTop()});
 // 設定の自由記入は、入力欄を離れたときに保存する
 view.addEventListener('change',e=>{if(e.target.id==='pf-note'){prof().note=e.target.value.trim();save();toast('保存しました',false)}});
 
