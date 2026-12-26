@@ -1708,20 +1708,21 @@ function vLog(){
    body=[...S.gardens.map(g=>[g.id,g.name]),['','そのほか']].map(([g,n])=>G[g]?`<h3 class="lg">${esc(n)}</h3><div class="list">${Object.entries(G[g]).map(([b,es])=>grpCard('b|'+g+'|'+b,b,g?'var(--soil)':'var(--mute)',es)).join('')}</div>`:'').join('')}
   else{const a=all();body=`<div class="list">${Object.entries(TYPES).map(([k,[n,col]])=>{const es=a.filter(e=>(e.l?e.l.type:e.x.k)===k);return es.length?grpCard('k|'+k,n,col,es):''}).join('')}</div>`}
   if(!body.replace('<div class="list"></div>',''))body=`<div class="empty">${y}年の記録はありません。上の「＋ 記録」から書けます。</div>`}
- // 収穫量：単位ごとに {野菜:[この年, 前の年]}。棒の長さは、同じ単位の中で比べる
- const tot={};for(const l of S.logs){const k=l.type==='harvest'&&+l.qty?[String(y),String(y-1)].indexOf(l.date.slice(0,4)):-1;if(k<0)continue;const g=l.u==='g',u=g?'kg':l.u||'kg';((tot[u]??={})[hvName(l,by[l.ref])]??=[0,0])[k]+=g?l.qty/1000:+l.qty}
- const us=HU.filter(u=>tot[u]),w=[0,1].map(k=>Object.values(tot.kg||{}).reduce((a,x)=>a+x[k],0)),pv=us.some(u=>Object.values(tot[u]).some(x=>x[1]));
+ // 収穫量：{野菜:{単位:[この年, 前の年]}}。比べるのは同じ野菜の前の年だけ（利用者の判断。ほかの野菜とは比べないので、量の順に並べず、棒の長さも行ごとに決める）
+ const tot={};let kg=0;for(const l of S.logs){const k=l.type==='harvest'&&+l.qty?[String(y),String(y-1)].indexOf(l.date.slice(0,4)):-1;if(k<0)continue;const g=l.u==='g',u=g?'kg':l.u||'kg',q=g?l.qty/1000:+l.qty;((tot[hvName(l,by[l.ref])]??={})[u]??=[0,0])[k]+=q;if(!k&&u==='kg')kg+=q}
+ // 出すのは、この年に収穫したか、この年に畑にあった野菜だけ（前の年だけ育てた野菜は出さない）。並びは野菜の一覧の順
+ const here=new Set(C.filter(c=>{const a=c.p&&!c.p.pend?c.p.planted:c.h?.from,z=c.h?.to;return a&&+a.slice(0,4)<=y&&a<=todayS()&&(!z||+z.slice(0,4)>=y)}).map(c=>hvName({crop:c.crop,ref:c.id},c)));
+ const at=n=>{const i=CROPS.findIndex(c=>c.n===n);return i<0?1e4:i},hvR=Object.entries(tot).filter(([n,t])=>here.has(n)||Object.values(t).some(x=>x[0])).sort((a,b)=>at(a[0])-at(b[0])||(a[0]<b[0]?-1:1)).flatMap(([n,t])=>Object.entries(t).sort((a,b)=>!!b[1][0]-!!a[1][0]).map(([u,[a,b]])=>({n,u,a,b}))),pv=hvR.some(r=>r.b);
  // 前の年の棒：細かい点線の囲み。左の辺は枠の外に出して見せない
  const pvBar=w=>`<svg class="pv"${w?` style="width:${w}"`:''} aria-hidden="true"><rect x="-4" y=".5" width="100%" height="15" rx="4"/></svg>`;
- // 一覧は単位で分けない（利用者の判断）。棒の長さだけ、同じ単位の中で比べる。並びは今年の棒の長い順、前の年だけのものは後ろ。単位を変えた野菜は、単位ごとの行を隣に並べる
- const hvL=()=>{const G={};for(const u of us){const mx=Math.max(...Object.values(tot[u]).flat());for(const[n,[a,b]]of Object.entries(tot[u]))(G[n]??=[]).push({n,u,a,b,p:a/mx*100,q:b/mx*100})}
-  const o=(x,y)=>y.p-x.p||y.q-x.q;return Object.values(G).map(g=>g.sort(o)).sort((x,y)=>o(x[0],y[0])).flat().map(({n,u,a,b,p,q})=>`<div><b>${esc(n).replace(/（[^（]*）$/,'<small>$&</small>')}</b><span class="hb2">${a?`<i style="width:${p}%"></i>`:''}${b?pvBar(`calc(${q}% + 3.5px)`):''}</span><span>${a?qtyT(a,u):'—'}${b?`<small>${qtyT(b,u)}</small>`:''}</span></div>`).join('')};
+ // 棒は前の年の量がある時だけ。長い方をいっぱいの長さにする
+ const hvL=()=>hvR.map(({n,u,a,b})=>{const m=Math.max(a,b);return `<div><b>${esc(n).replace(/（[^（]*）$/,'<small>$&</small>')}</b><span class="hb2">${a&&b?`<i style="width:${a/m*100}%"></i>`:''}${b?pvBar(`calc(${b/m*100}% + 3.5px)`):''}</span><span>${a?qtyT(a,u):'—'}${b?`<small>${qtyT(b,u)}</small>`:''}</span></div>`}).join('');
  return `<h2 class="hq">栽培日記${sel?'':'<button type="button" class="ghost hb" id="newlog">＋ 記録</button><button type="button" class="ghost hb" id="newtask">＋ 予定</button>'}${helpBtn('log','栽培日記の説明')}</h2>
- ${helpBox('log',helpL('記録と予定を入れる',['野菜を開き、「＋ 記録」「＋ 予定」を押します。','畑の見取り図で野菜を押しても、その野菜の日記が開きます。','場所だけの記録や、野菜を決めない予定は、題の横の「＋ 記録」「＋ 予定」から入れます。'])+helpL('見る・直す',['記録と予定が、日付順に並びます。','塗りつぶした丸は記録、白抜きの丸は予定です。','記録を押すと、日付や内容を直せます。','種まき・植え付け・収穫の日付を直すと、カレンダーの▲も動きます。','予定の「済」を押すと、今日の記録になります。','行わない予定は、「見送る」で消せます。'])+helpL('収穫量',['収穫を記録する時に、量と単位を入れます。単位は kg・本・個・カゴなどから選べます。','次からは、その野菜で最後に使った単位が最初に選ばれます。','記録の下の「収穫量」に、野菜ごとの1年分の合計が出ます。途中で単位を変えた野菜は、単位ごとに分けて集計します。','点線の棒と小さい数字は、前の年の量です。'])+helpL('カメラが真っ黒な時',['iPhone の「設定」→「プライバシーとセキュリティ」→「カメラ」を開きます。','お使いのブラウザ（Chrome など）をオンにしてください。']))}
+ ${helpBox('log',helpL('記録と予定を入れる',['野菜を開き、「＋ 記録」「＋ 予定」を押します。','畑の見取り図で野菜を押しても、その野菜の日記が開きます。','場所だけの記録や、野菜を決めない予定は、題の横の「＋ 記録」「＋ 予定」から入れます。'])+helpL('見る・直す',['記録と予定が、日付順に並びます。','塗りつぶした丸は記録、白抜きの丸は予定です。','記録を押すと、日付や内容を直せます。','種まき・植え付け・収穫の日付を直すと、カレンダーの▲も動きます。','予定の「済」を押すと、今日の記録になります。','行わない予定は、「見送る」で消せます。'])+helpL('収穫量',['収穫を記録する時に、量と単位を入れます。単位は kg・本・個・カゴなどから選べます。','次からは、その野菜で最後に使った単位が最初に選ばれます。','記録の下の「収穫量」に、野菜ごとの1年分の合計が出ます。途中で単位を変えた野菜は、単位ごとに分けて集計します。','点線の棒と小さい数字は、同じ野菜の前の年の量です。前の年に収穫がない野菜は、数字だけが出ます。','棒の長さは、同じ野菜の前の年と比べたものです。ほかの野菜とは比べられません。'])+helpL('カメラが真っ黒な時',['iPhone の「設定」→「プライバシーとセキュリティ」→「カメラ」を開きます。','お使いのブラウザ（Chrome など）をオンにしてください。']))}
  ${sel?'':`<div class="chips seg3">${[['crop','野菜ごと'],['bed','菜園ごと'],['type','作業ごと']].map(([k,n])=>`<button class="chip" data-lby="${k}" aria-pressed="${logBy===k}">${n}</button>`).join('')}</div>`}
  ${body}
- ${sel?'':`<h2>${y}年の収穫量${w[0]?`<small>重さの合計 ${qtyT(w[0],'kg')}</small>`:''}</h2>
- ${us.length?`${pv?`<p class="hvk"><i></i>${y}年${pvBar()}${y-1}年</p>`:''}<div class="hv">${hvL()}</div>`:'<div class="empty">収穫を記録すると、ここに野菜ごとの量が並びます。</div>'}`}`;
+ ${sel?'':`<h2>${y}年の収穫量${kg?`<small>重さの合計 ${qtyT(Math.round(kg*1e3)/1e3,'kg')}</small>`:''}</h2>
+ ${hvR.length?`${pv?`<p class="hvk"><i></i>${y}年${pvBar()}${y-1}年</p>`:''}<div class="hv">${hvL()}</div>`:'<div class="empty">収穫を記録すると、ここに野菜ごとの量が並びます。</div>'}`}`;
 }
 
 // ---- 画面：カレンダー
