@@ -329,7 +329,7 @@ textarea{min-height:90px;resize:vertical}
 .g3-m{display:flex;gap:2px;filter:drop-shadow(0 1px 1px rgb(0 0 0/.35))}.g3-m::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}.g3-m button{pointer-events:auto;position:relative;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#fff;color:#c62f1d;display:grid;place-items:center;font-size:17px;font-weight:900;line-height:1;cursor:pointer}.g3-m button::after{content:"";position:absolute;inset:-6px -1px}.g3-m svg{width:23px;height:23px}
 .g3-c{position:absolute;left:8px;bottom:8px;display:flex;gap:6px}.g3-c button{width:40px;height:40px;border:0;border-radius:12px;background:rgb(255 255 255/.86);color:#25331d;font-size:20px;font-weight:700;display:grid;place-items:center;padding:0;cursor:pointer}.g3-c button:nth-child(3){font-size:12px}.g3-c svg{width:22px;height:22px}
 .g3p{display:grid;gap:6px;margin:6px 0 10px}.g3d{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;align-items:center}.g3dt{display:flex;align-items:center;gap:8px;min-height:24px;white-space:nowrap;overflow:hidden}.g3dt button{border:1px solid var(--line);background:var(--card);border-radius:99px;font-size:12px;padding:2px 9px;min-height:24px;flex:none;cursor:pointer}.g3dt button[hidden]{display:none}.g3d .ghost{min-height:44px;padding:0 10px;display:grid;place-items:center}.g3d svg{width:22px;height:22px}.g3dd{display:grid;gap:0;font-size:13px;color:var(--mute);min-width:0}#g3dl{overflow:hidden;text-overflow:ellipsis}.g3d b{color:var(--ink);font-size:15px}.g3d input{padding:0;border:0;background:none;min-height:26px;height:26px;accent-color:var(--leaf)}
-.g3w,.g3s{margin:0;padding:0}.g3w .chip{flex:1;padding:0 4px;min-height:38px;font-size:13px}.g3s{margin-bottom:6px}.g3s .chip{min-height:34px;flex:1}
+.g3s{margin:0;padding:0}.g3s{margin-bottom:6px}.g3s .chip{min-height:34px;flex:1}
 .g3g{display:grid;gap:6px}.g3g b{font-size:14px}.g3g button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}.g3g small{color:var(--mute);font-size:12px;text-align:right}
 .gk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}.gk label{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px;margin:0;cursor:pointer;font-size:13px}.gk label:has(:checked){border-color:var(--leaf);background:color-mix(in srgb,var(--leaf) 12%,transparent)}.gk input{grid-row:1/3;width:18px;min-height:18px;margin:0;accent-color:var(--leaf)}.gk small{color:var(--mute);font-size:11px}
 .zoo{position:relative;border-radius:12px;overflow:hidden;margin:8px 0;min-height:200px}.zoo canvas{display:block}.zoo span{position:absolute;pointer-events:none;font-size:12px;font-weight:700;color:#26331d}.zb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1275,9 +1275,9 @@ function snapView(id){const x=(S.snaps||[]).find(s=>s.id===id);if(!x)return;cons
 // ---- 立体の菜園・設置物・前の畝の復元（描く部品は garden3d/）
 // Connects the app (index.html) to the 3D garden (garden3d.js). build.py puts it inside the app's own script, so it can see the app's functions.
 // which view was used last is kept on this device, apart from the garden's records
-let g3On = (() => { try { return localStorage.getItem('garden-note-view') !== 'flat'; } catch (e) { return true; } })(), g3Day = null, g3Wx = 'auto', g3Play = 0;
+let g3On = (() => { try { return localStorage.getItem('garden-note-view') !== 'flat'; } catch (e) { return true; } })(), g3Day = null, g3Wx = '', g3Play = 0;
 const GEAR = {tunnelV: ['トンネル（ビニール）', 60, '寒さよけ'], tunnelN: ['トンネル（防虫ネット）', 60, '虫よけ'], tunnelF: ['トンネル（不織布）', 50, '寒さ・霜よけ'], poles: ['まっすぐな支柱', 180, '1株に1本'], gassho: ['合掌の支柱', 180, '2列を上で交差'], trellis: ['きゅうりネット', 180, 'つるものを登らせる'], bird: ['鳥よけネット', 100, '畝をおおう']};
-const G3WX = {auto: '自動', sun: '晴れ', cloud: 'くもり', rain: '雨', snow: '雪'}, G3SEA = ['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'];
+const G3WX = {sun: '晴れ', cloud: 'くもり', rain: '雨', snow: '雪'}, G3SEA = ['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'];
 // the drawing parts are separate files; if any did not arrive (offline before they were kept), the app goes on with the plan from above
 const g3Ok = typeof G3 !== 'undefined' && typeof THREE !== 'undefined' && [...new Set(CROPS.map(c => c.b))].every(n => PLANTS[n]);
 const g3Use = () => g3Ok && g3On && !mode && fY === YEAR();
@@ -1414,12 +1414,16 @@ function g3BindBeds() {
   view.querySelectorAll('[data-g3ok]').forEach(b => b.onclick = () => keep(() => { const w = S.bedWait.find(w => w.id === b.dataset.g3ok); mutate(`「${w.bed.name}」を戻しました`, () => { for (const o of gBeds()) if (hit(fp(w.bed), fp(o))) bedDrop(o); S.beds.push({...w.bed, id: uid(), g: w.g, name: g3Name(w.bed.name, gBeds()), y0: w.y}); drop(w.id); bedSettle(); }); }));
 }
 
-// weather of the day: the app's own Open-Meteo data when it has it, else fine weather
-function g3WxOf(D) { if (g3Wx !== 'auto') return {k: g3Wx}; const w = S.loc && WX.loc === locKey() && WX.days[D], k = w && (D === todayS() && new Date().getHours() < 12 ? w.am || w.pm : w.pm || w.am); return k ? {k, real: 1} : {k: 'sun', none: 1}; }
-
-// ask for the month's weather once; draw again if it arrived
-const g3Got = {};
-function g3Load(D) { if (!S.loc || g3Wx !== 'auto' || g3Play) return; const k = locKey() + D.slice(0, 7); if (g3Got[k]) return; g3Got[k] = 1; const d = parse(D); loadWx(d.getFullYear(), d.getMonth()).then(() => { if (WX.days[g3D()]) g3Draw(); }); }
+// weather of the day: the app's own Open-Meteo data when it has it, else fine weather. Today = the morning's until noon, then the afternoon's.
+// g3Wx fixes the weather for the small pictures of old beds only
+function g3WxOf(D) { if (g3Wx) return {k: g3Wx}; const w = S.loc && WX.loc === locKey() && WX.days[D], k = w && (D === todayS() && new Date().getHours() < 12 ? w.am || w.pm : w.pm || w.am); return k ? {k, real: 1} : {k: 'sun', none: 1}; }
+// ask for the month's weather (loadWx itself keeps an answer for 3 hours); g3Tick draws again if it changed the picture
+const g3Got = {}, g3WxKey = () => { const D = g3D(), w = g3WxOf(D); return D + w.k + !!w.none; };
+let g3Shown = '';
+function g3Load(D) { if (!S.loc || g3Wx || g3Play) return; const k = locKey() + D.slice(0, 7); if (Date.now() - (g3Got[k] || 0) < 6e5) return; g3Got[k] = Date.now(); const d = parse(D); loadWx(d.getFullYear(), d.getMonth()).then(g3Tick); }
+// left open past noon or midnight, or brought back from the background: follow the weather
+function g3Tick() { if (document.hidden || g3Play || g3Wx || !view.querySelector('#g3at')) return; if (g3WxKey() !== g3Shown) g3Draw(); else g3Load(g3D()); }
+setInterval(g3Tick, 6e4); document.addEventListener('visibilitychange', g3Tick);
 
 let g3Seen = '';
 function g3Html() {
@@ -1427,14 +1431,13 @@ function g3Html() {
   const pc = d => Math.min(1, (parse(d) - parse(Y + '-01-01')) / 864e5 / max) * 100;
   return `<div class="map g3box"><div id="g3at"></div><div class="g3tp">${g3Top()}</div><div class="g3-c"><button type="button" data-g3z="1.5" aria-label="大きくする">＋</button><button type="button" data-g3z=".667" aria-label="小さくする">−</button><button type="button" data-g3z="0" aria-label="全体を見る">全体</button><button type="button" id="g3turn" aria-label="向きを変える。横になぞると回し続けます">${G3PIC.turn}</button></div></div>
   <div class="g3p"><div class="g3d"><button type="button" class="ghost" id="g3play" aria-label="早送り">${G3PIC.play}</button><div class="g3dd"><div class="g3dt"><span id="g3dl"></span><button type="button" id="g3now">今日に戻る</button></div><input type="range" id="g3day" min="0" max="${max}" value="${n}" aria-label="日にちを動かす"><span class="g3t" aria-hidden="true"><span>${g3Changes().map(c => `<i style="left:${pc(c.d)}%"></i>`).join('')}</span></span></div></div>
-  <div class="g3n" id="g3n"></div>
-  <div class="chips g3w" role="group" aria-label="天気">${Object.entries(G3WX).map(([k, t]) => `<button type="button" class="chip" data-g3w="${k}" aria-pressed="${k === g3Wx}">${t}</button>`).join('')}</div></div>`;
+  <div class="g3n" id="g3n"></div></div>`;
 }
 const G3PIC = {turn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/></svg>', play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>', stop: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'};
 const g3Where = g => { const b = bedOf(g.bed), p = g.plant && (S.plants.find(x => x.id === g.plant) || (S.past || []).find(x => x.id === g.plant)); return (b?.name || '') + (p ? '・' + nameB(p) : '全体'); };
 
 function g3Draw() { const at = view.querySelector('#g3at'); if (!at) return; if (G3.host.parentNode !== at) at.append(G3.host); if (!G3.set(g3Data())) { g3On = false; render(); toast('この端末では立体を表示できないため、真上からの図にしました。', false); return; }
-  const D = g3D(), d = parse(D), w = g3WxOf(D), t = todayS(); g3Load(D); view.querySelector('#g3dl').innerHTML = `<b>${d.getFullYear() !== YEAR() ? d.getFullYear() + '年' : ''}${d.getMonth() + 1}月${d.getDate()}日</b> ${D === t ? '今日' : D < t ? 'この日の畑' : '予定どおり育った場合'} ・ ${G3SEA[d.getMonth()]}${w.none ? '' : '・' + G3WX[w.k]}`;
+  const D = g3D(), d = parse(D), w = g3WxOf(D), t = todayS(); g3Shown = g3WxKey(); g3Load(D); view.querySelector('#g3dl').innerHTML = `<b>${d.getFullYear() !== YEAR() ? d.getFullYear() + '年' : ''}${d.getMonth() + 1}月${d.getDate()}日</b> ${D === t ? '今日' : D < t ? 'この日の畑' : '予定どおり育った場合'} ・ ${G3SEA[d.getMonth()]}${w.none ? '' : '・' + G3WX[w.k]}`;
   view.querySelector('#g3now').hidden = D === t;
   const ch = g3Changes().find(c => D >= c.d && D < addD(c.d, 14));
   view.querySelector('#g3n').innerHTML = ch ? `<em>${md(ch.d)}：${g3Diff(ch)}</em>` : '<small>橙の印＝畝が変わった日</small>'; }
@@ -1451,7 +1454,6 @@ function g3Bind() {
   const go = n => { g3Day = addD(YEAR() + '-01-01', +n); if (g3Day === todayS()) g3Day = null; g3Draw(); };
   $('#g3day').oninput = e => { g3Stop(); go(e.target.value); }; $('#g3now').onclick = () => keep(() => { g3Stop(); g3Day = null; });
   $('#g3play').onclick = () => { if (g3Play) return g3Stop(); const r = $('#g3day'); let n = g3Day ? +r.value : 0, l = 0; if (n >= +r.max) n = 0; $('#g3play').innerHTML = G3PIC.stop; const f = t => { if (!r.isConnected) { g3Play = 0; return; } if (t - l > 60) { l = t; n += 1.5; if (n > +r.max) return g3Stop(); r.value = Math.floor(n); go(Math.floor(n)); } g3Play = requestAnimationFrame(f); }; g3Play = requestAnimationFrame(f); };
-  view.querySelectorAll('[data-g3w]').forEach(b => b.onclick = () => { g3Wx = b.dataset.g3w; view.querySelectorAll('[data-g3w]').forEach(x => x.setAttribute('aria-pressed', x === b)); g3Draw(); });
 }
 function g3Stop() { if (g3Play) cancelAnimationFrame(g3Play); g3Play = 0; const b = view.querySelector('#g3play'); if (b) b.innerHTML = G3PIC.play; }
 
