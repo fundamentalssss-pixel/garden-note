@@ -1713,13 +1713,15 @@ function vLog(){
  const us=HU.filter(u=>tot[u]),w=[0,1].map(k=>Object.values(tot.kg||{}).reduce((a,x)=>a+x[k],0)),pv=us.some(u=>Object.values(tot[u]).some(x=>x[1]));
  // 前の年の棒：細かい点線の囲み。左の辺は枠の外に出して見せない
  const pvBar=w=>`<svg class="pv"${w?` style="width:${w}"`:''} aria-hidden="true"><rect x="-4" y=".5" width="100%" height="15" rx="4"/></svg>`;
- const hv=u=>{const L=Object.entries(tot[u]).sort((a,b)=>b[1][0]-a[1][0]||b[1][1]-a[1][1]),mx=Math.max(...L.flatMap(x=>x[1]));return`${us.length>1?`<h3 class="lg">${u==='kg'?'重さ（kg）':'「'+esc(u)+'」で数えたもの'}</h3>`:''}<div class="hv">${L.map(([n,[a,b]])=>`<div><b>${esc(n).replace(/（[^（]*）$/,'<small>$&</small>')}</b><span class="hb2">${a?`<i style="width:${a/mx*100}%"></i>`:''}${b?pvBar(`calc(${b/mx*100}% + 3.5px)`):''}</span><span>${a?qtyT(a,u):'—'}${b?`<small>${qtyT(b,u)}</small>`:''}</span></div>`).join('')}</div>`};
+ // 一覧は単位で分けない（利用者の判断）。棒の長さだけ、同じ単位の中で比べる。並びは今年の棒の長い順、前の年だけのものは後ろ。単位を変えた野菜は、単位ごとの行を隣に並べる
+ const hvL=()=>{const G={};for(const u of us){const mx=Math.max(...Object.values(tot[u]).flat());for(const[n,[a,b]]of Object.entries(tot[u]))(G[n]??=[]).push({n,u,a,b,p:a/mx*100,q:b/mx*100})}
+  const o=(x,y)=>y.p-x.p||y.q-x.q;return Object.values(G).map(g=>g.sort(o)).sort((x,y)=>o(x[0],y[0])).flat().map(({n,u,a,b,p,q})=>`<div><b>${esc(n).replace(/（[^（]*）$/,'<small>$&</small>')}</b><span class="hb2">${a?`<i style="width:${p}%"></i>`:''}${b?pvBar(`calc(${q}% + 3.5px)`):''}</span><span>${a?qtyT(a,u):'—'}${b?`<small>${qtyT(b,u)}</small>`:''}</span></div>`).join('')};
  return `<h2 class="hq">栽培日記${sel?'':'<button type="button" class="ghost hb" id="newlog">＋ 記録</button><button type="button" class="ghost hb" id="newtask">＋ 予定</button>'}${helpBtn('log','栽培日記の説明')}</h2>
- ${helpBox('log',helpL('記録と予定を入れる',['野菜を開き、「＋ 記録」「＋ 予定」を押します。','畑の見取り図で野菜を押しても、その野菜の日記が開きます。','場所だけの記録や、野菜を決めない予定は、題の横の「＋ 記録」「＋ 予定」から入れます。'])+helpL('見る・直す',['記録と予定が、日付順に並びます。','塗りつぶした丸は記録、白抜きの丸は予定です。','記録を押すと、日付や内容を直せます。','種まき・植え付け・収穫の日付を直すと、カレンダーの▲も動きます。','予定の「済」を押すと、今日の記録になります。','行わない予定は、「見送る」で消せます。'])+helpL('収穫量',['収穫を記録する時に、量と単位を入れます。単位は kg・本・個・カゴなどから選べます。','次からは、その野菜で最後に使った単位が最初に選ばれます。','記録の下の「収穫量」に、野菜ごとの1年分の合計が出ます。違う単位は足さずに、分けて並べます。','点線の棒と小さい数字は、前の年の量です。'])+helpL('カメラが真っ黒な時',['iPhone の「設定」→「プライバシーとセキュリティ」→「カメラ」を開きます。','お使いのブラウザ（Chrome など）をオンにしてください。']))}
+ ${helpBox('log',helpL('記録と予定を入れる',['野菜を開き、「＋ 記録」「＋ 予定」を押します。','畑の見取り図で野菜を押しても、その野菜の日記が開きます。','場所だけの記録や、野菜を決めない予定は、題の横の「＋ 記録」「＋ 予定」から入れます。'])+helpL('見る・直す',['記録と予定が、日付順に並びます。','塗りつぶした丸は記録、白抜きの丸は予定です。','記録を押すと、日付や内容を直せます。','種まき・植え付け・収穫の日付を直すと、カレンダーの▲も動きます。','予定の「済」を押すと、今日の記録になります。','行わない予定は、「見送る」で消せます。'])+helpL('収穫量',['収穫を記録する時に、量と単位を入れます。単位は kg・本・個・カゴなどから選べます。','次からは、その野菜で最後に使った単位が最初に選ばれます。','記録の下の「収穫量」に、野菜ごとの1年分の合計が出ます。途中で単位を変えた野菜は、単位ごとに分けて集計します。','点線の棒と小さい数字は、前の年の量です。'])+helpL('カメラが真っ黒な時',['iPhone の「設定」→「プライバシーとセキュリティ」→「カメラ」を開きます。','お使いのブラウザ（Chrome など）をオンにしてください。']))}
  ${sel?'':`<div class="chips seg3">${[['crop','野菜ごと'],['bed','菜園ごと'],['type','作業ごと']].map(([k,n])=>`<button class="chip" data-lby="${k}" aria-pressed="${logBy===k}">${n}</button>`).join('')}</div>`}
  ${body}
  ${sel?'':`<h2>${y}年の収穫量${w[0]?`<small>重さの合計 ${qtyT(w[0],'kg')}</small>`:''}</h2>
- ${us.length?`${pv?`<p class="hvk"><i></i>${y}年${pvBar()}${y-1}年</p>`:''}${us.map(hv).join('')}`:'<div class="empty">収穫を記録すると、ここに野菜ごとの量が並びます。</div>'}`}`;
+ ${us.length?`${pv?`<p class="hvk"><i></i>${y}年${pvBar()}${y-1}年</p>`:''}<div class="hv">${hvL()}</div>`:'<div class="empty">収穫を記録すると、ここに野菜ごとの量が並びます。</div>'}`}`;
 }
 
 // ---- 画面：カレンダー
@@ -3083,7 +3085,7 @@ function logForm(l,o={}){
   <div class="two"><label>種類<select id="l-type" name="type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}"${k===l.type?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>日付<input id="l-date" type="date" name="date" value="${l.date}" required></label></div>
   <div class="two"><label>野菜と場所<select id="l-ref" name="ref"${l.end?' disabled':''}>${cultOpts(l.ref,yOf(l.date),lone?esc(l.crop)+'（どの栽培か決めていない）':undefined)}</select></label>${CHEMQ}</div>
   <label id="l-bw">場所<select id="l-bed" name="bed"><option value="">畑全体</option>${bedOpts(l.bed||'-',yOf(l.date))}</select></label>
-  <div class="two" id="l-qw"><label>収穫量<input id="l-qty" type="number" inputmode="decimal" step="any" min="0" name="qty" value="${esc(l.qty)}"></label><label>単位<select id="l-u" name="u">${HU.map(u=>`<option>${u}</option>`).join('')}</select></label></div>
+  <div class="two" id="l-qw"><label>収穫量<input id="l-qty" type="number" inputmode="decimal" step="any" min="0" name="qty" value="${esc(l.qty)}"></label><label>単位<select id="l-u" name="u">${HU.map(u=>`<option>${u}</option>`).join('')}</select></label></div><p class="hint" id="l-um" style="margin:-4px 0 0" hidden></p>
   <p class="warn" id="l-wait"></p><div class="chem" id="l-chem"></div>
   <label>メモ<textarea id="l-text" name="text" placeholder="様子や気づいたこと">${esc(l.text)}</textarea></label>
   <label>写真<input id="l-photo" type="file" accept="image/*"></label><img id="l-prev" alt="" style="max-width:100%;max-height:340px;border-radius:10px;${imgSrc(photo)?'':'display:none'}" src="${esc(imgSrc(photo))}"><div id="l-st" hidden></div>
@@ -3107,8 +3109,11 @@ function logForm(l,o={}){
  ()=>{const $=s=>frm.querySelector(s),ty=$('#l-type'),rf=$('#l-ref'),dt=$('#l-date');
   const ph=photoBox($,l.id,()=>({c:cultOf(rf.value),date:dt.value||todayS()}),v=>photo=v);
   // 単位：量の入った記録を直す時はその単位。それ以外は、同じ野菜で最後に使った単位（なければ kg）。自分で選んだ後は変えない
-  const us=$('#l-u');let uFix=!!+l.qty;if(uFix)us.value=l.u||'kg';us.onchange=()=>uFix=true;
-  const uSet=()=>{if(uFix)return;const c=cultOf(rf.value),n=c&&hvName({crop:c.crop,ref:rf.value},c),L=n?S.logs.filter(x=>x.type==='harvest'&&+x.qty&&x.id!==l.id&&hvName(x)===n):[];us.value=L.reduce((a,x)=>!a||x.date>=a.date?x:a,null)?.u||'kg'};
+  const us=$('#l-u');let uFix=!!+l.qty;if(uFix)us.value=l.u||'kg';us.onchange=()=>{uFix=true;uMsg()};
+  const uLast=()=>{const c=cultOf(rf.value),n=c?hvName({crop:c.crop,ref:rf.value},c):lone&&!rf.value?hvName(l):'',x=n&&S.logs.filter(x=>x.type==='harvest'&&+x.qty&&x.id!==l.id&&hvName(x)===n).reduce((a,x)=>!a||x.date>=a.date?x:a,null);return x?x.u||'kg':''},ug=u=>u==='g'?'kg':u;
+  // 前と違う単位を選んだら知らせる（g と kg は足せるので知らせない）
+  const uMsg=()=>{const a=ty.value==='harvest'&&uLast(),m=$('#l-um');m.hidden=!(a&&ug(a)!==ug(us.value));m.textContent=m.hidden?'':`前は「${a}」で記録しています。収穫量の集計は、単位ごとにされます。`};
+  const uSet=()=>{if(!uFix)us.value=uLast()||'kg';uMsg()};
   const sh=()=>{ph.refresh();uSet();const c=cultOf(rf.value),hv=ty.value==='harvest';$('#l-qw').hidden=!hv;$('#l-finw').hidden=!(hv&&c?.st==='grow'&&!l.end);$('#l-bw').hidden=!!rf.value;$('#l-chem').hidden=$('#c-qw').hidden=ty.value!=='pest';
    const w=hv&&dt.value&&chemWait(c,l.id);$('#l-wait').textContent=w&&dt.value<w.d?`${w.n}を使ったので、収穫できるのは${dMd(w.d)}からです。`:'';if(ty.value==='pest')cb?cb.draw():cb=chemBox($('#l-chem'),$('#c-q'),l.chem,l.id,()=>({c:cultOf(rf.value),date:dt.value||todayS()}))};sh();ty.onchange=rf.onchange=sh;
   if(l.end)dt.addEventListener('change',ph.refresh);
