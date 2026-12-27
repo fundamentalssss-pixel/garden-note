@@ -301,7 +301,7 @@ textarea{min-height:90px;resize:vertical}
 .day i{width:8px;height:8px;border-radius:50%;display:block}
 .day i.sq{border-radius:2px;background:var(--leaf)}
 .task.rt-row .ic{background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)}.rt-row.rt-fin .ic{background:var(--line);color:var(--mute)}.rt-row .ic svg{width:22px;height:22px}.rt-row .t>span{display:block}.rt-tag{font-style:normal;font-size:11px;font-weight:700;margin-left:8px;padding:1px 7px;border-radius:999px;vertical-align:2px;border:1px solid var(--leaf);color:var(--leaf)}.rt-tag.dn{border-color:transparent;background:var(--line);color:var(--mute)}.rt-tag+.rt-tag{margin-left:4px}.rt-dt{color:var(--ink);font-weight:700}.rt-fin{opacity:.6}
-.rt-s{display:flex;align-items:center;gap:6px}.rt-s select{width:auto}.rt-bs{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}.rt-bs legend{font-size:13px;color:var(--mute);padding:0 4px}.rt-b{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}.rt-b input{width:auto;min-height:0}.rt-cp{display:grid;gap:10px}.rt-cp .rt-b{align-items:flex-start}.rt-cp .rt-b input{margin-top:4px}.rt-cp small{display:block;color:var(--mute);font-size:12px;line-height:1.5}
+.rt-s{display:flex;align-items:center;gap:6px}.rt-s select{width:auto}.rt-bs{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}.rt-bs legend{font-size:13px;color:var(--mute);padding:0 4px}.rt-b{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}.rt-b input{width:auto;min-height:0}.bk{display:grid;gap:8px}.bk h4{margin:0;font-size:15px}.bk-r{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.bk-r span{min-width:0}.bk-r small{display:block;color:var(--mute);font-size:13px;line-height:1.5}.bk-r .ghost{flex:none;min-width:96px;font-size:14px}.bk-r .ghost:disabled{opacity:.4}.rt-cp{display:grid;gap:10px}.rt-cp .rt-b{align-items:flex-start}.rt-cp .rt-b input{margin-top:4px}.rt-cp small{display:block;color:var(--mute);font-size:12px;line-height:1.5}
 .day i.ring{background:none;border:2px solid var(--tomato)}
 :root{--w-sun:light-dark(#ffe27a,#6e5c12);--w-cloud:light-dark(#cfd4d9,#474d53);--w-rain:light-dark(#a8dcf5,#1e5470);--w-snow:light-dark(#f4f7fc,#8a95a6);--w-none:var(--bg)}
 .day .dt{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:2px;width:100%;height:22px;white-space:nowrap}@media(max-width:374px){.day .dt{gap:1px}.day .dt b{font-size:13px}.day .dt small{font-size:9px}}
@@ -519,15 +519,11 @@ const imgTx=(mode,f)=>idb.then(db=>new Promise((ok,ng)=>{const t=db.transaction(
 const imgSrc=v=>!v?'':v.startsWith('img:')?IMG[v.slice(4)]||'':v;
 async function imgPut(blob,id=uid()+uid()){await imgTx('readwrite',s=>s.put(blob,id));if(IMG[id])URL.revokeObjectURL(IMG[id]);IMG[id]=URL.createObjectURL(blob);return 'img:'+id}
 const imgRefs=o=>[...(o.logs||[]).map(l=>l.photo),...(o.gardens||[]).map(g=>g.bg)].filter(v=>v&&v.startsWith('img:')).map(v=>v.slice(4));
-// 記録の中に直接入っている画像（data:）を写真の保存場所へ移す
-async function imgIn(o){const mv=async v=>v&&v.startsWith('data:')?imgPut(await (await fetch(v)).blob()):v;
- for(const l of o.logs||[])l.photo=await mv(l.photo);for(const g of o.gardens||[])g.bg=await mv(g.bg)}
 (async()=>{try{navigator.storage?.persist?.();// 空きが少ないときにブラウザが勝手に消さないよう頼む
  const used=new Set(imgRefs(S)),keys=await imgTx('readonly',s=>s.getAllKeys()),vals=await imgTx('readonly',s=>s.getAll());
  const del=[];keys.forEach((k,i)=>{if(used.has(k)||!loadedOK)IMG[k]=URL.createObjectURL(vals[i]);else del.push(k)});
  if(del.length)await imgTx('readwrite',s=>{for(const k of del)s.delete(k)});
- const j=JSON.stringify(S);await imgIn(S);if(JSON.stringify(S)!==j)save();
- if(keys.length||j.includes('"data:'))render()}catch(e){}})();
+ if(keys.length)render()}catch(e){}})();
 
 // ---- 取り消し
 let undoSnap=null,tt;
@@ -536,7 +532,8 @@ const T=document.getElementById('toast');
 // 通知をダイアログの中に出したまま、そのダイアログが閉じたら（保存して閉じるなど）、ページ側へ移して見えるようにする
 document.addEventListener('close',e=>{if(e.target.contains?.(T))document.body.appendChild(T)},true);
 function toast(msg,canUndo=true){(document.querySelector('dialog[open]')||document.body).appendChild(T);document.getElementById('tmsg').textContent=msg;document.getElementById('undo').style.display=canUndo?'':'none';T.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>T.classList.remove('on'),msg.length>40?11000:5000)}
-function mutate(msg,fn){undoSnap=JSON.stringify(S);fn();save();render();if(!S.bedNow)g3Track();if(msg)toast(msg)}
+// 保存できなかったときは、save の知らせを残す（msg で上書きしない）。保存できたら true
+function mutate(msg,fn){undoSnap=JSON.stringify(S);fn();const ok=save();render();if(!S.bedNow)g3Track();if(msg&&ok)toast(msg);return ok}
 document.getElementById('undo').onclick=()=>{if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;save();render()}T.classList.remove('on')};
 
 // ---- 計算
@@ -2438,7 +2435,7 @@ function vSettings(){
   ${cu.length?`<div class="my-l">${cu.map(n=>`<button class="my-i" data-my="${esc(n)}"><b>${esc(n)}</b><small>${esc(CM[n].from)}から</small></button>`).join('')}</div>`:''}
   <button class="ghost" id="cus-add">＋ オリジナルの作型を作る</button></div>`})()}
  <h2 class="hq">データ${helpBtn('data','データの説明')}</h2>
- ${helpBox('data',helpL('',['データは、この端末の中にだけ保存されます。','ほかの端末やブラウザには引き継がれません。','ときどきバックアップを書き出しておくと安心です。']))}
+ ${helpBox('data',helpL('',['データは、この端末の中にだけ保存されます。','ほかの端末やブラウザには引き継がれません。','ときどきバックアップを書き出しておくと安心です。','記録と写真は、別々のファイルになります。','写真は年ごとに分かれます。']))}
  <div class="row"><button class="ghost" id="backup">バックアップ・復元</button></div>`;
 }
 
@@ -3380,37 +3377,100 @@ async function bedClear(){const all=gBeds(),t=YEAR(),gn=S.gardens.find(g=>g.id==
    for(const p of S.plants.filter(p=>p.bed===b.id&&grow.includes(p)&&!p.pend))endCrop(p,todayS(),{quit:true,why:'畝の撤去'});
    S.plants=S.plants.filter(p=>p.bed!==b.id);
    if(bedY0(b)<t)b.y1=t-1;else S.beds=S.beds.filter(x=>x.id!==b.id)}})}// 今年より前の年の見取り図には残す
-function backupForm(){
- const n=new Set(imgRefs(S).filter(k=>IMG[k])).size;
- open(`<h3>バックアップ・復元</h3><p style="margin:0;font-size:14px;color:var(--mute)">「書き出す」でファイルを作って保存しておけば、別の端末やブラウザでも「読み込む」から復元できます。</p>
-  <label class="rt-b"><input type="checkbox" id="bk-img"${n?' checked':' disabled'}>写真も含める（${n?n+'枚':'写真はありません'}）</label>
-  <div class="row"><button type="button" class="ghost" id="bk-out">書き出す</button><button type="button" class="ghost" id="bk-in">読み込む</button></div>
-  <input type="file" id="bk-file" accept=".json,application/json,.txt,text/plain" hidden>`,
+// ---- バックアップ・復元
+// 「記録」（S 全部。見取り図の下絵も中に入れる）と「写真」（年ごと）を別々のファイルにする。写真のファイルは圧縮しない ZIP で、中はふつうの JPEG（名前の最後が写真の番号）
+const bkIds=y=>[...new Set(S.logs.filter(l=>l.photo?.startsWith('img:')&&l.date.slice(0,4)===y).map(l=>l.photo.slice(4)))];
+const bkMB=n=>n<1048576?Math.max(1,Math.round(n/1024))+'KB':(n/1048576).toFixed(1)+'MB';
+async function backupForm(){
+ let B={};try{const[k,v]=await Promise.all([imgTx('readonly',s=>s.getAllKeys()),imgTx('readonly',s=>s.getAll())]);k.forEach((x,i)=>B[x]=v[i])}catch(e){}
+ const ys=[...new Set(S.logs.filter(l=>l.photo?.startsWith('img:')).map(l=>l.date.slice(0,4)))].sort().reverse();
+ const row=(id,n,sub,off)=>`<div class="bk-r"><span><b>${n}</b><small>${sub}</small></span><button type="button" class="ghost" data-bk="${id}"${off?' disabled':''}>書き出す</button></div>`;
+ open(`<h3>バックアップ・復元</h3>
+  <div class="bk"><h4>書き出す</h4>
+  ${row('rec','記録','写真のほかのすべて')}
+  ${ys.map(y=>{const a=bkIds(y),h=a.filter(i=>B[i]),no=a.length-h.length;return row(y,y+'年の写真',(h.length?`${h.length}枚・${bkMB(h.reduce((n,i)=>n+B[i].size,0))}`:'')+(no?`${h.length?'<br>':''}端末にない写真 ${no}枚`:''),!h.length)}).join('')}</div>
+  <div class="bk"><h4>読み込む</h4><p class="hint" style="margin:0">書き出したファイルを選びます。まとめて選べます。1つずつなら、記録を先に読み込みます。</p>
+  <button type="button" class="ghost" id="bk-in">ファイルを選ぶ</button></div>
+  <input type="file" id="bk-file" accept=".json,.zip,application/json,application/zip" multiple hidden>`,
  ()=>{},
  ()=>{frm.querySelector('.pe-hd .primary')?.remove();
-  frm.querySelector('#bk-out').onclick=()=>backupOut(frm.querySelector('#bk-img').checked);
+  frm.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>bkGive(b,t=>b.dataset.bk==='rec'?bkRec():bkPhotos(b.dataset.bk,B,t)));
   const fi=frm.querySelector('#bk-file');frm.querySelector('#bk-in').onclick=()=>{fi.value='';fi.click()};
-  fi.onchange=()=>{if(fi.files[0])backupIn(fi.files[0])}});
+  fi.onchange=()=>{if(fi.files.length)backupIn([...fi.files])}});
 }
-// 書き出し：S をそのまま JSON に。写真を含めるときは images（番号 → data: の画像）を足す
-async function backupOut(withImg){
+// ファイルを作って渡す。スマホは共有の画面（「ファイルに保存」など）、パソコンや共有できないときはダウンロード
+// 共有の画面は押してすぐでないと開けない。作るのに時間がかかったときは、ボタンを「保存する」に変えて、もう一度押してもらう
+async function bkGive(b,make){
+ b.disabled=true;
+ try{const f=b._f||await make(t=>b.textContent=t);b._f=null;b.textContent='書き出す';
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){
+   try{await navigator.share({files:[f]});return}
+   catch(e){if(e.name==='AbortError')return;if(e.name==='NotAllowedError'){b._f=f;b.textContent='保存する';toast('ファイルができました。「保存する」を押してください',false);return}}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+  toast('書き出しました',false)}
+ catch(e){b._f=null;b.textContent='書き出す';toast('書き出せませんでした。端末の空き容量を確かめて、もう一度お試しください',false)}
+ finally{b.disabled=false}
+}
+// ファイル名は英数字だけ（日本語の名前は、ブラウザによって「download」に変わることがある）
+async function bkRec(){
  const o=JSON.parse(JSON.stringify(S));
- if(withImg){o.images={};for(const k of new Set(imgRefs(S))){const b=await imgTx('readonly',s=>s.get(k));if(b)o.images[k]=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)})}}
- const f=new File([JSON.stringify(o)],`garden-note_${todayS()}${withImg?'':'_nophoto'}.json`,{type:'application/json'});
- // ファイル名は英数字だけ（日本語の名前は、ブラウザによって「download」に変わることがある）
- // スマホは共有の画面（「ファイルに保存」など）を出す。パソコンや共有できないときはダウンロード
- if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
- const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
- toast('書き出しました',false);
+ for(const g of o.gardens||[])if(g.bg?.startsWith('img:')){const b=await imgTx('readonly',s=>s.get(g.bg.slice(4)));g.bg=b?await new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ng(r.error);r.readAsDataURL(b)}):''}
+ return new File([JSON.stringify(o)],`garden-note_${todayS()}.json`,{type:'application/json'});
 }
-// 読み込み：書き出したファイル（前の形の、文字を写したファイルも）。写真は写真の保存場所へ移してから入れ替える
-async function backupIn(file){
- let o;try{let t=(await file.text()).replace(/[“”„‟″＂]/g,'"');const a=t.indexOf('{'),b=t.lastIndexOf('}');o=JSON.parse(t.slice(a,b+1));if(!o.beds)throw 0}
- catch(e){toast('このファイルは読み込めませんでした',false);return}
- if(!await askBox('今のデータをこのファイルの中身に置き換えます。よろしいですか？',{ok:'置き換える',danger:true}))return;
- try{for(const[k,v]of Object.entries(o.images||{}))await imgPut(await (await fetch(v)).blob(),k);delete o.images;await imgIn(o)}
- catch(e){toast('写真を読み込めませんでした',false);return}
- dlg.close();mutate('復元しました',()=>{S=upgrade(renCrops(o));stdClear();cusSync();plansFix();nameAll()});
+async function bkPhotos(y,B,tick){
+ const L=bkIds(y).filter(i=>B[i]).map(i=>{const l=S.logs.find(l=>l.photo==='img:'+i);return{d:l.date,name:`${l.date}_${(l.crop||'畑').replace(/[\\/:*?"<>|]/g,'-')}_${i}.jpg`,blob:B[i]}}).sort((a,b)=>a.name<b.name?-1:1);
+ return new File([await zipMake(L,n=>tick(`${n}/${L.length}`))],`garden-note_photos_${y}.zip`,{type:'application/zip'});
+}
+const crc32=(()=>{const T=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?n>>>1^0xEDB88320:n>>>1;return n});return u=>{let c=~0;for(let i=0;i<u.length;i++)c=T[(c^u[i])&255]^c>>>8;return~c>>>0}})();
+// 圧縮しない ZIP を作る。L＝[{name, d:日付, blob}]。写真は1枚ずつ読み、全部を一度に読み込まない
+async function zipMake(L,tick){
+ const out=[],dir=[];let off=0,dl=0,n=0;
+ for(const{name,d,blob}of L){const u=new Uint8Array(await blob.arrayBuffer()),nm=new TextEncoder().encode(name),[Y,M,D]=d.split('-').map(Number),
+   // 日付・検査の数字・大きさ・名前の長さ（ファイルごとの頭と、最後の目次で同じ並び）
+   fill=(v,a)=>{v.setUint16(a,20,true);v.setUint16(a+2,0x800,true);v.setUint16(a+8,(Y-1980)<<9|M<<5|D,true);v.setUint32(a+10,c,true);v.setUint32(a+14,u.length,true);v.setUint32(a+18,u.length,true);v.setUint16(a+22,nm.length,true)},c=crc32(u),
+   h=new DataView(new ArrayBuffer(30)),e=new DataView(new ArrayBuffer(46));
+  h.setUint32(0,0x04034b50,true);fill(h,4);e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);fill(e,6);e.setUint32(42,off,true);
+  out.push(h,nm,blob);dir.push(e,nm);off+=30+nm.length+u.length;dl+=46+nm.length;if(++n%50===0)tick(n)}
+ const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,n,true);z.setUint16(10,n,true);z.setUint32(12,dl,true);z.setUint32(16,off,true);
+ return new Blob([...out,...dir,z]);
+}
+// ZIP の目次を読む。[{name, get()＝中身の Blob}]。端末で開いて圧縮し直されたもの（deflate）も読む。壊れていたら get() が失敗する
+async function zipRead(f){
+ const dv=async(a,b)=>new DataView(await f.slice(a,b).arrayBuffer()),ts=Math.max(0,f.size-65557),t=await dv(ts,f.size);
+ let p=t.byteLength-22;while(p>=0&&t.getUint32(p,true)!==0x06054b50)p--;if(p<0)throw Error('zip');
+ const at=t.getUint32(p+16,true),D=await dv(at,at+t.getUint32(p+12,true)),R=[];
+ for(let i=0;i+46<=D.byteLength&&D.getUint32(i,true)===0x02014b50;){
+  const m=D.getUint16(i+10,true),crc=D.getUint32(i+16,true),z=D.getUint32(i+20,true),nl=D.getUint16(i+28,true),off=D.getUint32(i+42,true);
+  R.push({name:new TextDecoder().decode(new Uint8Array(D.buffer,i+46,nl)),get:async()=>{const h=await dv(off,off+30),s=off+30+h.getUint16(26,true)+h.getUint16(28,true);let b=f.slice(s,s+z);
+   if(m===8)b=await new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();else if(m)throw Error('zip');
+   const u=await b.arrayBuffer();if(crc32(new Uint8Array(u))!==crc)throw Error('crc');return new Blob([u],{type:'image/jpeg'})}});
+  i+=46+nl+D.getUint16(i+30,true)+D.getUint16(i+32,true)}
+ return R;
+}
+// 読み込み：記録は今の中身と入れ替える。写真は、記録に出てくるのにこの端末にないものだけを足す
+async function backupIn(files){
+ const zips=[];let rec=null,nrec=0,bad=0;
+ for(const f of files){
+  try{if((await f.slice(0,2).text())==='PK')zips.push(await zipRead(f));else{const o=JSON.parse(await f.text());if(!Array.isArray(o.beds)||!Array.isArray(o.logs))throw 0;rec=o;nrec++}}catch(e){bad++}}
+ if(bad)return toast(files.length>1?`${bad}つのファイルを読み込めなかったので、何も変えていません`:'このファイルは読み込めませんでした',false);
+ if(nrec>1)return toast('記録のファイルは1つだけ選んでください',false);
+ if(rec){
+  if(!await askBox('今の記録を、このファイルの中身に置き換えます。よろしいですか？',{ok:'置き換える',danger:true}))return;
+  try{for(const g of rec.gardens||[])if(g.bg?.startsWith('data:'))g.bg=await imgPut(await (await fetch(g.bg)).blob())}catch(e){return toast('見取り図の下絵を保存できなかったので、何も変えていません',false)}
+  // 保存できなかったら（容量不足など）、前の記録に戻す
+  if(!mutate('',()=>{S=upgrade(renCrops(rec));stdClear();cusSync();plansFix();nameAll()})){S=JSON.parse(undoSnap);undoSnap=null;render();return dlg.close()}
+ }
+ const all=new Set(S.logs.filter(l=>l.photo?.startsWith('img:')).map(l=>l.photo.slice(4))),lack=()=>[...all].filter(i=>!IMG[i]).length;
+ const L=new Map();for(const e of zips.flat()){const id=e.name.match(/_([a-z0-9]+)\.jpg$/)?.[1];if(id&&!e.name.startsWith('__MACOSX')&&all.has(id)&&!IMG[id])L.set(id,e)}
+ // 100枚ずつまとめて読み、まとめて保存する
+ let add=0,ng=0;const Q=[...L];if(Q.length)dlg.close();
+ for(let i=0;i<Q.length;i+=100){if(Q.length>100)toast(`写真を読み込んでいます（${i}/${Q.length}）`,false);
+  const R=(await Promise.all(Q.slice(i,i+100).map(async([id,e])=>{try{return[id,await e.get()]}catch(x){ng++}}))).filter(Boolean);
+  try{await imgTx('readwrite',s=>{for(const[id,b]of R)s.put(b,id)});for(const[id,b]of R)IMG[id]=URL.createObjectURL(b);add+=R.length}catch(x){ng+=R.length}}
+ const n=lack(),msg=[rec&&'記録を復元しました',add&&`写真を${add}枚戻しました`,ng&&`${ng}枚は戻せませんでした（容量不足か、ファイルの傷み）`,
+  zips.length&&!add&&!ng&&(all.size&&!n?'写真はもうそろっています':'このファイルの写真に合う記録がありません。先に記録を読み込んでください'),
+  n&&(rec||add)&&!ng&&`あと${n}枚は、写真のファイルを読み込むと戻ります`].filter(Boolean).join('。');
+ dlg.close();render();toast(msg,!!rec);
 }
 
 // ---- 操作
