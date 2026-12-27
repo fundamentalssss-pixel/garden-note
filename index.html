@@ -267,7 +267,6 @@ textarea{min-height:90px;resize:vertical}
 .basic em{font-style:normal}
 .pf{display:grid;gap:6px;margin-bottom:14px}
 .pf b{font-size:16px}
-.pf small{font-size:13px;color:var(--mute);font-weight:400;margin-left:6px}
 .pfo{display:flex;flex-wrap:wrap;gap:6px}
 .pfo .chip[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);font-weight:700}
 .plan{display:grid;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
@@ -2372,12 +2371,11 @@ function vMonth(){
 }
 
 // ---- 画面：設定（めったに変えない情報と、育て方の好み）
-// 選択肢：[キー, 見出し, 複数選択か, [[値, 表示]...]]
+// 選択肢：[キー, 見出し, [[値, 表示]...]]
 const PROF=[
- ['method','栽培の方法',false,[['none','無農薬'],['organic','有機栽培'],['any','こだわらない']]],
- ['days','畑に出られる日',false,[['daily','ほぼ毎日'],['weekday','平日の朝や夕方'],['weekend','週末だけ'],['irregular','不定期']]],
- ['exp','家庭菜園の経験',false,[['new','はじめて'],['some','数年'],['long','長い']]],
- ['want','大事にしたいこと',true,[['easy','手間を少なく'],['yield','たくさん収穫'],['taste','味・品質'],['rare','珍しい品種'],['family','家族で楽しむ'],['save','費用を抑える']]]];
+ ['method','栽培の方法',[['none','無農薬'],['organic','有機栽培'],['any','こだわらない']]],
+ ['days','畑に出られる日',[['daily','ほぼ毎日'],['weekday','平日の朝や夕方'],['weekend','週末だけ'],['irregular','不定期']]],
+ ['exp','家庭菜園の経験',[['new','はじめて'],['some','数年'],['long','長い']]]];
 const prof=()=>S.prof||(S.prof={});
 function vSettings(){
  const P=prof();
@@ -2386,8 +2384,7 @@ function vSettings(){
  <div class="basic"><div><span>所在地</span><b>${S.loc?esc(S.loc.name):'<em class="late">未設定</em>'}</b></div><div><span>地域</span><b>${REGIONS[region()][0]}</b></div><button class="ghost" id="basic">変更</button></div>
  <h2 class="hq">栽培のスタイル${helpBtn('prof','栽培のスタイルの説明')}</h2>
  ${helpBox('prof',helpL('',['育て方や都合を登録しておけます。','当てはまるものを押して選びます。もう一度押すと外れます。','<b>栽培の方法</b>：防除の記録や予定に出る農薬が変わります。「無農薬」は農薬を選ぶ欄が出ません。「有機栽培」は有機JASの規格の表にある種類の農薬だけが出ます。前に付けた記録は変わりません。','<b>畑に出られる日</b>：「週末だけ」にすると、栽培計画の予定日が土日になります。「平日の朝や夕方」なら月〜金になります。自分で選んだ日付は変わりません。']))}
- ${PROF.map(([k,t,multi,opts])=>`<div class="pf"><b>${t}${multi?'<small>いくつでも</small>':''}</b><div class="pfo">${opts.map(([v,n])=>`<button class="chip" data-pk="${k}" data-pv="${v}" aria-pressed="${multi?(P[k]||[]).includes(v):P[k]===v}">${n}</button>`).join('')}</div></div>`).join('')}
- <div class="pf"><label for="pf-note"><b>そのほか（自由に）</b></label><textarea id="pf-note" placeholder="例：庭の東側は午後から日陰になる。腰が悪いので高畝が楽。">${esc(P.note||'')}</textarea></div>
+ ${PROF.map(([k,t,opts])=>`<div class="pf"><b>${t}</b><div class="pfo">${opts.map(([v,n])=>`<button class="chip" data-pk="${k}" data-pv="${v}" aria-pressed="${P[k]===v}">${n}</button>`).join('')}</div></div>`).join('')}
  <h2 class="hq">自分の目安${helpBtn('my','自分の目安の説明')}</h2>
  ${helpBox('my',helpL('',['栽培計画に最初に出る目安を、自分の経験に合わせて変えられます。','元の目安は、種苗会社などの情報を集めて作ったものです。','一覧にない野菜は、オリジナルの作型として追加できます。']))}
  ${(()=>{const ns=Object.keys(S.my||{}).filter(n=>CM[n]),ed=ns.filter(n=>!CM[n].cus),cu=ns.filter(n=>CM[n].cus);
@@ -2434,7 +2431,6 @@ addEventListener('hashchange',()=>{if(cur()!=='log')logSel=null;render();goTop()
 // 下のメニュー：開いているタブをもう一度押すと先頭へ（別のタブへ移った時は hashchange で先頭から）。記録は、1つの野菜に絞っていても全体に戻す
 document.getElementById('nav').addEventListener('click',e=>{const v=e.target.closest('a')?.dataset.v;if(!v)return;const s=logSel;if(v==='log')logSel=null;if(v!==cur())return;if(v==='log'&&s)render();goTop()});
 // 設定の自由記入は、入力欄を離れたときに保存する
-view.addEventListener('change',e=>{if(e.target.id==='pf-note'){prof().note=e.target.value.trim();save();toast('保存しました',false)}});
 
 // ---- 確認の小窓（ブラウザ標準の confirm・prompt の代わり。アプリ内のブラウザなど、標準の確認を出せない環境でも使えるように）
 // 選んだ結果を Promise で返す：入力なしなら true / false、入力あり（input に初期値）なら文字列 / null（キャンセル）。ほかのダイアログの上に重ねて出せる
@@ -3427,8 +3423,7 @@ view.addEventListener('click',e=>{
  else if(el=q('[data-snap]'))snapView(el.dataset.snap);
  else if(el=q('[data-gid]')){if(el.dataset.gid!==S.gid){S.gid=el.dataset.gid;noReset();if(noT==='edit')noT='rect';save();render()}}
  else if(el=q('#basic'))basicForm();
- else if(el=q('[data-pk]')){const P=prof(),k=el.dataset.pk,v=el.dataset.pv,multi=PROF.find(x=>x[0]===k)[2];
-  if(multi){const a=P[k]||[];P[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]}else P[k]=P[k]===v?'':v;
+ else if(el=q('[data-pk]')){const P=prof(),k=el.dataset.pk,v=el.dataset.pv;P[k]=P[k]===v?'':v;
   save();const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('#ai'))aiForm();
  else if(el=q('[data-plant]'))plantForm(S.plants.find(x=>x.id===el.dataset.plant));
