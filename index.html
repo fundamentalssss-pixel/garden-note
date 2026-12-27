@@ -579,12 +579,16 @@ const cultOf=(id,L=cults())=>id?L.find(c=>c.ids.includes(id)):null;
 // 呼び名の自動入力：同じ野菜（区分も同じ）を同じ年に2つ以上育てる時、空欄の呼び名に「トマト①」「トマト②」…を入れる（畝①と同じく、使われていない小さい番号から）
 // 計画・作付けを保存した時に入れて、その後は変えない。1つだけの時と、ほかがすべて自分で付けた名前の時は空欄のまま。番号は区分をまたいで重ならない（見取り図では区分を出さないため）
 // autoNames(me,L,last)＝入れる名前 [[栽培,名前]…]。me＝保存する栽培、last＝me を最後の番号にする（新しい計画）
-const cYrs=c=>{const J=c.r?planJs(c.r):[];if(J.length){const a=[...J,...hRun(CM[c.r.crop],c.r.h[0])];return[c.r.y+Math.floor(Math.min(...a)/36),c.r.y+Math.floor(Math.max(...a)/36)]}return c.p?pYrs(c.p):c.h?[+c.h.from.slice(0,4),+c.h.to.slice(0,4)]:[c.r.y,c.r.y]};
+const cYrs=c=>{const e=c.st==='done'&&(c.h?.to||c.r?.quit?.d);if(e){const z=+e.slice(0,4);return[Math.min(c.r?.y??z,c.h?+c.h.from.slice(0,4):z),z]}/* 終えた栽培は、実際に終えた年まで */const J=c.r?planJs(c.r):[];if(J.length){const a=[...J,...hRun(CM[c.r.crop],c.r.h[0])];return[c.r.y+Math.floor(Math.min(...a)/36),c.r.y+Math.floor(Math.max(...a)/36)]}return c.p?pYrs(c.p):c.h?[+c.h.from.slice(0,4),+c.h.to.slice(0,4)]:[c.r.y,c.r.y]};
 function autoNames(me,L,last){const b=CM[me?.crop]?.b;if(!b||me.crop===ETC)return[];const[y0,y1]=cYrs(me),near=(L.includes(me)?L:[...L,me]).filter(c=>c===me||CM[c.crop]?.b===b&&(([a,z])=>a<=y1&&z>=y0)(cYrs(c)));
  const same=near.filter(c=>c.crop===me.crop),blank=same.filter(c=>!c.name);if(!blank.length||blank.length<2&&!same.some(c=>isAutoN(c.name,b)))return[];
  const at=c=>c===me&&last?1e9:c.r&&planJs(c.r).length?c.r.y*36+Math.min(...planJs(c.r)):(d=>+d.slice(0,4)*36+junOf(d))((c.p?.planted)||c.h?.from||'9999-01-01'),used=new Set(near.map(c=>c.name));let n=1;
  return blank.map(c=>[c,at(c)]).sort((x,y)=>x[1]-y[1]).map(([c])=>{while(used.has(b+circ(n)))n++;return[c,b+circ(n++)]})}
 function nameFill(id,last){const L=cults();for(const[c,n]of autoNames(cultOf(id,L),L,last))for(const x of[c.r,c.p,c.h])if(x)x.name=n}
+// 開いた時・バックアップを読み込んだ時に、前からある空欄の呼び名にもまとめて入れる。入れたら true
+function nameAll(){const by={};let hit=false;for(const c of cults())(by[CM[c.crop]?.b]??=[]).push(c);
+ for(const L of Object.values(by))if(L.length>1)for(const me of L)if(!me.name)for(const[c,n]of autoNames(me,L)){hit=true;c.name=n;for(const x of[c.r,c.p,c.h])if(x)x.name=n}
+ return hit}
 // 野菜を変えた時に、前の野菜の自動の呼び名が残らないようにする
 const nameOk=(n,crop)=>CROPS.some(c=>c.b!==CM[crop]?.b&&isAutoN(n,c.b))?'':n;
 const cBed=c=>c.p?bedOf(c.p.bed)?.name||'':c.h?.bn||'',cGid=c=>c.p?bedOf(c.p.bed)?.g:c.h?.g;
@@ -2067,11 +2071,8 @@ function calRows(all,yr){
  if(all)for(const c of CROPS)if(!c.etc&&!rows.some(x=>x.crop===c.n))rows.push({key:'crop:'+c.n,crop:c.n,pl:stdJ(c),st:'std'});
  const ord=Object.fromEntries(CROPS.map((c,i)=>[c.n,i])),first=x=>Math.min(99,...(x.span?[x.span[0]]:[]),...x.pl.s,...x.pl.p);
  rows.sort((a,b)=>ord[a.crop]-ord[b.crop]||first(a)-first(b));
- const cnt={},idx={},nmOf=x=>x.r?.name||x.plant?.name||x.past?.name||'',used=new Set(rows.map(nmOf));rows.forEach(x=>{if(!nmOf(x))cnt[x.crop]=(cnt[x.crop]||0)+1});
- // 呼び名の自動入力ができる前の、空欄のままの計画には、見せる時だけ番号を付ける
- const spare=b=>{let n=idx[b]||1;while(used.has(b+circ(n)))n++;idx[b]=n+1;return b+circ(n)};
  // main＝表の大きい字（呼び名。なければ野菜名）、sub＝小さい字（区分。呼び名があれば野菜名から）、label＝一覧用の続けた名前
- rows.forEach(x=>{const c=CM[x.crop],nm=nmOf(x)||(!c.etc&&cnt[x.crop]>1?spare(c.b):''),au=isAutoN(nm,c.b);
+ rows.forEach(x=>{const c=CM[x.crop],nm=x.r?.name||x.plant?.name||x.past?.name||'',au=isAutoN(nm,c.b);
   x.main=(x.r&&isFav(x.crop)?'★':'')+(nm||c.b);const stt=x.st==='done'?(x.r?.quit||x.past?.quit?'×中止':'✓完了'):x.st==='todo'&&x.r?.sown&&!x.placed?'育苗中':'';x.sub=(stt?stt+' ':'')+(nm&&!au?c.n:varPart(c));x.label=c.etc?nm||x.crop:au?nm+varPart(c):x.crop+(nm?' '+nm:'')});
  return rows;
 }
@@ -3408,7 +3409,7 @@ async function backupIn(file){
  if(!await askBox('今のデータをこのファイルの中身に置き換えます。よろしいですか？',{ok:'置き換える',danger:true}))return;
  try{for(const[k,v]of Object.entries(o.images||{}))await imgPut(await (await fetch(v)).blob(),k);delete o.images;await imgIn(o)}
  catch(e){toast('写真を読み込めませんでした',false);return}
- dlg.close();mutate('復元しました',()=>{S=upgrade(renCrops(o));stdClear()});
+ dlg.close();mutate('復元しました',()=>{S=upgrade(renCrops(o));stdClear();cusSync();plansFix();nameAll()});
 }
 
 // ---- 操作
@@ -3491,6 +3492,7 @@ view.addEventListener('click',e=>{
  else if(el=q('[data-my]'))myForm(el.dataset.my);
 });
 if(!loadedOK)g3Sample();render();g3Track();
+if(nameAll()){if(loadedOK)save();render()}
 // オフラインでも開けるようにする（自分のサイトで公開したときだけ動く）
 // 入力欄には自動入力（パスワード・カード・住所など）を出さないよう、すべてに autocomplete="off" を付ける（あとから描いた欄も）
 const acOff=()=>{for(const e of document.querySelectorAll('input:not([autocomplete]),textarea:not([autocomplete])'))e.setAttribute('autocomplete','off')};
