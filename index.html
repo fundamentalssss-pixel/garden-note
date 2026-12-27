@@ -48,7 +48,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .done{flex:none;min-width:64px;min-height:44px;border-radius:12px;border:0;background:var(--leaf);color:var(--bg);font-weight:700}
 .ghost{background:none;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px}
 .ghost.br2{flex:none;text-align:center;line-height:1.25;padding:4px 12px}
-#l-st{display:grid;gap:8px;justify-items:start}#l-st[hidden]{display:none}.stc{flex-wrap:wrap;margin:0;padding:0}
+#l-st{display:grid;gap:8px;justify-items:start}#l-st[hidden]{display:none}.st-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.st-b .ghost{font-size:14px;white-space:nowrap}.st-b .kq,.st-b #l-lock{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px}.st-b svg{width:18px;height:18px}.st-b #l-lock[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff;font-weight:700}.st-b .kq{color:var(--mute)}.st-b .kq[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}#l-st .kh{margin:0;justify-self:stretch}.stc{flex-wrap:wrap;margin:0;padding:0}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px;color:var(--mute);text-align:center}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .primary{background:var(--tomato);color:#fff;border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:700}
@@ -790,6 +790,8 @@ const PIC=Object.fromEntries(Object.entries({
  cam:'<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
  reset:'<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
  star:'<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ unlock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5"/>',
  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><path d="M12 17h.01"/>',
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
@@ -3111,28 +3113,41 @@ function stampImg(im,max,q,{nm,ls,wx}){const k=Math.min(1,max/Math.max(im.natura
   x.fillStyle='#fff';x.textBaseline='alphabetic';x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=z*.3;font(z,500);ls.forEach((t,i)=>x.fillText(t,pd,by-lh*(ls.length-1-i)));if(nm){font(nz,700);x.fillText(nm,pd,ls.length?by-lh*(ls.length-1)-z*1.55:by)}
   if(wx){font(c,400);x.textAlign='right';x.fillStyle='rgba(255,255,255,.85)';x.fillText('Open-Meteo',W-pd,dn?H-pd*.7:by)}}
  return new Promise((ok,ng)=>cv.toBlob(b=>b?ok(b):ng(),'image/jpeg',q))}
-// 記録の画面の写真の欄。get()＝{c:栽培, date}、set(値)＝記録に残す写真。refresh（日付や野菜を変えたら呼ぶ）と load（写真を入れる）を返す
-// 日記には文字入りの小さい写真（長辺640）を残す。大きい写真（長辺3000まで）は、押したときだけ作って保存の画面へ渡す
-function photoBox($,not,get,set){let im=null,id='',n=0,big=null;const box=$('#l-st'),pv=$('#l-prev');
+// 記録の画面の写真の欄。get()＝{c:栽培, date}、set(値)＝記録に残す写真。refresh（日付や野菜を変えたら呼ぶ）・load（写真を入れる）・after（記録を保存したら呼ぶ）を返す
+// 日記には文字入りの小さい写真（長辺640）を残す。大きい写真（長辺3000まで）は、「大きい写真を保存」を押したときに作って保存の画面へ渡す
+// 「毎回保存」（prof().bigAuto）がオンなら、記録を保存したときにも同じことをする（after）。スマホの共有の画面は、押してすぐでないと開けないので、写真を入れた時に先に作っておく
+function photoBox($,not,get,set){let im=null,id='',n=0,big=null,saved=null;// big＝大きい写真（作っている途中も含む）、saved＝保存の済んだ big
+const box=$('#l-st'),pv=$('#l-prev');
  const vals=()=>stampVals(get().c,get().date,not);
  async function draw(){if(!im)return;const me=++n,v=vals();big=null;
-  box.innerHTML=`<div class="chips stc">${Object.keys(STAMP).filter(k=>v[k]).map(k=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${stampOn(k)}">${STAMP[k]}</button>`).join('')}</div><button type="button" class="ghost" id="l-big">大きい写真を保存</button>`;box.hidden=false;
-  try{const b=await stampImg(im,640,.7,stampLines(v));if(me!==n)return;await imgPut(b,id);if(me!==n)return;pv.src=IMG[id];pv.style.display='';if(!dlg.open)render()}catch(e){toast('写真を読み込めませんでした',false)}}
+  if(box.hidden){box.innerHTML=`<div class="chips stc"></div><div class="st-b"><button type="button" class="ghost" id="l-big">大きい写真を保存</button><button type="button" class="ghost" id="l-lock"></button>${helpBtn('big','大きい写真の保存の説明')}</div>${helpBox('big',helpL('',['日記に残るのは<b>小さい写真</b>です。大きい写真は、アプリの中には残りません。','大きい写真がほしいときは、<b>記録を保存する前に</b>「大きい写真を保存」を押してください。記録を保存した後では、保存できません。','スマホでは、続けて出る画面で「画像を保存」などを選ぶと、写真アルバムに入ります。','<b>毎回保存</b>：押して鍵をかけると、記録を保存するたびに、大きい写真の保存も始まります。もう一度押すと外れます。次に写真を入れた時も覚えています。']))}`;lockUi();box.hidden=false}
+  box.querySelector('.stc').innerHTML=Object.keys(STAMP).filter(k=>v[k]).map(k=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${stampOn(k)}">${STAMP[k]}</button>`).join('');
+  try{const b=await stampImg(im,640,.7,stampLines(v));if(me!==n)return;await imgPut(b,id);if(me!==n)return;pv.src=IMG[id];pv.style.display='';if(!dlg.open)render();else if(prof().bigAuto)mkBig().catch(()=>{})}catch(e){toast('写真を読み込めませんでした',false)}}
+ const lockUi=()=>{const b=$('#l-lock'),on=!!prof().bigAuto;b.setAttribute('aria-pressed',on);b.innerHTML=(on?PIC.lock:PIC.unlock)+'毎回保存'};
+ const mkBig=()=>{if(!big){const b=big=stampImg(im,3000,.9,stampLines(vals()));b.catch(()=>{if(big===b)big=null})}return big};
+ // 大きい写真を渡す。返り値＝'ok'｜'stop'（共有の画面を閉じた）｜'wait'（押してから時間がたち、開けなかった）｜'ng'（作れなかった）
+ async function sendBig(date=get().date){const g=mkBig();let b;try{b=await g}catch(x){return'ng'}
+  const f=new File([b],`garden_${date}.jpg`,{type:'image/jpeg'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(x){return x.name==='AbortError'?'stop':'wait'}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+  saved=g;return'ok'}
+ // 記録を保存した後：「毎回保存」なら大きい写真も渡す（同じ写真を保存ずみなら何もしない）。渡せなかったら、最後の機会なのでもう一度聞く
+ async function after(){if(!im||!prof().bigAuto||big&&saved===big)return;const d=get().date;let r=await sendBig(d);
+  while(r==='stop'||r==='wait'){if(!await askBox('記録は保存しました。\n大きい写真は、まだ保存していません。この画面を閉じると、保存できなくなります。',{ok:'大きい写真を保存',cancel:'保存しない'}))return;r=await sendBig(d)}
+  if(r==='ng')toast('記録は保存しましたが、大きい写真を作れませんでした',false)}
  // その日の気温がまだなければ取りに行き、取れたら入れ直す
  async function refresh(){draw();if(!im||!S.loc)return;const d=get().date,has=()=>WX.loc===locKey()&&WX.days[d];if(has())return;const[y,m]=d.split('-').map(Number),key=y+'-'+pad(m);
   await loadWx(y,m-1);for(let i=0;i<40&&wxBusy[key];i++)await new Promise(r=>setTimeout(r,250));if(has()&&im&&dlg.open&&box.isConnected&&get().date===d)draw()}
  box.onclick=async e=>{const t=e.target.closest('[data-st]');
   if(t){const o=new Set(prof().stampOff||[]),k=t.dataset.st;o.has(k)?o.delete(k):o.add(k);if(o.size)prof().stampOff=[...o];else delete prof().stampOff;save();return draw()}
+  if(e.target.closest('#l-lock')){if(prof().bigAuto)delete prof().bigAuto;else{prof().bigAuto=true;mkBig().catch(()=>{})}save();lockUi();return toast(prof().bigAuto?'記録を保存するたびに、大きい写真も保存します':'「毎回保存」を外しました',false)}
   if(!e.target.closest('#l-big'))return;
-  try{big??=await stampImg(im,3000,.9,stampLines(vals()))}catch(x){return toast('大きい写真を作れませんでした',false)}
-  const f=new File([big],`garden_${get().date}.jpg`,{type:'image/jpeg'});
-  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(x){if(x.name!=='AbortError')toast('準備ができました。もう一度「大きい写真を保存」を押してください',false)}return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
+  const r=await sendBig();if(r==='ng')toast('大きい写真を作れませんでした',false);else if(r==='wait')toast('準備ができました。もう一度「大きい写真を保存」を押してください',false)};
  const load=f=>{if(!f)return;const x=new Image(),u=URL.createObjectURL(f);
   x.onload=()=>{if(im)URL.revokeObjectURL(im.src);im=x;id=uid()+uid();set('img:'+id);refresh()};x.onerror=()=>{URL.revokeObjectURL(u);toast('写真を読み込めませんでした',false)};x.src=u};
  $('#l-photo').onchange=e=>load(e.target.files[0]);
  dlg.addEventListener('close',()=>{if(im){const u=im.src;setTimeout(()=>URL.revokeObjectURL(u),5000)}},{once:true});
- return{refresh,load}}
+ return{refresh,load,after}}
 // カメラを開いて撮り、撮った写真が入った記録の画面を出す（やめたら何も出さない）。ref＝どの栽培か
 const camOpen=fn=>{const f=document.getElementById('cam-f');f.value='';f.onchange=()=>{if(f.files[0])fn(f.files[0])};f.click()};
 function shoot(ref){camOpen(file=>logForm(null,{ref,file}))}
@@ -3141,7 +3156,7 @@ function shoot(ref){camOpen(file=>logForm(null,{ref,file}))}
 const hvName=(l,c=cultOf(l.ref))=>l.crop===ETC?logName(l,c):l.crop;
 function logForm(l,o={}){
  const isNew=!l;l=l||{date:o.date||todayS(),type:o.type||'note',ref:o.ref||logSel||'',bed:'',text:o.text||'',qty:'',chem:o.chem};
- let cb,photo=l.photo||'';const c0=cultOf(l.ref),yOf=d=>+String(d||todayS()).slice(0,4),lone=!isNew&&!c0&&l.crop;// lone＝どの栽培とも結びついていない記録
+ let cb,ph,photo=l.photo||'';const c0=cultOf(l.ref),yOf=d=>+String(d||todayS()).slice(0,4),lone=!isNew&&!c0&&l.crop;// lone＝どの栽培とも結びついていない記録
  open(`<h3>${isNew?'記録を書く':'記録を編集'}</h3>
   <label class="rt-b finw" id="l-finw"><input type="checkbox" id="l-fin"><span><b>完了</b>（この収穫で栽培を終える）</span></label>
   ${l.end?`<p class="hint" style="margin:0">この記録で${l.end==='quit'?'中止':'完了'}しています。日付を直すと、${l.end==='quit'?'×（中止）':'✓（完了）'}の日も変わります。</p>`:''}
@@ -3164,13 +3179,13 @@ function logForm(l,o={}){
   // 植えた記録を別の種類や別の野菜に変えると、その作付けの植えた記録がなくなる
   const own=!isNew&&isStart(l)&&S.plants.find(p=>p.id===l.ref&&!p.pend),lost=own&&!(st&&ref===own.id)&&!S.logs.some(x=>x!==l&&x.id!==l.id&&x.ref===own.id&&isStart(x));
   if(lost)return bad('この記録は、畑で栽培中の野菜を植えた日の記録です。種類や野菜は変えられません（日付は直せます）。');
-  const go2=()=>mutate(fin?`${nameB(c)}の栽培を完了しました`:isNew?'記録しました':'更新しました',()=>{let x;if(isNew){x={id:uid(),...n};S.logs.push(x);if(o.task)S.tasks=S.tasks.filter(k=>k.id!==o.task)}else{x=S.logs.find(q=>q.id===l.id);Object.assign(x,n);delete x.skip}
+  const go2=()=>{mutate(fin?`${nameB(c)}の栽培を完了しました`:isNew?'記録しました':'更新しました',()=>{let x;if(isNew){x={id:uid(),...n};S.logs.push(x);if(o.task)S.tasks=S.tasks.filter(k=>k.id!==o.task)}else{x=S.logs.find(q=>q.id===l.id);Object.assign(x,n);delete x.skip}
    if(go){const p=S.plants.find(q=>q.id===c.p.id);delete p.pend;p.planted=n.date}
-   if(fin)endCrop(S.plants.find(q=>q.id===c.p.id),n.date,{log:x})});
+   if(fin)endCrop(S.plants.find(q=>q.id===c.p.id),n.date,{log:x})});ph.after()};
   if(fin){askBox(`${label(c)}の栽培を完了しますか？\n\n・畑の配置から外します（${cBed(c)}のその場所が空きます）\n・${c.r?'栽培計画は「✓完了」になります':'カレンダーに「✓完了」と出ます'}\n・これからの予定は出なくなります\n・これまでの記録は残ります\n\nまだ収穫が続くなら、「完了」のチェックを外して保存してください。`,{ok:'完了する'}).then(y=>{if(y){dlg.close();go2()}});return false}
   go2()},
  ()=>{const $=s=>frm.querySelector(s),ty=$('#l-type'),rf=$('#l-ref'),dt=$('#l-date');
-  const ph=photoBox($,l.id,()=>({c:cultOf(rf.value),date:dt.value||todayS()}),v=>photo=v);
+  ph=photoBox($,l.id,()=>({c:cultOf(rf.value),date:dt.value||todayS()}),v=>photo=v);
   // 単位：量の入った記録を直す時はその単位。それ以外は、同じ野菜で最後に使った単位（なければ kg）。自分で選んだ後は変えない
   const us=$('#l-u');let uFix=!!+l.qty;if(uFix)us.value=l.u||'kg';us.onchange=()=>{uFix=true;uMsg()};
   const uLast=()=>{const c=cultOf(rf.value),n=c?hvName({crop:c.crop,ref:rf.value},c):lone&&!rf.value?hvName(l):'',x=n&&S.logs.filter(x=>x.type==='harvest'&&+x.qty&&x.id!==l.id&&hvName(x)===n).reduce((a,x)=>!a||x.date>=a.date?x:a,null);return x?x.u||'kg':''},ug=u=>u==='g'?'kg':u;
