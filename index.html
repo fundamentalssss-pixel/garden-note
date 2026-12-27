@@ -1586,7 +1586,7 @@ const stTag=c=>{if(c.st==='done')return c.quit?['×中止','q']:['✓完了','d'
 // 記録に付くもの：l.chem={id:登録番号, n:名前, ing:[成分], cn:登録の作物名, pest, dil:薄め方, amt:量, time:使える時期, max:この農薬の回数, how:使い方, at:場所, tot:[成分ごとの合計の回数], use:実際に使った量}（一覧にない農薬は n と use だけ）
 let NY=null,nyP=null;
 const nyLoad=()=>nyP??=fetch('nouyaku.json').then(r=>r.json()).then(d=>{const s=d.s,t=a=>a.map(i=>s[i]);
- return NY={d:d.d,p:d.p.map(([id,n,kind,form,ing,crop,tb])=>({id,n,kind,form,ing:t(ing),crop:Object.fromEntries(Object.entries(crop).map(([c,h])=>[c,t(h)])),
+ return NY={d:d.d,p:d.p.map(([id,n,kind,form,ing,crop,tb,org])=>({id,n,kind,form,org,ing:t(ing),crop:Object.fromEntries(Object.entries(crop).map(([c,h])=>[c,t(h)])),
   tb:Object.fromEntries(Object.entries(tb).map(([k,v])=>[s[k],v.map(([ps,...x])=>{const[dil,amt,time,max,how,at,...tot]=t(x);return{ps:t(ps),dil,amt,time,max,how,at,tot}})]))}))}}).catch(()=>nyP=null);
 const nyKey=x=>x.normalize('NFKC').toUpperCase().replace(/[ぁ-ん]/g,c=>String.fromCharCode(c.charCodeAt()+96)).replace(/[\s・ー-]/g,'');
 // その野菜での使い方：病害虫ごとに1つ
@@ -1640,10 +1640,12 @@ const NYEASY=[['全面土壌混和','畑全体の土に混ぜる'],['作条土�
 const nyEasy=x=>NYEASY.filter(([k])=>k.test(x||'')).map(([k,,v])=>`${k.exec(x)[0]}＝${v}`).join('、');
 // 記録・予定の画面の「防除」の欄：野菜（画面の「野菜と場所」）→病害虫→農薬の順に選ぶ。名前でも探せる。get()＝今の栽培と日付、plan＝予定の画面
 // ch＝今の中身（n があれば農薬を選んだ後、how などがあれば使い方も決まった後）、ps＝病害虫だけ選んだ時の名前
+// 設定の「栽培の方法」：none＝無農薬（農薬を選ばせない。病害虫と、農薬を使わない方法は出す）、org＝有機栽培（有機JASに合う農薬＝p.org だけ選ばせる）。前に付けた農薬はそのまま見せる
 // inp＝「野菜と場所」の横の「病害虫」の欄（CHEMQ）。選んだ病害虫の名前が入り、書き直すと選び直しになる。tab＝一覧で見ているもの（虫・病気）
 const CHEMQ='<label id="c-qw">病害虫<input id="c-q" placeholder="農薬名も可" autocomplete="off"></label>';
-function chemBox(box,inp,ch,id,get,plan){let q='',ps='',tab=0,byName=false,first=true;const $=s=>box.querySelector(s),dJ=d=>d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日');
- const src=()=>`<p class="hint"><a href="https://pesticide.maff.go.jp/" target="_blank" rel="noopener">農林水産省の農薬登録情報</a>（${NY?dJ(NY.d):''}時点）をもとに作成。${ch?.id?`<a href="https://pesticide.maff.go.jp/agricultural-chemicals/details/${+ch.id}" target="_blank" rel="noopener">最新の登録を見る</a>`:''}<br><b>使う前に必ず商品のラベルを確かめてください。</b></p>`;
+function chemBox(box,inp,ch,id,get,plan){const none=prof().method==='none',org=prof().method==='organic',can=p=>!none&&(!org||p.org);inp.placeholder=none?'名前や見た目':'農薬名も可';
+ let q='',ps='',tab=0,byName=false,first=true;const $=s=>box.querySelector(s),dJ=d=>d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日');
+ const src=()=>`<p class="hint"><a href="https://pesticide.maff.go.jp/" target="_blank" rel="noopener">農林水産省の農薬登録情報</a>（${NY?dJ(NY.d):''}時点）をもとに作成。${ch?.id?`<a href="https://pesticide.maff.go.jp/agricultural-chemicals/details/${+ch.id}" target="_blank" rel="noopener">最新の登録を見る</a>`:''}${org&&!ch?.n?'<br>設定の「有機栽培」に合わせて、<a href="https://www.maff.go.jp/j/jas/jas_kikaku/yuuki.html" target="_blank" rel="noopener">有機JASの規格</a>に合う農薬だけを出しています。':''}${none&&!ch?.n?'':'<br><b>使う前に必ず商品のラベルを確かめてください。</b>'}</p>`;
  const base=()=>CM[get().c?.crop]?.b||'',nm=()=>get().c?nameB(get().c):'',ofP=(p,pest)=>nyUses(p,base()).filter(u=>u.pest===pest);
  const uKey=u=>[u.cn,u.how,u.time,u.dil,u.amt,u.at].join('|'),bare=()=>({id:ch.id,n:ch.n,ing:ch.ing,...(ch.pest?{pest:ch.pest}:{}),...(ch.use?{use:ch.use}:{})});
  // 病害虫が決まったら、使い方が1つならそのまま入れる
@@ -1657,28 +1659,28 @@ function chemBox(box,inp,ch,id,get,plan){let q='',ps='',tab=0,byName=false,first
  // 1. 病害虫を選ぶ（名前を入れると、病害虫と農薬の両方から探す）
  function list(){const b=base(),k=nyKey(q),el=$('.chem-l');let h='';
   const old=$('.chem-p'),tb=$('.chips');old.hidden=tb.hidden=true;
-  if(NY&&k){const e=pests().filter(x=>nyKey(x[0]+(pestI(x[0])?.[1]||'')).includes(k)),p=NY.p.filter(p=>nyKey(p.n+' '+p.ing.join(' ')).includes(k)).sort((x,y)=>!!y.crop[b]-!!x.crop[b]);h=(e.length?'<h4>病害虫</h4>'+e.map(eB).join(''):'')+(p.length?'<h4>農薬</h4>'+p.map(pB).join(''):'')}
-  else if(NY){const us=[...new Set([...S.logs].sort((a,b)=>a.date<b.date?1:-1).map(l=>l.chem?.id).filter(Boolean))].map(i=>NY.p.find(p=>p.id===i)).filter(p=>p&&(!b||p.crop[b])).slice(0,3),e=pests();
+  if(NY&&k){const e=pests().filter(x=>nyKey(x[0]+(pestI(x[0])?.[1]||'')).includes(k)),p=NY.p.filter(p=>can(p)&&nyKey(p.n+' '+p.ing.join(' ')).includes(k)).sort((x,y)=>!!y.crop[b]-!!x.crop[b]);h=(e.length?'<h4>病害虫</h4>'+e.map(eB).join(''):'')+(p.length?'<h4>農薬</h4>'+p.map(pB).join(''):'')}
+  else if(NY){const us=[...new Set([...S.logs].sort((a,b)=>a.date<b.date?1:-1).map(l=>l.chem?.id).filter(Boolean))].map(i=>NY.p.find(p=>p.id===i)).filter(p=>p&&can(p)&&(!b||p.crop[b])).slice(0,3),e=pests();
    old.hidden=!us.length;old.innerHTML='<small>前に使った農薬</small>'+us.map(p=>`<button type="button" data-np="${p.id}">${esc(p.n)}</button>`).join('');old.onclick=onList;
    tb.hidden=!e.length;tb.innerHTML=['虫','病気'].map((t,i)=>`<button type="button" class="chip" data-tab="${i}" aria-pressed="${tab===i}">${t}</button>`).join('');tb.onclick=x=>{const t=x.target.closest('[data-tab]');if(t){tab=+t.dataset.tab;list();$('.chem-l').scrollTop=0}};
    h=e.filter(x=>x[2]===!!tab).map(eB).join('')}
-  if(k)h+=`<button type="button" data-nf><b>「${esc(q.trim())}」と記録する</b><small>一覧にない農薬として（使い方や回数は出ません）</small></button>`;
+  if(k&&!none)h+=`<button type="button" data-nf><b>「${esc(q.trim())}」と記録する</b><small>一覧にない農薬として（使い方や回数は出ません）</small></button>`;
   el.innerHTML=h;el.hidden=!h;el.onclick=onList}
  // 2. 農薬を選ぶ：農薬を使わない方法と、使える農薬
  function cand(){const i=pestI(ps),c=get().c,ill=pests().find(x=>x[0]===ps)?.[2],G=[[],[],[],[]];
-  for(const p of NY.p){const us=ofP(p,ps);if(!us.length)continue;const left=us.map(u=>{const n=chemCount({id:p.id,ing:p.ing,...u},c,id);return n.length?Math.min(...n.map(x=>x[2]-x[1]+1)):null}),l=left.includes(null)?null:Math.max(...left);G[nyWay(p,us[0])].push([p,us,l])}
+  for(const p of NY.p.filter(can)){const us=ofP(p,ps);if(!us.length)continue;const left=us.map(u=>{const n=chemCount({id:p.id,ing:p.ing,...u},c,id);return n.length?Math.min(...n.map(x=>x[2]-x[1]+1)):null}),l=left.includes(null)?null:Math.max(...left);G[nyWay(p,us[0])].push([p,us,l])}
   const row=([p,us,l])=>`<button type="button" data-np="${p.id}"><b>${esc(p.n)}</b><small>${esc([...new Set(us.map(u=>u.time))].filter(Boolean).join('／'))}</small>${l===null?'':l>0?`<small class="ok">あと${l}回使えます</small>`:'<small class="ng">決められた回数を使い終えています</small>'}</button>`;
   box.innerHTML=`<div class="chem-n"><div><b>${esc(ps)}</b>${i?`<small>${i[1]}</small>`:''}</div><button type="button" class="ghost" id="c-x">選び直す</button></div>
   <div class="chem-t"><h4>まず、農薬を使わない方法</h4><p>${i?i[2]:ill?'病気の葉や株は取り除き、畑に残さない。株の間をあけて、風通しをよくする。':'早めに見つけて取り除く。目の細かい網で覆う。'}</p>${i?'<small>参考：<a href="https://www.takii.co.jp/tsk/byogai/" target="_blank" rel="noopener">タキイ種苗 やさい症状診断</a></small>':''}</div>
-  <h4>${esc(nm())}に使える農薬</h4><div class="chem-l">${G.map((g,j)=>g.length?`<h4>${NYWAY[j]}</h4>`+g.sort((x,y)=>(y[2]===null||y[2]>0)-(x[2]===null||x[2]>0)).map(row).join(''):'').join('')}</div>
-  <p class="hint">農薬を使わないときは、選ばずに保存できます。</p>${src()}`;
+  ${none?'':`<h4>${esc(nm())}に使える農薬${org?'（有機JAS）':''}</h4>${org?'<p class="hint">有機JASでは、ほかの方法で防ぎきれないときだけ使えます。</p>':''}`}<div class="chem-l"${none?' hidden':''}>${G.map((g,j)=>g.length?`<h4>${NYWAY[j]}</h4>`+g.sort((x,y)=>(y[2]===null||y[2]>0)-(x[2]===null||x[2]>0)).map(row).join(''):'').join('')||'<p class="hint">この病害虫に使えるものは、一覧にありません。</p>'}</div>
+  ${none?'':'<p class="hint">農薬を使わないときは、選ばずに保存できます。</p>'}${src()}`;
   $('#c-x').onclick=()=>{ps='';inp.blur();draw()};$('.chem-l').onclick=onList}
  // 3. 選んだ農薬の使い方
  function draw(){const{c,date}=get(),b=base(),p=ch?.id&&NY?.p.find(p=>p.id===ch.id);
   if(ps&&NY&&!ch?.old&&!pests().some(x=>x[0]===ps)){if(first&&!ch)q=ps;ps=''}// 一覧にない病害虫の名前は、文字のまま欄に残す
   if(document.activeElement!==inp)inp.value=ch?.n?ch.pest||'':ps||q;
   if(!ch?.n){if(ps&&NY)return cand();
-   box.innerHTML=`<div class="chem-p"></div><div class="chips seg3"></div><div class="chem-l"></div>${!c?'<p class="hint">「野菜と場所」で野菜を選ぶと、病害虫から探せます。</p>':NY&&!b?'<p class="hint">この野菜は、病害虫の一覧からは探せません。</p>':''}${NY?src():nyP?'':'<p class="hint">農薬の一覧を読み込めませんでした。名前だけ記録できます。</p>'}`;return list()}
+   box.innerHTML=`<div class="chem-p"></div><div class="chips seg3"></div><div class="chem-l"></div>${!c?'<p class="hint">「野菜と場所」で野菜を選ぶと、病害虫から探せます。</p>':NY&&!b?'<p class="hint">この野菜は、病害虫の一覧からは探せません。</p>':''}${NY?src():nyP?'':`<p class="hint">${none?'病害虫':'農薬'}の一覧を読み込めませんでした。名前だけ記録できます。</p>`}`;return list()}
   const us=p?nyUses(p,b):[];
   // 野菜を変えたら、前の野菜での使い方は消す（同じ病害虫が使えれば残す）
   if(p&&!ch.old&&ch.pest){const o=ofP(p,ch.pest);if(!o.length){ch=bare();delete ch.pest}else if(!o.some(u=>uKey(u)===uKey(ch)))fill(p,ch.pest)}
@@ -2372,7 +2374,7 @@ function vMonth(){
 // ---- 画面：設定（めったに変えない情報と、育て方の好み）
 // 選択肢：[キー, 見出し, 複数選択か, [[値, 表示]...]]
 const PROF=[
- ['method','栽培の方法',false,[['organic','有機・無農薬'],['less','減農薬'],['any','こだわらない']]],
+ ['method','栽培の方法',false,[['none','無農薬'],['organic','有機栽培'],['any','こだわらない']]],
  ['days','畑に出られる日',false,[['daily','ほぼ毎日'],['weekday','平日の朝や夕方'],['weekend','週末だけ'],['irregular','不定期']]],
  ['exp','家庭菜園の経験',false,[['new','はじめて'],['some','数年'],['long','長い']]],
  ['want','大事にしたいこと',true,[['easy','手間を少なく'],['yield','たくさん収穫'],['taste','味・品質'],['rare','珍しい品種'],['family','家族で楽しむ'],['save','費用を抑える']]]];
@@ -2383,7 +2385,7 @@ function vSettings(){
  ${helpBox('basic',helpL('',['<b>所在地</b>：天気に使います。設定すると、カレンダーに毎日の天気と気温が出ます。','<b>地域</b>：種まき・収穫の時期の目安に使います。']))}
  <div class="basic"><div><span>所在地</span><b>${S.loc?esc(S.loc.name):'<em class="late">未設定</em>'}</b></div><div><span>地域</span><b>${REGIONS[region()][0]}</b></div><button class="ghost" id="basic">変更</button></div>
  <h2 class="hq">栽培のスタイル${helpBtn('prof','栽培のスタイルの説明')}</h2>
- ${helpBox('prof',helpL('',['育て方や都合を登録しておけます。','当てはまるものを押して選びます。もう一度押すと外れます。','<b>畑に出られる日</b>：「週末だけ」にすると、栽培計画の予定日が土日になります。「平日の朝や夕方」なら月〜金になります。自分で選んだ日付は変わりません。']))}
+ ${helpBox('prof',helpL('',['育て方や都合を登録しておけます。','当てはまるものを押して選びます。もう一度押すと外れます。','<b>栽培の方法</b>：防除の記録や予定に出る農薬が変わります。「無農薬」は農薬を選ぶ欄が出ません。「有機栽培」は有機JASの規格に合う農薬だけが出ます。前に付けた記録は変わりません。','<b>畑に出られる日</b>：「週末だけ」にすると、栽培計画の予定日が土日になります。「平日の朝や夕方」なら月〜金になります。自分で選んだ日付は変わりません。']))}
  ${PROF.map(([k,t,multi,opts])=>`<div class="pf"><b>${t}${multi?'<small>いくつでも</small>':''}</b><div class="pfo">${opts.map(([v,n])=>`<button class="chip" data-pk="${k}" data-pv="${v}" aria-pressed="${multi?(P[k]||[]).includes(v):P[k]===v}">${n}</button>`).join('')}</div></div>`).join('')}
  <div class="pf"><label for="pf-note"><b>そのほか（自由に）</b></label><textarea id="pf-note" placeholder="例：庭の東側は午後から日陰になる。腰が悪いので高畝が楽。">${esc(P.note||'')}</textarea></div>
  <h2 class="hq">自分の目安${helpBtn('my','自分の目安の説明')}</h2>
