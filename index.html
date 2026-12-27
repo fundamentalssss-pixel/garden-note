@@ -1553,9 +1553,8 @@ function gearForm(g, bed) {
       if (!isNew) frm.querySelector('#g3del').onclick = () => { const y = scrollY; mutate('設置の記録を削除しました', () => { S.gear = gears().filter(x => x.id !== g.id); }); scrollTo(0, y); dlg.close(); }; });
 }
 
-// ---- picture book: the six stages of every vegetable, turned by finger. Opened from a crop in the diary (on trial: the user has not settled on this place)
+// ---- picture book: the six stages of every vegetable, turned by finger. Kept, but no button opens it: a button in the diary was tried and taken out
 let zooR = null;
-const zooHas = crop => g3Ok && crop !== ETC && !!CM[crop]; // その他 has only a stand-in model, not the real plant: no button
 function zooForm(name = 'トマト') {
   const names = [...new Set(CROPS.map(c => c.b))].filter(n => PLANTS[n]); let cur = names.find(n => n === name) || names[0], yaw = 40, big = -1;
   open(`<h3>野菜の生長図鑑</h3><label>野菜<select id="zs">${names.map(n => `<option${n === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label><div class="zoo" id="zoo"></div><div class="zb"><button type="button" class="ghost" id="zp">前の野菜</button><button type="button" class="ghost" id="zn">次の野菜</button></div><p class="hint">指で左右になぞると回ります。1つを押すと大きく表示します。大きさは段階ごとに枠に合わせています。</p>`, () => true, () => {
@@ -1718,7 +1717,7 @@ function cultCard(c,open){const[tag,tc]=stTag(c),es=cultEs(c),nx=es.filter(e=>e.
  const wt=c.st==='grow'&&chemWait(c),inf=[cBed(c)||(c.st==='todo'?'場所はまだ':''),c.p?.count?c.p.count+cntU(c.p):'',c.st==='grow'?diff(todayS(),c.p.planted)+'日目':'',h?(h.left>0?'収穫まで約'+h.left+'日':''):'',wt&&wt.d>todayS()?`農薬のため収穫は${dMd(wt.d)}から`:''].filter(Boolean).join(' · ');
  const nxT=nx&&`次：${nx.x.task?.title?esc(nx.x.task.title):TYPES[nx.x.k][0]} ${dMd(nx.d)}${nx.x.task?'':'ごろ'}`,lgT=lg&&(lg.end?`${lg.end==='quit'?'中止':'完了'}した日：${dMd(lg.date)}`:`前回：${lg.type==='work'&&lg.text?esc([...lg.text].slice(0,10).join('')):TYPES[lg.type][0]} ${dMd(lg.date)}`);
  return `<section class="cc st-${c.st}"><button class="cc-h" data-ctog="${c.id}" aria-expanded="${open}"><i class="vg">${vegPic(c.crop)}</i><span class="cc-t"><b>${esc(label(c))}</b><small>${esc(inf)}</small>${h?`<span class="bar"><i style="width:${h.pct}%"></i></span>`:''}${open?'':`<small>${[lgT,nxT].filter(Boolean).join('　')}</small>`}</span><em class="${tc}">${tag}</em></button>
- ${open?`<div class="cc-b"><div class="cc-a"><button class="ghost camb" data-cam="${c.id}" aria-label="写真を撮る">${ICON.cam}</button><button class="ghost" data-clog="${c.id}">＋ 記録</button>${c.st==='done'?'':`<button class="ghost" data-ctask="${c.id}">＋ 予定</button>`}<button class="ghost" data-row="${c.r?c.r.id:c.p?'plant:'+c.p.id:'past:'+c.h.id}">計画</button>${c.p?`<button class="ghost" data-plant="${c.p.id}">植付</button>`:''}${zooHas(c.crop)?`<button class="ghost" data-zoo="${esc(CM[c.crop].b)}">生長図鑑</button>`:''}</div>${B?.mulch?`<p class="hint">${mulchName(B)}</p>`:''}${tl(es)}</div>`:''}</section>`}
+ ${open?`<div class="cc-b"><div class="cc-a"><button class="ghost camb" data-cam="${c.id}" aria-label="写真を撮る">${ICON.cam}</button><button class="ghost" data-clog="${c.id}">＋ 記録</button>${c.st==='done'?'':`<button class="ghost" data-ctask="${c.id}">＋ 予定</button>`}<button class="ghost" data-row="${c.r?c.r.id:c.p?'plant:'+c.p.id:'past:'+c.h.id}">計画</button>${c.p?`<button class="ghost" data-plant="${c.p.id}">植付</button>`:''}</div>${B?.mulch?`<p class="hint">${mulchName(B)}</p>`:''}${tl(es)}</div>`:''}</section>`}
 // まとまり1つ分の枠（菜園ごと・作業ごと・そのほか）
 function grpCard(key,name,col,es,who=true){const open=logOpen.has(key),nl=es.filter(e=>e.l&&!e.l.skip).length,np=es.filter(e=>e.x).length;
  return `<section class="cc"><button class="cc-h" data-gtog="${esc(key)}" aria-expanded="${open}"><i style="background:${col}"></i><span class="cc-t"><b>${esc(name)}</b><small>記録 ${nl}件${np?`・予定 ${np}件`:''}</small></span><em class="t">${open?'閉じる':'開く'}</em></button>${open?`<div class="cc-b">${tl(es,who)}</div>`:''}</section>`}
@@ -3399,7 +3398,6 @@ view.addEventListener('click',e=>{
  else if(el=q('#lall')){logSel=null;render();scrollTo(0,0)}
  else if(el=q('[data-ctog]')||q('[data-gtog]')){const k=el.dataset.ctog||el.dataset.gtog;if(logSel)return;logOpen.has(k)?logOpen.delete(k):logOpen.add(k);const y=scrollY;render();scrollTo(0,y)}
  else if(el=q('[data-cam]'))shoot(el.dataset.cam);
- else if(el=q('[data-zoo]'))zooForm(el.dataset.zoo);
  else if(el=q('[data-clog]'))logForm(null,{ref:el.dataset.clog});
  else if(el=q('[data-ctask]'))taskForm(null,{ref:el.dataset.ctask});
  else if(!q('.tl-b button')&&(el=q('[data-xk]'))){/* 行の中のボタン（植える・まいた・済など）は、行を押したことにしない */const c=cq(el.dataset.xc),x=c&&cultPlan(c).find(x=>!x.task&&x.k===el.dataset.xk&&String(x.dn??'')===el.dataset.xn);if(x)xForm(c,x)}
