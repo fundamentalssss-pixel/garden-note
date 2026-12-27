@@ -1019,8 +1019,8 @@ function mapInner(G,beds,o={}){
  // 赤い丸で大きさを変えている間：その畝の天面を点線で囲む。畝の幅がマルチの規格（MULCH_W）に合えば黄色、ほかは赤（重なって置けないときは上の赤い塗りだけ）
  if(o.rz&&o.bad!==o.rz){const b=beds.find(x=>x.id===o.rz);if(b){const mul=b.kind!=='pot'&&MULCH_W.includes(Math.min(b.w,b.h));s+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="${mul?'#f5c400':'var(--tomato)'}" stroke-width="${sw*3}" stroke-dasharray="${sw*8}"/>`}}
  if(o.draft&&o.bad==='draft'){const r=o.draft;s+=red(o.fpr||r,'')+`<text x="${r.x+r.w/2}" y="${r.y+r.h/2+fs*.35}" font-size="${fs*.9}" text-anchor="middle" fill="#fff" font-weight="900" stroke="var(--tomato)" stroke-width="${fs*.15}" paint-order="stroke">${r.w}×${r.h}cm</text>`}
- // 描いている畝の幅（短い方の辺）が一般的なマルチシートの規格（畝幅80cm・120cm）に合うときは、枠を黄色の点線にする
- else if(o.draft){const r=o.draft,mul=defKind(r)!=='pot'&&MULCH_W.includes(Math.min(r.w,r.h));s+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="var(--soil)" fill-opacity=".5" stroke="${mul?'#f5c400':'var(--tomato)'}" stroke-width="${sw*3}" stroke-dasharray="${sw*8}"/><text x="${r.x+r.w/2}" y="${r.y+r.h/2+fs*.35}" font-size="${fs}" text-anchor="middle" fill="currentColor" font-weight="700">${r.w}×${r.h}cm</text>`}
+ // 描いている畝の幅（短い方の辺）が一般的なマルチシートの規格（畝幅80cm・120cm）に合うときは、枠を黄色の点線にする（野菜を植える範囲では色を変えない）
+ else if(o.draft){const r=o.draft,mul=o.mode==='beds'&&defKind(r)!=='pot'&&MULCH_W.includes(Math.min(r.w,r.h));s+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="var(--soil)" fill-opacity=".5" stroke="${mul?'#f5c400':'var(--tomato)'}" stroke-width="${sw*3}" stroke-dasharray="${sw*8}"/><text x="${r.x+r.w/2}" y="${r.y+r.h/2+fs*.35}" font-size="${fs}" text-anchor="middle" fill="currentColor" font-weight="700">${r.w}×${r.h}cm</text>`}
  // 余白に：下に1mの目盛り、上に横幅、左に奥行き（o.lw＝右上に連作チェックの表示切り替えがあるときの、その幅。横幅の文字とぶつかるなら左に寄せる）
  // 細長い見取り図で切り替えとぶつかるときは、短い書き方（横 3.0m）にし、それでも入らなければ書かない
  const t=fs*.8,m=v=>(v/100).toFixed(1)+'m',room=W-(o.lw||0)-fs*.5,tw=x=>t*.62*[...x].length;let wt=`← 横幅 ${m(W)} →`;const left=o.lw&&W/2+tw(wt)/2>room;
