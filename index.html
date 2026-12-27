@@ -483,7 +483,7 @@ function sample(){
  const D=sh(SAMPLE);for(const r of D.plans)r.y+=N;
  return {...D,sample:true};
 }
-let S;
+let S,BZ=null;// BZ＝busyDays の覚え
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const loadedOK=!!(S&&S.beds);// 保存データを読めた（読めずにサンプルにしたときは、写真の片付けをしない）
 if(!S||!S.beds)S=sample();
@@ -509,7 +509,7 @@ function renCrops(o){const cus=new Set((o.custom||[]).map(x=>x.n)),nm=n=>typeof 
  if(o.my){const m={};for(const [n,v] of Object.entries(o.my)){const {nd,d,...x}=v,k=nm(n);if(!(k in m)&&(cus.has(n)||Object.keys(x).length))m[k]=x}o.my=m}// 目安の日数（nd・d）は設定できなくなったので持たない
  return o}
 upgrade(renCrops(S));
-const save=()=>{g3Track();try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('保存できませんでした（容量不足の可能性）',false);return false}};
+const save=()=>{BZ=null;g3Track();try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('保存できませんでした（容量不足の可能性）',false);return false}};
 
 // ---- 写真の保存場所：写真（日記の写真・見取り図の下絵）はブラウザの IndexedDB に Blob で置き、S には "img:番号" だけを入れる
 // 表示は imgSrc(値)。起動時に全部読み込んで表示用の URL を作る。S から使われなくなった写真は、次に開いたときに消す（「元に戻す」で戻せるように）
@@ -579,13 +579,16 @@ const cBed=c=>c.p?bedOf(c.p.bed)?.name||'':c.h?.bn||'',cGid=c=>c.p?bedOf(c.p.bed
 function harvDate(p){const c=CM[p.crop],D=c&&plantDays(c,p.planted);if(D)return addD(p.planted,D);const r=planOf(p);return r?.h?.length?junDate(r,r.h[0]):null}
 // これからの予定（日付順）：種まき・植え付け・作業の予定・収穫の始め・自分で入れた予定。始めた日が決まっていれば、作業の予定はその日から数える
 // 記録は、同じ作業のいちばん近い予定を済ませたとみなす。済ませた日より前の残りと、3週間より前に過ぎたものは出さない
-function cultPlan(c){if(c.st==='done')return[];const out=[],C=CM[c.crop],r=c.r,p=c.p,grow=c.st==='grow',fst=k=>c.logs.find(l=>l.type===k&&!l.skip)?.date,dj=k=>r?.[k]?.length?(k==='h'?junDate(r,r[k][0]):planDay(r,k)):null,k0=p&&startKind(p);
+// 作業の予定の起点：実際に始めた日（なければ予定日）と、作業の回数 t
+function cultBase(c){const C=CM[c.crop],r=c.r,p=c.p,fst=k=>c.logs.find(l=>l.type===k&&!l.skip)?.date,dj=k=>r?.[k]?.length?(k==='h'?junDate(r,r[k][0]):planDay(r,k)):null,k0=p&&startKind(p);
  const sD=fst('sow'),pD=fst('plant'),base={s:sD||(p&&k0==='sow'?p.planted:dj('s')),p:pD||(p&&k0==='plant'?p.planted:dj('p'))};
+ return{base,k0,sD,fst,dj,t:r?.t||tDefault(C,{s:k0==='sow'?[junOf(p.planted)]:[],p:k0==='plant'?[junOf(p.planted)]:[],h:[]})}}
+function cultPlan(c){if(c.st==='done')return[];const out=[],r=c.r,p=c.p,grow=c.st==='grow',{base,k0,sD,fst,dj,t}=cultBase(c),at=jobDays(r||p,t,base);
  if(!grow){if(p){if(k0==='plant'&&r?.st==='nursery'&&!sD&&dj('s'))out.push({k:'sow',d:dj('s'),nur:1});out.push({k:k0,d:p.planted,start:1})}
   else{if(!sD&&dj('s'))out.push({k:'sow',d:dj('s'),nur:r.st==='nursery'?1:0});if(dj('p'))out.push({k:'plant',d:dj('p')})}}
- const t=r?.t||tDefault(C,{s:k0==='sow'?[junOf(p.planted)]:[],p:k0==='plant'?[junOf(p.planted)]:[],h:[]}),hd=grow||p?harvDate(p):dj('h');
+ const hd=grow||p?harvDate(p):dj('h');
  for(const[k,v]of Object.entries(t)){const b=base[v.b]||base[v.b==='s'?'p':'s'];if(!b||!v.d?.length)continue;
-  const ls=c.logs.filter(l=>l.type===k),last=ls.filter(l=>!l.skip).map(l=>l.date).pop()||'',sl=v.d.map((n,i)=>({k,d:jobAt(r||p,k,b,n),b,dn:n,n:i+1,of:v.d.length}));
+  const ls=c.logs.filter(l=>l.type===k),last=ls.filter(l=>!l.skip).map(l=>l.date).pop()||'',sl=v.d.map((n,i)=>({k,d:at(k,b,n),b,dn:n,n:i+1,of:v.d.length}));
   for(const l of ls){let best=null;for(const s of sl)if(!s.on&&(!best||Math.abs(diff(s.d,l.date))<Math.abs(diff(best.d,l.date))))best=s;if(best)best.on=1}
   out.push(...sl.filter(s=>!s.on&&s.d>last&&diff(todayS(),s.d)<=LAPSE&&(r||!hd||s.d<hd)))}
  if(hd&&!fst('harvest'))out.push({k:'harvest',d:hd});
@@ -608,7 +611,7 @@ function harvestInfo(p){const e=harvDate(p);if(!e)return null;const D=Math.max(1
 // 出す範囲：前後3旬（約1か月）。育苗の種まきは、過ぎたら1旬だけ出して植え付けに移る
 const junDate=(pl,a)=>{const yy=pl.y+Math.floor(a/36),j=((a%36)+36)%36;return ymd(new Date(yy,Math.floor(j/3),[1,11,21][j%3]))};
 // 予定日（仮）：計画の旬の中から、具体の日を1つ決める。保存するのは自分で選んだ日（r.d＝{s,p}）だけで、ほかは毎回ここで出す（畑に出られる日の設定を変えると、すぐ合わせ直る）
-// 自動の日＝旬の真ん中（5・15・25日）にいちばん近い、畑に出られる日（週末だけ＝土日、平日＝月〜金）。どの旬にも土日と平日が必ずある
+// 自動の日＝旬の真ん中（5・15・25日）にいちばん近い、畑に出られる日（主に週末＝土日、平日＝月〜金）。平日の時は、旬の中でほかの作業といちばん重ならない日（下の「散らす」）。どの旬にも土日と平日が必ずある
 // r.d の日が計画の旬から外れていたら（時期を動かした・翌年に写した）、自動の日に戻る。from＝この日より前にはしない（今の旬の途中で新しく立てた計画）
 const wkD=ds=>'日月火水木金土'[parse(ds).getDay()];
 const dayOk=ds=>{const w=parse(ds).getDay()%6===0,p=prof().days;return p==='weekend'?w:p==='weekday'?!w:true};
@@ -616,13 +619,32 @@ const nearDay=(ds,lo,hi)=>{for(let i=0;i<8;i++)for(const n of i?[-i,i]:[0]){cons
 function planDay(r,k,from=''){const a=r?.[k]?.[0];if(a==null)return null;const lo=junDate(r,a),hi=addD(junDate(r,a+1),-1),d=r.d?.[k];
  if(isDay(d)&&d>=lo&&d<=hi)return d;
  if(k==='p'&&r.s?.length){const s=planDay(r,'s',from);if(s>from)from=s}// 同じ旬なら、植え付けは種まきより前にしない
- const l=from>lo&&from<=hi?from:lo,m=addD(lo,4);return nearDay(m<l?l:m,l,hi)||l}
+ const l=from>lo&&from<=hi?from:lo,m=addD(lo,4),t=m<l?l:m,B=busyDays();return(B?freeDay(B,r.id,t,l,hi,10,k==='p'&&from?[from]:[]):nearDay(t,l,hi))||l}
 // 作業の予定日：起点から n 日後。畑に出られる日に寄せる（起点の日より前にはしない）
 const jobDay=(b,n)=>n>0?nearDay(addD(b,n),addD(b,1))||addD(b,n):addD(b,n);
+// 散らす：「平日の朝や夕方」の時だけ、作業が同じ日に重ならないようにする。先にある計画から順に日を決め、後の計画がそれを避ける（計画を足しても、前からの予定日は動かない）
+// busyDays()＝{ix:{計画か作付けの id:順番}, d:{日:{id:順番}}}。順番 -1＝自分で選んだ日・自分で入れた予定（だれもが避ける）。中身が変わったら（save・render）作り直す
+function busyDays(){if(prof().days!=='weekday')return null;if(BZ)return BZ;const B=BZ={ix:{},d:{}},add=(d,id,i)=>{const o=B.d[d]??={};if(!(o[id]<=i))o[id]=i};
+ const C=cults().filter(c=>c.st!=='done').sort((a,b)=>!!a.r-!!b.r);C.forEach((c,i)=>{for(const id of c.ids)B.ix[id]=i});
+ for(const k of S.tasks)add(k.due,'t'+k.id,-1);
+ for(const c of C){const h=c.r||c.p;for(const k of['s','p'])if(c.r?.d?.[k]&&planDay(c.r,k)===c.r.d[k])add(c.r.d[k],h.id,-1);
+  for(const o of Object.values(h.td||{}))for(const x of Object.values(o||{}))if(Array.isArray(x)&&isDay(x[1]))add(x[1],h.id,-1)}
+ C.forEach((c,i)=>{const{base,t}=cultBase(c),h=c.r||c.p,at=jobDays(h,t,base);for(const d of[base.s,base.p])if(d)add(d,h.id,i);
+  for(const[k,v]of Object.entries(t)){const b=base[v.b]||base[v.b==='s'?'p':'s'];if(b)for(const n of v.d||[])add(at(k,b,n),h.id,i)}});
+ return B}
+// t から前後 w 日（lo〜hi の中）で、いちばん重ならない日。同じなら t に近い日。own＝同じ野菜のほかの作業の日
+function freeDay(B,id,t,lo,hi,w,own){const me=B.ix[id]??Infinity;let best=null,bn=Infinity;
+ for(let i=0;i<=w;i++)for(const n of i?[-i,i]:[0]){const d=addD(t,n);if(d<lo||hi&&d>hi||!dayOk(d))continue;let c=own.includes(d)?1:0;const o=B.d[d];for(const q in o)if(q!==id&&o[q]<me)c++;if(c<bn){bn=c;best=d}}
+ return best}
+// 計画（か作付け）1つ分の作業の予定日を決める。返り値は (作業,起点の日,日数)→日。同じ起点・日数の作業（追肥と土寄せなど）は同じ日にまとめたまま動かす
+// 動かすのは前後3日まで（起点から10日たたない作業は1日まで）。作業の順番は入れ替えない
+function jobDays(h,t,base){const B=busyDays(),m={},own=[base.s,base.p].filter(Boolean),L=[];
+ if(B){for(const[k,v]of Object.entries(t||{})){const b=base[v.b]||base[v.b==='s'?'p':'s'];if(b)for(const n of v.d||[]){const x=jobSet(h,k,b,n);if(x)own.push(x);else if(!L.some(q=>q.b===b&&q.n===n))L.push({b,n,d:addD(b,n)})}}
+  let last='';for(const{b,n,d}of L.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0)){const f=addD(b,1),lo=last>f?last:f,x=n>0?freeDay(B,h?.id,d,lo,'',n<10?1:3,own)||nearDay(d,lo)||d:d;m[b+n]=x;own.push(x);if(n>0)last=x}}
+ return(k,b,n)=>jobSet(h,k,b,n)||m[b+n]||jobDay(b,n)}
 // 自分で日を直した作業の予定：td＝{作業:{起点からの日数:[その時の起点の日, 直した日]}}（計画に、なければ作付けに持つ）。起点の日が変わったら使わず、日数から決め直す
 const isDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d);
 const jobSet=(h,k,b,n)=>{const o=h?.td?.[k]?.[n];return Array.isArray(o)&&o[0]===b&&isDay(o[1])&&o[1]>=b?o[1]:''};
-const jobAt=(h,k,b,n)=>jobSet(h,k,b,n)||jobDay(b,n);
 function planDue(){
  const out=[];
  for(const x of calRows(false).filter(x=>x.st==='todo'&&x.r)){const r=x.r,nA=nowAbs(r),nur=r.st==='nursery'&&r.s.length&&r.p.length;
@@ -1793,7 +1815,7 @@ function tDefault(c,pl){const t={},raw=S.my?.[c.n]?.t??tRaw(c);
  return t}
 const tValid=t=>t&&typeof t==='object'&&Object.values(t).every(v=>v&&!Array.isArray(v)&&Array.isArray(v.d));
 // 作業予定を通しの旬に直す：基準の作業の旬の初日＋日数 → その日の旬（計画の y 年の1月上旬を0とする）
-function tDays(pl){const out={};for(const [k,v] of Object.entries(pl.t||{})){const b=planDay(pl,v.b);if(b&&v.d?.length)out[k]=v.d.map(n=>jobAt(pl,k,b,n))}return out}
+function tDays(pl){const out={},at=jobDays(pl,pl.t,{s:planDay(pl,'s'),p:planDay(pl,'p')});for(const [k,v] of Object.entries(pl.t||{})){const b=planDay(pl,v.b);if(b&&v.d?.length)out[k]=v.d.map(n=>at(k,b,n))}return out}
 const tJuns=pl=>Object.fromEntries(Object.entries(tDays(pl)).map(([k,ds])=>[k,ds.map(d=>junOf(d)+36*(parse(d).getFullYear()-pl.y))]));
 const junOf=ds=>{const d=parse(ds),n=d.getDate();return d.getMonth()*3+(n<=10?0:n<=20?1:2)};
 const junName=j=>`${Math.floor(j/3)+1}月${JUN[j%3]}`;
@@ -2110,7 +2132,7 @@ function planFormMain(o={}){
   <label class="pe-nm"><span id="pl-nl">品種・呼び名</span><input id="pl-name" value="${esc(o.r?.name||pt?.name||'')}" placeholder="例：桃太郎"></label>
   <div class="pe-top"><label>野菜の種類・栽培方法${cropPick('pl-crop',crop)}</label><div class="pft pe-st" id="pl-st" role="group" aria-label="育て方"></div></div>
   <div class="pe" id="pl-ed"></div>
-  <div class="pe-dt" id="pl-dt"><div class="pe-tkh"><b>予定日（仮）</b><button type="button" class="ghost kq" data-hq="pl-hd" aria-pressed="false" aria-label="予定日の説明">${PIC.help}</button><small id="pl-dn"></small></div><div class="pe-help" id="pl-hd" hidden>${helpL('',['上の印の旬（上旬・中旬・下旬）の中から、仮の日を自動で決めています。','日付は自由に変えられます。別の旬の日を選ぶと、上の印も動きます。','設定タブの「畑に出られる日」が「週末だけ」なら土日、「平日の朝や夕方」なら月〜金に合わせます。','この日は、カレンダーと栽培日記の予定に出ます。'])}</div>
+  <div class="pe-dt" id="pl-dt"><div class="pe-tkh"><b>予定日（仮）</b><button type="button" class="ghost kq" data-hq="pl-hd" aria-pressed="false" aria-label="予定日の説明">${PIC.help}</button><small id="pl-dn"></small></div><div class="pe-help" id="pl-hd" hidden>${helpL('',['上の印の旬（上旬・中旬・下旬）の中から、仮の日を自動で決めています。','日付は自由に変えられます。別の旬の日を選ぶと、上の印も動きます。','設定タブの「畑に出られる日」が「主に週末」なら土日、「平日の朝や夕方」なら月〜金に合わせます。','この日は、カレンダーと栽培日記の予定に出ます。'])}</div>
    <div class="pe-dr">${[['s','種まき'],['p','植え付け']].map(([k,n])=>`<div class="${k}" data-dr="${k}"><span><label for="pl-d-${k}">${n}</label><em></em><button type="button" class="pe-tz" data-da="${k}" aria-label="${n}の日を自動に戻す">自動に戻す</button></span><input type="date" id="pl-d-${k}" data-dd="${k}"></div>`).join('')}</div></div>
   <div class="pe-msg" id="pl-msg"></div>
   <div class="pe-pop" id="pl-pop" hidden></div>
@@ -2125,10 +2147,10 @@ function planFormMain(o={}){
   // 細かい作業の予定：作業ごとに「種まき／植え付けから」「何日後」を回数分だけ入れる（＋−で回数を変える）。初めは野菜ごとの目安の日数
   // 予定日（仮）：dd＝選んだ日。印の旬と合わなくなった日は planDay が使わない。時期を新しく決めた時は、今日より前の日にしない
   const dt=frm.querySelector('#pl-dt'),dd={...(o.r?.d||{})},pk=pt?.pend?(startKind(pt)==='sow'?'s':'p'):'',dHide=!!(o.past||o.r?.done||pt&&!pt.pend);
-  if(pk){const q=planDay({...pl,d:{[pk]:pt.planted}},pk);if(q===pt.planted)dd[pk]=q}
-  const dFrom=k=>isNew||o.r[k][0]+36*o.r.y!==pl[k][0]+36*pl.y?todayS():'',rd=()=>Object.fromEntries(['s','p'].map(k=>[k,planDay({...pl,d:dd},k,dFrom(k))]).filter(x=>x[1])),rd0=rd();rdNow=()=>[rd0,rd()];
+  if(pk){const q=planDay({...pl,id:o.r?.id,d:{[pk]:pt.planted}},pk);if(q===pt.planted)dd[pk]=q}
+  const dFrom=k=>isNew||o.r[k][0]+36*o.r.y!==pl[k][0]+36*pl.y?todayS():'',rd=()=>Object.fromEntries(['s','p'].map(k=>[k,planDay({...pl,id:o.r?.id,d:dd},k,dFrom(k))]).filter(x=>x[1])),rd0=rd();rdNow=()=>[rd0,rd()];
   const dtDraw=()=>{const D=rd(),w=prof().days;dt.hidden=dHide;
-   dt.querySelector('#pl-dn').textContent=w==='weekend'?'土日に合わせています':w==='weekday'?'平日に合わせています':'';
+   dt.querySelector('#pl-dn').textContent=w==='weekend'?'土日に合わせています':w==='weekday'?'平日の、作業がなるべく重ならない日にしています':'';
    for(const k of['s','p']){const b=dt.querySelector(`[data-dr="${k}"]`),i=b.querySelector('input');b.hidden=!D[k]||k==='s'&&!!o.r?.sown;b.querySelector('em').textContent=D[k]?`（${wkD(D[k])}）`:'';b.querySelector('button').hidden=dd[k]!==D[k]||k===pk;if(D[k]&&i.value!==D[k]&&document.activeElement!==i)i.value=D[k]}};
   // 日付を選んでいる間は、選び始めた時の計画から毎回動かし直す（iPhoneは回している途中の日も届くため）
   let d0=null;
@@ -2145,7 +2167,7 @@ function planFormMain(o={}){
   const tk=frm.querySelector('#pl-tk'),tOpen=new Set();// 行わない作業は1行にたたみ、「行わない」をタップした作業だけ回数の設定を出す
   const tkDraw=()=>{if(!tValid(pl.t))pl.t=tDefault(CM[crop],pl);
    const has=b=>pl[b]?.length>0;for(const v of Object.values(pl.t))if(!has(v.b)&&has(v.b==='s'?'p':'s'))v.b=v.b==='s'?'p':'s';// 栽培方法を変えて基準の作業がなくなったら、もう一方から数える
-   const tj=tDays({...pl,d:rd(),td:o.r?.crop===crop?o.r.td:null}),bs=['s','p'].filter(has);
+   const tj=tDays({...pl,id:o.r?.id,d:rd(),td:o.r?.crop===crop?o.r.td:null}),bs=['s','p'].filter(has);
    tk.innerHTML=`<div class="pe-tkh"><b>作業の予定</b><button type="button" class="ghost kq" data-hq="pl-ht" aria-pressed="false" aria-label="作業の予定の説明">${PIC.help}</button><small>${S.my?.[crop]?.t!=null?"あなたの目安の日数":CM[crop].etc||TCHK.has(CM[crop].b)?"":"この野菜の目安の日数は資料で未確認"}</small><button type="button" class="ghost" id="pl-tstd">目安の日数</button></div><div class="pe-help" id="pl-ht" hidden>${helpL("",["色の付いた作業が、予定に入ります。","「行わない」を押すと、回数を設定できます。","日数は目安です。成長に合わせて前後します。"])}</div>`+TASKS.map(([k,n,col])=>{const v=pl.t[k]||{b:bs.includes('p')?'p':bs[0]||'s',d:[]};
     const base=bs.length>1?`<select data-tb="${k}" aria-label="${n}の基準">${bs.map(b=>`<option value="${b}"${v.b===b?' selected':''}>${b==='s'?'種まき':'植え付け'}</option>`).join('')}</select>`:`<span>${v.b==='s'?'種まき':'植え付け'}</span>`;
     if(!v.d.length&&!tOpen.has(k))return `<div class="pe-tr pe-t0" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv"><button type="button" class="pe-tz" data-tz="${k}" aria-label="${n}の予定を入れる">行わない</button></div></div>`;
@@ -2248,7 +2270,7 @@ const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k
   planBad=()=>{if(!CM[crop].etc)return false;const w=!ni.value.trim()?'野菜の名前を入れてください。':!pl.s.length&&!pl.p.length?'種まきか植え付けの時期を、「＋」のボタンで置いてください。':'';if(w)toast(w,false);return !!w};
   commit=(msg)=>{normPl(pl);const v={crop,st:pl.st,name:ni.value.trim(),y:pl.y,s:[...pl.s],p:[...pl.p],h:[...pl.h],ack:pl.ack||{},t:tCopy(pl.t),d:{}};let id=o.r?.id;
    // 予定日：選んだ日と、今日より前を避けた日だけを覚える。畑に配置済み（未着手）なら、変えた日を植える予定日にも入れる
-   const D=rd();for(const k in D)if(dd[k]===D[k]||planDay(pl,k)!==D[k])v.d[k]=D[k];if(dHide)v.d=o.r?.d||{};
+   const D=rd();for(const k in D)if(dd[k]===D[k]||planDay({...pl,id:o.r?.id},k)!==D[k])v.d[k]=D[k];if(dHide)v.d=o.r?.d||{};
    mutate(msg||(isNew?'栽培計画を追加しました':'栽培計画を保存しました'),()=>{if(isNew){id=uid();S.plans.push({id,...v});const p=o.link&&S.plants.find(x=>x.id===o.link);if(p){p.plan=id;delete p.noplan}const h=o.past&&PAST().find(x=>x.id===o.past);if(h){h.plan=id;const r=S.plans.find(x=>x.id===id);r.done=true;if(h.quit)r.quit={d:h.to,why:h.why||''}}}else{const r=S.plans.find(x=>x.id===id);if(r.crop!==crop)delete r.td;Object.assign(r,v);delete r.auto}
     if(pk&&D[pk]&&D[pk]!==rd0[pk]){const x=S.plants.find(x=>x.id===pt.id);if(x)x.planted=D[pk]}
     const lp=links().byPlan[id];if(lp)lp.name=v.name;// 品種・呼び名は、結びついた畑の作付けと同じにする
@@ -2374,8 +2396,7 @@ function vMonth(){
 // 選択肢：[キー, 見出し, [[値, 表示]...]]
 const PROF=[
  ['method','栽培の方法',[['none','無農薬'],['organic','有機栽培'],['any','こだわらない']]],
- ['days','畑に出られる日',[['daily','ほぼ毎日'],['weekday','平日の朝や夕方'],['weekend','週末だけ'],['irregular','不定期']]],
- ['exp','家庭菜園の経験',[['new','はじめて'],['some','数年'],['long','長い']]]];
+ ['days','畑に出られる日',[['weekend','主に週末'],['weekday','平日の朝や夕方'],['any','こだわらない']]]];
 const prof=()=>S.prof||(S.prof={});
 function vSettings(){
  const P=prof();
@@ -2383,7 +2404,7 @@ function vSettings(){
  ${helpBox('basic',helpL('',['<b>所在地</b>：天気に使います。設定すると、カレンダーに毎日の天気と気温が出ます。','<b>地域</b>：種まき・収穫の時期の目安に使います。']))}
  <div class="basic"><div><span>所在地</span><b>${S.loc?esc(S.loc.name):'<em class="late">未設定</em>'}</b></div><div><span>地域</span><b>${REGIONS[region()][0]}</b></div><button class="ghost" id="basic">変更</button></div>
  <h2 class="hq">栽培のスタイル${helpBtn('prof','栽培のスタイルの説明')}</h2>
- ${helpBox('prof',helpL('',['育て方や都合を登録しておけます。','当てはまるものを押して選びます。もう一度押すと外れます。','<b>栽培の方法</b>：防除の記録や予定に出る農薬が変わります。「無農薬」は農薬を選ぶ欄が出ません。「有機栽培」は有機JASの規格の表にある種類の農薬だけが出ます。前に付けた記録は変わりません。','<b>畑に出られる日</b>：「週末だけ」にすると、栽培計画の予定日が土日になります。「平日の朝や夕方」なら月〜金になります。自分で選んだ日付は変わりません。']))}
+ ${helpBox('prof',helpL('',['育て方や都合を登録しておけます。','当てはまるものを押して選びます。もう一度押すと外れます。','<b>栽培の方法</b>：防除の記録や予定に出る農薬が変わります。「無農薬」は農薬を選ぶ欄が出ません。「有機栽培」は有機JASの規格の表にある種類の農薬だけが出ます。前に付けた記録は変わりません。','<b>畑に出られる日</b>：「主に週末」にすると、栽培計画の予定日が土日になります。「平日の朝や夕方」なら月〜金になり、作業がなるべく同じ日に重ならないように、前後にずらします。自分で選んだ日付は変わりません。']))}
  ${PROF.map(([k,t,opts])=>`<div class="pf"><b>${t}</b><div class="pfo">${opts.map(([v,n])=>`<button class="chip" data-pk="${k}" data-pv="${v}" aria-pressed="${P[k]===v}">${n}</button>`).join('')}</div></div>`).join('')}
  <h2 class="hq">自分の目安${helpBtn('my','自分の目安の説明')}</h2>
  ${helpBox('my',helpL('',['栽培計画に最初に出る目安を、自分の経験に合わせて変えられます。','元の目安は、種苗会社などの情報を集めて作ったものです。','一覧にない野菜は、オリジナルの作型として追加できます。']))}
@@ -2410,7 +2431,7 @@ function topBar(v){const d=new Date(),w='日月火水木金土'[d.getDay()];
  document.getElementById('topin').innerHTML=yrTab(v)?`<div class="yrnav"><button id="yprev" aria-label="前の年">‹</button><b>${fY}年</b><button id="ynext" aria-label="次の年">›</button>${fY===YEAR()?'':'<button id="ynow">今年</button>'}</div><p><i>今日 </i>${d.getMonth()+1}/${d.getDate()}（${w}）</p>`:`<p>${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${w}）</p>`}
 // 年を変えたら、見取り図の作業（畝・植付・連作✓）は終える
 TOP.addEventListener('click',e=>{const el=e.target.closest('#yprev,#ynext,#ynow');if(!el)return;fY=el.id==='ynow'?YEAR():fY+(el.id==='ynext'?1:-1);mode='';const y=scrollY;render();scrollTo(0,y)});
-function render(){
+function render(){BZ=null;
  const v=cur();
  layoutFix();topBar(v);view.innerHTML=V[v]();
  for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',a.dataset.v===v),a.dataset.v===v&&a.setAttribute('aria-current','page');
@@ -3227,7 +3248,7 @@ function placePlan(r,go=false){const by=Math.max(YEAR(),todoYr({r})),bs=S.beds.f
 function xForm(c,x){const r=c.r,p=c.p,job=isJob(x.k),k=x.k==='sow'?'s':'p',nm=x.nur?'育苗の種まき':TYPES[x.k][0],C=CM[c.crop],h=r||p,own=job?jobSet(h,x.k,x.b,x.dn):r?.d?.[k]===x.d&&!x.start;
  const inPl=!job&&r?.[k]?.length>0,lim=inPl&&(winters(C)||planJs(r).some(j=>j>35))?71:35;
  // v の日にした時の計画。できなければ理由の文を返す
- const move=v=>{const a=junOf(v)+36*(parse(v).getFullYear()-r.y),q={st:r.st,y:r.y,s:[...r.s],p:[...r.p],h:[...r.h],ack:r.ack,d:{...(r.d||{}),[k]:v}};
+ const move=v=>{const a=junOf(v)+36*(parse(v).getFullYear()-r.y),q={id:r.id,st:r.st,y:r.y,s:[...r.s],p:[...r.p],h:[...r.h],ack:r.ack,d:{...(r.d||{}),[k]:v}};
   if(a<0||a>lim)return `${r.y}年${lim>35?`〜${r.y+1}年`:''}の日を選んでください。年を変えるときは「計画を開く」から直せます。`;
   if(a!==q[k][0])movePl(C,q,k,a,lim);normPl(q);
   if(k==='s'&&isDay(q.d.p)&&q.d.p<v)delete q.d.p;
@@ -3257,8 +3278,8 @@ function xForm(c,x){const r=c.r,p=c.p,job=isJob(x.k),k=x.k==='sow'?'s':'p',nm=x.
 // 計画を保存した時の知らせ：仮に決めた予定日・直し方・畑に配置していない時の案内
 function planSaved(id,msg){const r=S.plans.find(x=>x.id===id),c=r&&cultOf(id);if(!r||!c)return;const L=cultPlan(c),ds=L.filter(x=>x.k==='sow'||x.k==='plant'),n=L.filter(x=>!x.task&&isJob(x.k)).length,no=!c.p;if(!ds.length)return;
  // 畑に出られる日に寄せたことと、作業の日が目安の日数から何日ずれたか
- const we=prof().days,wn={weekend:['週末だけ','土日'],weekday:['平日の朝や夕方','平日']}[we],gap=Math.max(0,...L.filter(x=>!x.task&&isJob(x.k)&&!jobSet(r,x.k,x.b,x.dn)).map(x=>Math.abs(diff(x.d,addD(x.b,x.dn))))),own=ds.some(x=>!dayOk(x.d));
- const wt=wn?`<p class="hint">「畑に出られる日」の設定（${wn[0]}）に合わせて、${wn[1]}に寄せました。${gap?`そのため、追肥などの作業（${n}件）は計画の日数より最大${gap}日ずれています。`:''}${own?`ご自分で選んだ日は、そのままです。`:''}</p>`:'';
+ const we=prof().days,wn={weekend:['主に週末','土日に寄せました'],weekday:['平日の朝や夕方','平日の、ほかの作業となるべく重ならない日にしました']}[we],gap=Math.max(0,...L.filter(x=>!x.task&&isJob(x.k)&&!jobSet(r,x.k,x.b,x.dn)).map(x=>Math.abs(diff(x.d,addD(x.b,x.dn))))),own=ds.some(x=>!dayOk(x.d));
+ const wt=wn?`<p class="hint">「畑に出られる日」の設定（${wn[0]}）に合わせて、${wn[1]}。${gap?`そのため、追肥などの作業（${n}件）は計画の日数より最大${gap}日ずれています。`:''}${own?`ご自分で選んだ日は、そのままです。`:''}</p>`:'';
  const d=document.createElement('dialog');d.className='askbox psv';
  d.innerHTML=`<form method="dialog"><p><b>${esc(label(c))}</b>の予定日を仮で入れました。</p><ul>${ds.map(x=>`<li class="${x.k==='sow'?'s':'p'}"><span>${x.nur?'育苗の種まき':TYPES[x.k][0]}</span><b>${dMd(x.d)}（${wkD(x.d)}）</b></li>`).join('')}</ul>${wt}${no?'<p class="psv-n"><b>畑の場所がまだ決まっていません。</b>続けて配置できます。</p>':''}
   <div class="row alt">${no?'<button value="place" class="primary">畑に配置する</button>':''}<div class="psv-b"><button value="log" class="${no?'ghost':'primary'}">予定日を調整する</button><button value="no" class="ghost">閉じる</button></div></div></form>`;
