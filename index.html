@@ -1768,8 +1768,9 @@ function vLog(){
  if(sel)body=`<div class="lsel"><span>${esc(label(sel))}だけを表示しています</span><button class="ghost" id="lall">すべての野菜を表示</button></div>${cultCard(sel,true)}`;
  else{const loose=[...S.logs.filter(l=>yr(l.date)&&!by[l.ref]).map(l=>({d:l.date,l})),...S.tasks.filter(k=>yr(k.due)&&!by[k.ref]).map(k=>({d:k.due,x:{k:k.type||'work',d:k.due,task:k}}))];
   const all=()=>[...C.flatMap(c=>cultEs(c).filter(e=>yr(e.d))),...loose];
-  if(logBy==='crop'){const o={grow:0,todo:1,done:2},cs=C.filter(c=>c.p&&pVis(c.p,y)||cultEs(c).some(e=>yr(e.d))),key=c=>c.st==='done'?-parse(c.logs[c.logs.length-1]?.date||'2000-01-01'):+parse(c.p?.planted||cultEs(c)[0]?.d||'2999-01-01');
-   cs.sort((a,b)=>o[a.st]-o[b.st]||key(a)-key(b));
+  if(logBy==='crop'){const o={grow:0,todo:1,done:2},cs=C.filter(c=>c.p&&pVis(c.p,y)||cultEs(c).some(e=>yr(e.d))),// 並びはカレンダーの栽培計画の表と同じ（野菜の一覧の順 → 時期 → 作った順）
+    at={},ord=c=>CROPS.findIndex(x=>x.n===c.crop),key=c=>Math.min(1e6,...c.ids.map(i=>at[i]??1e6));calRows(false,y).forEach((x,i)=>{for(const q of[x.r,x.plant,x.past])if(q)at[q.id]??=i});
+   cs.sort((a,b)=>o[a.st]-o[b.st]||ord(a)-ord(b)||key(a)-key(b));
    body=(cs.length?[['grow','栽培中'],['todo','これから'],['done','終えたもの']].map(([k,n])=>{const g=cs.filter(c=>c.st===k);return g.length?`<h3 class="lg">${n}<small>${g.length}件</small></h3><div class="list">${g.map(c=>cultCard(c,logOpen.has(c.id))).join('')}</div>`:''}).join(''):'')+(loose.length?`<h3 class="lg">畑全体・そのほか</h3><div class="list">${grpCard('loose','野菜を決めていない記録・予定','var(--mute)',loose)}</div>`:'')}
   else if(logBy==='bed'){const bk=e=>{const b=!e.c&&bedOf(e.l?.bed);return e.c?[cGid(e.c)||'',cBed(e.c)||'場所が決まっていない計画・育苗']:b?[b.g,b.name]:['','畑全体']},G={};
    for(const e of all()){const[g,b]=bk(e);((G[g]??={})[b]??=[]).push(e)}
