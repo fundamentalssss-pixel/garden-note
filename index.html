@@ -235,7 +235,7 @@ dialog{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
 .askbox.warm{background:var(--warm);color:var(--warmink);border:1px solid var(--warmline)}.askbox .alt{flex-direction:column}.askbox .alt button{width:100%}.askbox .pg-off{display:flex;align-items:center;gap:8px;font-size:14px}.askbox .pg-off input{width:20px;height:20px;margin:0}
-.putb{background:var(--warm);color:var(--warmink);border-radius:12px;padding:8px 12px;margin-bottom:10px}.putb p{margin:0;font-size:14px;line-height:1.6}.psv:focus{outline:none}
+.putb{background:var(--warm);color:var(--warmink);border-radius:12px;padding:8px 12px;margin-bottom:10px}.putb p{margin:0;font-size:14px;line-height:1.6}.psv:focus{outline:none}.askbox .psv-b{display:flex;gap:8px;width:100%}.askbox .psv-b button{width:auto;flex:1 1 auto;padding-inline:10px;white-space:nowrap}
 .psv ul{list-style:none;margin:0;padding:10px 12px;display:grid;gap:6px;border:1px solid var(--line);border-radius:12px}.psv li{display:flex;justify-content:space-between;gap:10px}.psv li.s span{color:var(--soil);font-weight:700}.psv li.p span{color:var(--leaf);font-weight:700}.psv-n{background:var(--warm);color:var(--warmink);border-radius:10px;padding:8px 12px;font-size:14px}.x-nm{margin:0}.x-nm small{margin-left:8px;color:var(--mute)}#x-w{font-style:normal}.x-b{flex-wrap:wrap}.x-b button{font-size:14px}
 .askbox{border-radius:16px;margin:auto;width:calc(100% - 40px);max-width:360px}.askbox form{gap:14px}.askbox p{margin:0;line-height:1.7;white-space:pre-line}.askbox textarea{width:100%;box-sizing:border-box;font:inherit}.askbox .row{justify-content:flex-end}.askbox .primary.dng{background:var(--tomato)}.askbox .primary{background:var(--leaf)}
 @media(min-width:600px){dialog{border-radius:20px;margin:auto}}
@@ -3237,11 +3237,10 @@ function xForm(c,x){const r=c.r,p=c.p,job=isJob(x.k),k=x.k==='sow'?'s':'p',nm=x.
 function planSaved(id,msg){const r=S.plans.find(x=>x.id===id),c=r&&cultOf(id);if(!r||!c)return;const L=cultPlan(c),ds=L.filter(x=>x.k==='sow'||x.k==='plant'),n=L.filter(x=>!x.task&&isJob(x.k)).length,no=!c.p;if(!ds.length)return;
  // 畑に出られる日に寄せたことと、作業の日が目安の日数から何日ずれたか
  const we=prof().days,wn={weekend:['週末だけ','土日'],weekday:['平日の朝や夕方','平日']}[we],gap=Math.max(0,...L.filter(x=>!x.task&&isJob(x.k)&&!jobSet(r,x.k,x.b,x.dn)).map(x=>Math.abs(diff(x.d,addD(x.b,x.dn))))),own=ds.some(x=>!dayOk(x.d));
- const wt=wn?`<p class="hint">「畑に出られる日」の設定（${wn[0]}）に合わせて、${wn[1]}に寄せました。${gap?`そのため、追肥などの作業は、計画した日数から最大${gap}日ずれています。`:''}${own?`ご自分で選んだ日は、そのままです。`:''}</p>`:'';
+ const wt=wn?`<p class="hint">「畑に出られる日」の設定（${wn[0]}）に合わせて、${wn[1]}に寄せました。${gap?`そのため、追肥などの作業（${n}件）は計画の日数より最大${gap}日ずれています。`:''}${own?`ご自分で選んだ日は、そのままです。`:''}</p>`:'';
  const d=document.createElement('dialog');d.className='askbox psv';
- d.innerHTML=`<form method="dialog"><p><b>${esc(label(c))}</b>の予定日を仮で入れました。</p><ul>${ds.map(x=>`<li class="${x.k==='sow'?'s':'p'}"><span>${x.nur?'育苗の種まき':TYPES[x.k][0]}</span><b>${dMd(x.d)}（${wkD(x.d)}）</b></li>`).join('')}</ul>${wt}
-  <p class="hint">${n?`追肥などの作業の予定も${n}件入っています。`:''}日付は、記録タブで予定を押すと直せます。</p>${no?'<p class="psv-n"><b>畑の場所がまだ決まっていません。</b>続けて配置できます。</p>':''}
-  <div class="row alt">${no?'<button value="place" class="primary">畑に配置する</button>':''}<button value="log" class="${no?'ghost':'primary'}">予定日を調整する</button><button value="no" class="ghost">閉じる</button></div></form>`;
+ d.innerHTML=`<form method="dialog"><p><b>${esc(label(c))}</b>の予定日を仮で入れました。</p><ul>${ds.map(x=>`<li class="${x.k==='sow'?'s':'p'}"><span>${x.nur?'育苗の種まき':TYPES[x.k][0]}</span><b>${dMd(x.d)}（${wkD(x.d)}）</b></li>`).join('')}</ul>${wt}${no?'<p class="psv-n"><b>畑の場所がまだ決まっていません。</b>続けて配置できます。</p>':''}
+  <div class="row alt">${no?'<button value="place" class="primary">畑に配置する</button>':''}<div class="psv-b"><button value="log" class="${no?'ghost':'primary'}">予定日を調整する</button><button value="no" class="ghost">閉じる</button></div></div></form>`;
  d.addEventListener('close',()=>{const v=d.returnValue;d.remove();bgLock();const R=S.plans.find(x=>x.id===id);if(v==='place'&&R)placePlan(R);else if(v==='log')goCult(id);else toast(msg)},{once:true});
  tapOutside(d,()=>d.close('no'));document.body.appendChild(d);d.showModal();bgLock();d.tabIndex=-1;d.focus()}
 // ---- その他の管理（カレンダータブ）：栽培している野菜に関係なく、畑全体や一部の畝で行う作業（定期的なもの・一回のみのもの）
