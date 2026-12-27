@@ -3378,7 +3378,7 @@ view.addEventListener('click',e=>{
  else if(el=q('[data-cam]'))shoot(el.dataset.cam);
  else if(el=q('[data-clog]'))logForm(null,{ref:el.dataset.clog});
  else if(el=q('[data-ctask]'))taskForm(null,{ref:el.dataset.ctask});
- else if(el=q('[data-xk]')){const c=cq(el.dataset.xc),x=c&&cultPlan(c).find(x=>!x.task&&x.k===el.dataset.xk&&String(x.dn??'')===el.dataset.xn);if(x)xForm(c,x)}
+ else if(!q('.tl-b button')&&(el=q('[data-xk]'))){/* 行の中のボタン（植える・まいた・済など）は、行を押したことにしない */const c=cq(el.dataset.xc),x=c&&cultPlan(c).find(x=>!x.task&&x.k===el.dataset.xk&&String(x.dn??'')===el.dataset.xn);if(x)xForm(c,x)}
  else if(el=q('[data-cult]'))goCult(el.dataset.cult);
  else if(el=q('[data-rtdone]')){const r=(S.routines||[]).find(x=>x.id===el.dataset.rtdone);if(r)mutate(r.name+'を記録しました',()=>{r.last=t;S.logs.push({id:uid(),date:t,type:'work',crop:'',bed:r.beds?.length===1?r.beds[0]:'',text:r.name+(r.beds?.length>1?'（'+rtTarget(r)+'）':'')})})}
  else if(el=q('#addrt'))rtForm();
