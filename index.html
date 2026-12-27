@@ -440,6 +440,8 @@ const holeRows=(b,a)=>{const g=holeGrid(b),t0=g.hz?a.y:a.x,T=g.hz?a.h:a.w;return
 // 野菜の株間・条間の目安に近い使い方（目安より1割まで狭くてよい）
 function holeDef(crop,b,a){const m=b.mulch,s=spOf(crop),rs=holeRows(b,a).map(q=>q.r),e=Math.max(1,Math.ceil(s.j*.9/m.j)),c=Math.floor((rs.length-1)/e)+1,o=Math.floor((rs.length-1-(c-1)*e)/2);
  return{r:rs.filter((_,i)=>i>=o&&(i-o)%e===0),s:Math.max(1,Math.ceil(s.k*.9/m.k))}}
+// 穴の使い方が範囲 a に合わなくなったら（反対側へ動かした・マルチを変えたなど）、目安から決め直す
+const holeFix=(p,b,a)=>{if(!holed(b))delete p.hole;else if(!p.hole||!holeRows(b,a).some(q=>(p.hole.r||[]).includes(q.r)))p.hole=holeDef(p.crop,b,a)};
 // 範囲 a の中の株の位置（arrange と同じ形で返す。gap＝植える条どうしの間隔の一番狭いもの）
 function holeArr(b,a,h){const m=b.mulch,g=holeGrid(b),av=holeRows(b,a),l0=g.hz?a.x:a.y,l1=l0+(g.hz?a.w:a.h),t0=g.hz?a.y:a.x,s=Math.max(1,h.s||1),sh=h.zz?Math.floor(s/2):0;
  let use=av.filter(q=>(h.r||[]).includes(q.r));if(!use.length)use=av;
@@ -483,8 +485,8 @@ function sample(){
  const D=sh(SAMPLE);for(const r of D.plans)r.y+=N;
  return {...D,sample:true};
 }
-let S,BZ=null;// BZ＝busyDays の覚え
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+let S,BZ=null,SV=null;// BZ＝busyDays の覚え、SV＝この画面が最後に読み書きした保存データ（ほかの画面で変わったかを見分ける）
+try{SV=localStorage.getItem(KEY);S=JSON.parse(SV)}catch(e){}
 const loadedOK=!!(S&&S.beds);// 保存データを読めた（読めずにサンプルにしたときは、写真の片付けをしない）
 if(!S||!S.beds)S=sample();
 // 2026年12月に野菜の区分を作り直した（98→83区分）。前の区分名で保存された記録・バックアップを新しい名前に付け替える
@@ -509,21 +511,32 @@ function renCrops(o){const cus=new Set((o.custom||[]).map(x=>x.n)),nm=n=>typeof 
  if(o.my){const m={};for(const [n,v] of Object.entries(o.my)){const {nd,d,...x}=v,k=nm(n);if(!(k in m)&&(cus.has(n)||Object.keys(x).length))m[k]=x}o.my=m}// 目安の日数（nd・d）は設定できなくなったので持たない
  return o}
 upgrade(renCrops(S));
-const save=()=>{BZ=null;g3Track();try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('保存できませんでした（容量不足の可能性）',false);return false}};
+// 保存データを S に入れ替えた後の、覚えの作り直し
+const setS=o=>{S=o;stdClear();cusSync();layoutFix()};
+// ほかの画面（別のタブなど）で記録が変わっていたら読み直す。読み直したら true
+function pull(){let r,o;try{r=localStorage.getItem(KEY);if(!r||r===SV)return false;o=JSON.parse(r)}catch(e){return false}
+ if(!o?.beds)return false;const g=S.gid;SV=r;undoSnap=null;BZ=null;setS(upgrade(renCrops(o)));if(S.gardens.some(x=>x.id===g))S.gid=g;imgNew();return true}
+const save=()=>{BZ=null;if(pull()){render();toast('ほかの画面で記録が変わっていたので、読み直しました。もう一度操作してください',false);return false}
+ g3Track();try{const s=JSON.stringify(S);localStorage.setItem(KEY,s);SV=s;return true}catch(e){toast('保存できませんでした（容量不足の可能性）',false);return false}};
 
 // ---- 写真の保存場所：写真（日記の写真・見取り図の下絵）はブラウザの IndexedDB に Blob で置き、S には "img:番号" だけを入れる
-// 表示は imgSrc(値)。起動時に全部読み込んで表示用の URL を作る。S から使われなくなった写真は、次に開いたときに消す（「元に戻す」で戻せるように）
+// 表示は imgSrc(値)。起動時に全部読み込んで表示用の URL を作る。S から使われなくなった写真は、1日たってから開いたときに消す（「元に戻す」で戻せるように。ほかの画面で書いている途中の記録の写真を消さないように）
 const IMG={};// 番号 → 表示用の URL
 const idb=new Promise((ok,ng)=>{try{const r=indexedDB.open('garden-note-img',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)}catch(e){ng(e)}});
-const imgTx=(mode,f)=>idb.then(db=>new Promise((ok,ng)=>{const t=db.transaction('img',mode),r=f(t.objectStore('img'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ng(t.error)}));
+const imgTx=(mode,f)=>idb.then(db=>new Promise((ok,ng)=>{const t=db.transaction('img',mode),r=f(t.objectStore('img'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ng(t.error||new Error('abort'))}));
 const imgSrc=v=>!v?'':v.startsWith('img:')?IMG[v.slice(4)]||'':v;
 async function imgPut(blob,id=uid()+uid()){await imgTx('readwrite',s=>s.put(blob,id));if(IMG[id])URL.revokeObjectURL(IMG[id]);IMG[id]=URL.createObjectURL(blob);return 'img:'+id}
 const imgRefs=o=>[...(o.logs||[]).map(l=>l.photo),...(o.gardens||[]).map(g=>g.bg)].filter(v=>v&&v.startsWith('img:')).map(v=>v.slice(4));
 (async()=>{try{navigator.storage?.persist?.();// 空きが少ないときにブラウザが勝手に消さないよう頼む
  const used=new Set(imgRefs(S)),keys=await imgTx('readonly',s=>s.getAllKeys()),vals=await imgTx('readonly',s=>s.getAll());
- const del=[];keys.forEach((k,i)=>{if(used.has(k)||!loadedOK)IMG[k]=URL.createObjectURL(vals[i]);else del.push(k)});
+ // どの記録からも使われていない写真に気づいた日時を覚え、1日たっていたら消す
+ const OK='garden-note-orphan',was=(()=>{try{return JSON.parse(localStorage.getItem(OK))||{}}catch(e){return{}}})(),orp={},del=[];
+ keys.forEach((k,i)=>{if(!used.has(k)&&loadedOK){if(Date.now()-was[k]>864e5){del.push(k);return}orp[k]=was[k]||Date.now()}IMG[k]??=URL.createObjectURL(vals[i])});
+ try{localStorage.setItem(OK,JSON.stringify(orp))}catch(e){}
  if(del.length)await imgTx('readwrite',s=>{for(const k of del)s.delete(k)});
  if(keys.length)render()}catch(e){}})();
+// ほかの画面で足された写真を読む
+async function imgNew(){try{const L=[...new Set(imgRefs(S))].filter(k=>!IMG[k]);if(!L.length)return;for(const k of L){const b=await imgTx('readonly',s=>s.get(k));if(b)IMG[k]??=URL.createObjectURL(b)}if(!document.querySelector('dialog[open]'))render()}catch(e){}}
 
 // ---- 取り消し
 let undoSnap=null,tt;
@@ -533,8 +546,11 @@ const T=document.getElementById('toast');
 document.addEventListener('close',e=>{if(e.target.contains?.(T))document.body.appendChild(T)},true);
 function toast(msg,canUndo=true){(document.querySelector('dialog[open]')||document.body).appendChild(T);document.getElementById('tmsg').textContent=msg;document.getElementById('undo').style.display=canUndo?'':'none';T.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>T.classList.remove('on'),msg.length>40?11000:5000)}
 // 保存できなかったときは、save の知らせを残す（msg で上書きしない）。保存できたら true
-function mutate(msg,fn){undoSnap=JSON.stringify(S);fn();const ok=save();render();if(!S.bedNow)g3Track();if(msg&&ok)toast(msg);return ok}
-document.getElementById('undo').onclick=()=>{if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;save();render()}T.classList.remove('on')};
+// ほかの画面での変更を先に読み込んでから書き加える。相手が消した野菜などで書けなかったら、何も変えずに知らせる
+function mutate(msg,fn){const p=pull();undoSnap=JSON.stringify(S);
+ try{fn()}catch(e){if(!p)throw e;setS(JSON.parse(undoSnap));undoSnap=null;render();toast('ほかの画面で記録が変わっていたため、できませんでした。もう一度操作してください',false);return false}
+ const ok=save();render();if(!S.bedNow)g3Track();if(msg&&ok)toast(msg);return ok}
+document.getElementById('undo').onclick=()=>{if(undoSnap&&!pull()){setS(JSON.parse(undoSnap));undoSnap=null;save()}render();T.classList.remove('on')};
 
 // ---- 計算
 const bedOf=id=>S.beds.find(b=>b.id===id);
@@ -544,7 +560,7 @@ const label=p=>{const c=CM[p.crop];return p.crop===ETC?p.name||ETC:c&&isAutoN(p.
 const nameB=p=>p.crop===ETC?p.name||ETC:CM[p.crop]?.b||p.crop;// 短い野菜名（お知らせ用）
 // 配置だけで未着手の作付け（p.pend）：「今日やること」の済で着手する（植えた日を今日にして、日記に記録）
 const planOf=p=>{const id=links().byPlant[p.id];return id&&S.plans.find(r=>r.id===id)};// この作付けに結びついた計画
-const startKind=p=>{const r=planOf(p);return(r?r.st==='direct':defStyle(CM[p.crop])==='direct')?'sow':'plant'},startName=p=>TYPES[startKind(p)][0];
+const startKind=(p,r=planOf(p))=>(r?r.st==='direct':defStyle(CM[p.crop])==='direct')?'sow':'plant',startName=p=>TYPES[startKind(p)][0];
 // 着手の記録（種まき・植え付け）を付ける。もうあれば、その日付を直す
 function setStart(p,d){const l=S.logs.filter(l=>l.ref===p.id&&isStart(l)).sort((a,b)=>a.date<b.date?-1:1)[0];p.planted=d;if(l)l.date=d;else S.logs.push({id:uid(),date:d,type:startKind(p),crop:p.crop,bed:p.bed,text:'',ref:p.id})}
 const isStart=l=>(l.type==='sow'||l.type==='plant')&&!l.skip;
@@ -554,7 +570,14 @@ function endCrop(p,d,o={}){const rid=links().byPlant[p.id],r=S.plans.find(x=>x.i
  if(r){r.done=true;if(o.quit)r.quit={d,why:o.why||''}}
  pastAdd(p,d,{...(o.quit?{quit:true,why:o.why||''}:{}),plan:rid});
  if(o.log)o.log.end=end;else S.logs.push({id:uid(),date:d,type:'work',crop:p.crop,bed:p.bed,text:(o.quit?'栽培を中止':'栽培を終了')+(o.why?'：'+o.why:''),ref:p.id,end});
- S.plants=S.plants.filter(q=>q.id!==p.id)}
+ taskDrop([p.id,rid]);S.plants=S.plants.filter(q=>q.id!==p.id)}
+// 終えた作付け h を、畑の元の場所へ戻す。元の畝がない・ほかの野菜がある時は何もせず false（dry＝戻せるかを見るだけ）
+function reopen(h,dry){const b=bedOf(h.bed),a=b&&{x:h.x-b.x,y:h.y-b.y,w:h.w,h:h.h};
+ if(!b||!bedOn(b,YEAR())||a.x<0||a.y<0||a.x+a.w>b.w||a.y+a.h>b.h||overlaps(b.id,a,null,YEAR()).length)return false;if(dry)return true;
+ S.past=PAST().filter(x=>x.id!==h.id);S.plants.push({id:h.id,crop:h.crop,name:h.name,planted:h.from,bed:h.bed,area:a,...h.sp,...(h.plan?{plan:h.plan}:{})});
+ const r=S.plans.find(r=>r.id===h.plan);if(r){r.done=false;delete r.quit}return true}
+// 終えた栽培の、自分で入れた予定を消す（設置物の予定は、設置物の側で決まる）
+function taskDrop(ids){S.tasks=S.tasks.filter(k=>k.gear||!k.ref||!ids.includes(k.ref))}
 // 記録の日付を、植えた日・育苗の種まきの日・終えた日に反映する（記録タブで日付を直せば、▲✓×も見取り図もそろう）
 function logSync(){const by={};for(const l of S.logs)if(l.ref)(by[l.ref]??=[]).push(l);
  const st=id=>(by[id]||[]).filter(isStart).map(l=>l.date).sort()[0],en=id=>(by[id]||[]).find(l=>l.end)?.date;
@@ -588,9 +611,12 @@ function nameAll(){const by={};let hit=false;for(const c of cults())(by[CM[c.cro
  return hit}
 // 野菜を変えた時に、前の野菜の自動の呼び名が残らないようにする
 const nameOk=(n,crop)=>CROPS.some(c=>c.b!==CM[crop]?.b&&isAutoN(n,c.b))?'':n;
-const cBed=c=>c.p?bedOf(c.p.bed)?.name||'':c.h?.bn||'',cGid=c=>c.p?bedOf(c.p.bed)?.g:c.h?.g;
+// 見取り図が2枚以上あれば、どの見取り図の畝かも付ける
+const inG=(g,n)=>n&&S.gardens.length>1&&S.gardens.some(x=>x.id===g)?S.gardens.find(x=>x.id===g).name+'／'+n:n;
+const cBed=c=>c.p?bedOf(c.p.bed)?.name||'':c.h?.bn||'',cGid=c=>c.p?bedOf(c.p.bed)?.g:c.h?.g,cBedG=c=>inG(cGid(c),cBed(c));
 // 収穫の目安の日：植えた日と野菜の目安の日数から。日数の目安がない野菜（その他）は、計画の収穫の時期
-function harvDate(p){const c=CM[p.crop],D=c&&plantDays(c,p.planted);if(D)return addD(p.planted,D);const r=planOf(p);return r?.h?.length?junDate(r,r.h[0]):null}
+// 栽培計画があれば、計画の「植えてから収穫まで」の日数で。なければ目安の日数で（種から始めたか、苗から始めたかで変わる）
+function harvDate(p){const c=CM[p.crop],r=planOf(p),k=p.kind||startKind(p,r),a=r?.[k==='sow'?'s':'p']?.[0],D=(r?.h?.length&&a!=null&&r.h[0]>a?jDays(r.h[0]-a):null)||c&&plantDays(c,p.planted,k);if(D)return addD(p.planted,D);return r?.h?.length?junDate(r,r.h[0]):null}
 // これからの予定（日付順）：種まき・植え付け・作業の予定・収穫の始め・自分で入れた予定。始めた日が決まっていれば、作業の予定はその日から数える
 // 記録は、同じ作業のいちばん近い予定を済ませたとみなす。済ませた日より前の残りと、3週間より前に過ぎたものは出さない
 // 作業の予定の起点：実際に始めた日（なければ予定日）と、作業の回数 t
@@ -802,7 +828,7 @@ function todayPart(){
   if(x.k==='task')return `<div class="task">${taskIc(x.task,'background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)')}<div class="t"><b>${esc(taskName(x.task))}</b><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></div><button class="done" data-task="${x.task.id}">済</button></div>`;
   // 作業の予定：名前を押すと、その野菜の栽培日記へ
   const nm=TYPES[x.x.k][0];
-  return `<div class="task">${vegIc(x.c.crop,x.x.k)}<button class="t tlk" data-cult="${x.c.id}"><b>${esc(label(x.c))}の${nm}</b><span>${esc(cBed(x.c)||'育苗中')} · </span><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></button><button class="done" data-job="${x.c.id}" data-k="${x.x.k}">済</button></div>`;
+  return `<div class="task">${vegIc(x.c.crop,x.x.k)}<button class="t tlk" data-cult="${x.c.id}"><b>${esc(label(x.c))}の${nm}</b><span>${esc(cBedG(x.c)||'育苗中')} · </span><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></button><button class="done" data-job="${x.c.id}" data-k="${x.x.k}">済</button></div>`;
  };
  const up=S.tasks.filter(k=>diff(k.due,t)>0).sort((a,b)=>a.due<b.due?-1:1);
  // 計画の種まき・植え付け：時期に入った・近い・少し過ぎたもの
@@ -899,7 +925,7 @@ function mergeBeds(keep,T,others){
  for(const bd of all){const dx=bd.x-R.x,dy=bd.y-R.y;
   for(const p of S.plants)if(p.bed===bd.id){p.bed=keep.id;if(p.area){p.area.x+=dx;p.area.y+=dy}}
 }
- Object.assign(keep,R);S.beds=S.beds.filter(b=>b===keep||!all.includes(b));
+ Object.assign(keep,R);S.beds=S.beds.filter(b=>b===keep||!all.includes(b));for(const o of all)if(o!==keep)bedSwap(o,keep);
 }
 // ---- 見取り図は複数持てる：S.gardens=[{id,name,w,h,bg,op}]、S.gid＝表示中の見取り図、畝は b.g でどの見取り図かを持つ
 // S.garden は表示中の見取り図を返す（保存はしない）
@@ -929,12 +955,17 @@ function bedFork(b){
  for(const x of S.routines||[])if(rtY(x)>=fY&&x.beds)x.beds=x.beds.map(id=>id===b.id?n.id:id);
  return n}
 // 見ている年から先の畝をなくす（前の年の見取り図には残る）
-function bedDrop(b){b=bedFork(b);S.beds=S.beds.filter(x=>x.id!==b.id);S.plants=S.plants.filter(p=>p.bed!==b.id)}
+// 畝をなくす：栽培中の野菜は今日で中止した記録にし、まだ植えていない配置は取りやめる
+const bedQuit=(id,why='畝の撤去')=>{for(const p of S.plants.filter(p=>p.bed===id&&!p.pend))endCrop(p,todayS(),{quit:true,why});S.plants=S.plants.filter(p=>p.bed!==id)};
+function bedDrop(b){b=bedFork(b);bedQuit(b.id);S.beds=S.beds.filter(x=>x.id!==b.id);bedSwap(b,null)}
+// なくなった畝 b を指しているもの（トンネルなどの設置物・その他の管理）を、畝 to に付け替える。to がなければ、その畝だけの作業は一覧から外す（前の年の形が残っている畝は、前の年の作業はそちらへ）
+function bedSwap(b,to){const old=S.beds.find(x=>x.id!==b.id&&(x.o||x.id)===(b.o||b.id));if(to)for(const g of S.gear||[])if(g.bed===b.id)g.bed=to.id;
+ S.routines=(S.routines||[]).filter(r=>{if(!r.beds?.includes(b.id))return true;const t=to||(old&&bedOn(old,rtY(r))?old:null);r.beds=[...new Set(r.beds.flatMap(id=>id!==b.id?[id]:t?[t.id]:[]))];return r.beds.length>0})}
 // 今年足した・動かした畝が、もう作ってある先の年の畝とぶつかるときは、先の年の見取り図を優先する（野菜がある畝は残す）
 function bedSettle(){for(const c of S.beds)for(const b of S.beds){const y=bedY0(c);
  if(b.g===c.g&&bedY0(b)<y&&bedOn(b,y)&&hit(fp(b),fp(c))&&!S.plants.some(p=>p.bed===b.id&&pYrs(p)[1]>=y))b.y1=y-1}}
 const gOf=b=>S.gardens.find(g=>g.id===b?.g)||S.garden;
-// ---- 過去の作付け：S.past=[{id, g:見取り図, crop, name, from, to, bed:当時の畝id, bn:当時の畝の名前, x,y,w,h:畑の中の位置（cm）（id は畑にあった時の作付けの id のまま）, quit, why}]
+// ---- 過去の作付け：S.past=[{id, g:見取り図, crop, name, from, to, bed:当時の畝id, bn:当時の畝の名前, x,y,w,h:畑の中の位置（cm）（id は畑にあった時の作付けの id のまま）, quit, why, sp:植え方（株間など。栽培中に戻す時に使う）}]
 // 畝の形を変えたり消したりしても残る。連作チェックと、過去の年の見取り図に使う
 const PAST=()=>S.past||(S.past=[]);
 const absA=(b,a)=>a?{x:b.x+a.x,y:b.y+a.y,w:a.w,h:a.h}:{x:b.x,y:b.y,w:b.w,h:b.h};
@@ -946,7 +977,7 @@ function pYrs(p){const e=harvDate(p)||p.planted;return[parse(p.planted).getFullY
 const pVis=(p,y=fY)=>{const[a,b]=pYrs(p);return a<=y&&y<=b};
 // 先の年を見ているときに新しく植える日：その年の今日と同じ日付（植える予定）
 const fDay=()=>fY>YEAR()?fY+(todayS().slice(4)==='-02-29'?'-02-28':todayS().slice(4)):todayS();
-function pastAdd(p,to,extra={}){const b=bedOf(p.bed);if(!b)return;if(!extra.plan)delete extra.plan;PAST().push({id:p.id,g:b.g,crop:p.crop,name:p.name||'',from:p.planted,to,bed:b.id,bn:b.name,...absA(b,p.area),...extra})}
+function pastAdd(p,to,extra={}){const b=bedOf(p.bed);if(!b)return;if(!extra.plan)delete extra.plan;const{k,j,row,zz,hole,noplan,plan}=p;PAST().push({id:p.id,sp:{k,j,row,zz,hole,noplan,plan},g:b.g,crop:p.crop,name:p.name||'',from:p.planted,to,bed:b.id,bn:b.name,...absA(b,p.area),...extra})}
 function gardensFix(){
  if(!Array.isArray(S.gardens)||!S.gardens.length)S.gardens=[{id:uid(),name:'菜園',w:600,h:500,bg:'',op:.5}];
  if(!Object.getOwnPropertyDescriptor(S,'garden'))Object.defineProperty(S,'garden',{get(){return S.gardens.find(g=>g.id===S.gid)||S.gardens[0]},configurable:true,enumerable:false});
@@ -973,7 +1004,7 @@ function layoutFix(){
    const a=p.area;a.w=clamp(a.w,10,b.w);a.h=clamp(a.h,10,b.h);a.x=clamp(a.x,0,b.w-a.w);a.y=clamp(a.y,0,b.h-a.h);
    if(!p.k){const s=spOf(p.crop);p.k=s.k;p.j=s.j;p.row=s.row}
    // 穴あきマルチの畝なら穴に合わせ、そうでなければ穴の使い方を外す
-   if(!holed(b))delete p.hole;else if(!p.hole)p.hole=holeDef(p.crop,b,a);
+   holeFix(p,b,a);
    p.count=cntP(p);
   });
  }
@@ -984,8 +1015,8 @@ function layoutFix(){
 function laneFit(b,a){if(b.kind==='pot')return a;const horiz=b.w>=b.h,cw=horiz?'h':'w',of=horiz?'y':'x',W=b[cw],h1=Math.round(W/2);
  if(a[cw]<W*.75){if(a[of]+a[cw]/2<W/2){a[of]=0;a[cw]=h1}else{a[of]=h1;a[cw]=W-h1}}else{a[of]=0;a[cw]=W}return a}
 // 区画の中でいちばん広く空いている帯（長い辺の方向）を返す。畝は全幅の帯のほか、半分の幅の帯（手前・奥）からも探し、面積の広いものを選ぶ。空きがなければ null
-function freeArea(b,except){
- const horiz=b.w>=b.h,L=horiz?b.w:b.h,W=horiz?b.h:b.w,h1=Math.round(W/2),ps=S.plants.filter(p=>p.bed===b.id&&p.id!==except&&p.area&&pVis(p)).map(p=>p.area);
+function freeArea(b,except,y=fY){
+ const horiz=b.w>=b.h,L=horiz?b.w:b.h,W=horiz?b.h:b.w,h1=Math.round(W/2),ps=S.plants.filter(p=>p.bed===b.id&&p.id!==except&&p.area&&pVis(p,y)).map(p=>p.area);
  const lo=a=>horiz?a.y:a.x,cl=a=>horiz?a.h:a.w;
  const gap=f=>{const iv=ps.filter(f).map(a=>horiz?[a.x,a.x+a.w]:[a.y,a.y+a.h]).sort((a,c)=>a[0]-c[0]);let best=[0,0],pos=0;for(const[s,e]of[...iv,[L,L]]){if(s-pos>best[1]-best[0])best=[pos,s];pos=Math.max(pos,e)}return best};
  const cands=[[gap(()=>true),0,W]];
@@ -996,8 +1027,8 @@ function freeArea(b,except){
 }
 // 作付けの範囲どうしの重なり（同じ区画の中だけを見る）
 const hit=(a,c)=>a.x<c.x+c.w&&c.x<a.x+a.w&&a.y<c.y+c.h&&c.y<a.y+a.h;
-const overlaps=(bed,a,except)=>S.plants.filter(q=>q.bed===bed&&q.id!==except&&q.area&&hit(a,q.area)&&pVis(q));// 見ている年に畑にある作付けとだけ比べる
-const ovArea=(bed,a,except)=>overlaps(bed,a,except).reduce((s,q)=>{const c=q.area;return s+Math.max(0,Math.min(a.x+a.w,c.x+c.w)-Math.max(a.x,c.x))*Math.max(0,Math.min(a.y+a.h,c.y+c.h)-Math.max(a.y,c.y))},0);
+const overlaps=(bed,a,except,y=fY)=>S.plants.filter(q=>q.bed===bed&&q.id!==except&&q.area&&hit(a,q.area)&&pVis(q,y));// y＝植える年（ふだんは見ている年）に畑にある作付けとだけ比べる
+const ovArea=(bed,a,except,y=fY)=>overlaps(bed,a,except,y).reduce((s,q)=>{const c=q.area;return s+Math.max(0,Math.min(a.x+a.w,c.x+c.w)-Math.max(a.x,c.x))*Math.max(0,Math.min(a.y+a.h,c.y+c.h)-Math.max(a.y,c.y))},0);
 const NOSPACE='この区画には空きがありません。ほかの作付けを狭めるか、別の区画を選んでください。';
 // 1つの作付けを区画内の座標で描く：色付きの範囲＋株の位置（すじまきは条の線）
 // 見取り図に出す名前：品種・呼び名があればそれ（作付けのもの。なければ結びついた計画のもの）、なければ野菜の種類・栽培方法
@@ -1173,18 +1204,18 @@ function bindMap(){
  let d=null;
  // 何も選んでいない時に野菜をタップ：その野菜の栽培日記へ。収穫の印（野菜の絵）なら収穫の記録へ
  svg.onclick=e=>{if(mode)return;const h=e.target.closest('[data-hv]');if(h)return logForm(null,{ref:h.dataset.hv,type:'harvest'});const g=e.target.closest('[data-pid]');if(g)goCult(g.dataset.pid)};
- svg.onpointerdown=e=>{if(!mode||mode==='rot'||fY<YEAR())return;const p=pt(e),snap=JSON.stringify(S);
+ svg.onpointerdown=e=>{if(d||!mode||mode==='rot'||fY<YEAR())return;const p=pt(e)/* 2本目の指は見ない */,snap=JSON.stringify(S);
   if(mode==='beds'){const h=e.target.closest('[data-h]'),g=e.target.closest('[data-bid]'),b=h?bedOf(h.dataset.h):g?bedOf(g.dataset.bid):null;
    // 作付けをタップしたら「その範囲の畝を撤去」、ドラッグなら畝ごと移動
    const pz=!h&&e.target.closest('[data-pid]');
    d={m:h?'r':b?'m':'n',b,o:b?{...b}:null,p,snap,tap:pz?{pid:pz.dataset.pid}:null}}
   else{const pg=e.target.closest('[data-pid]'),g=e.target.closest('[data-bid]');
    const pl=S.plants.find(x=>x.id===pg?.dataset.pid);
-   if(pl)d={m:'pm',pl,b:bedOf(pl.bed),o:{...pl.area},p,snap};
+   if(pl)d={m:'pm',pl,b:bedOf(pl.bed),o:{...pl.area},ho:pl.hole,p,snap};
    else if(g&&bedOf(g.dataset.bid))d={m:'pn',b:bedOf(g.dataset.bid),p,snap};
    else return}
-  d.moved=false;d.r=null;svg.setPointerCapture(e.pointerId);e.preventDefault()};
- svg.onpointermove=e=>{if(!d)return;const p=pt(e),dx=p.x-d.p.x,dy=p.y-d.p.y,G=S.garden;
+  d.moved=false;d.r=null;d.id=e.pointerId;svg.setPointerCapture(e.pointerId);e.preventDefault()};
+ svg.onpointermove=e=>{if(!d||e.pointerId!==d.id)return;const p=pt(e),dx=p.x-d.p.x,dy=p.y-d.p.y,G=S.garden;
   if(!d.moved&&near(dx,dy))return;d.moved=true;const b=d.b;
   const lkm=(d.m==='m'||d.m==='r')&&bedLock(b);if(lkm){if(!d.lock){d.lock=true;toast(lkm,false)}return}
   // 作物を配置中の畝（未着手の配置も含む）は、動かすことも大きさを変えることもできない（作付けが縮んだり重なったりするため）
@@ -1198,14 +1229,14 @@ function bindMap(){
   else{// 区画の中だけで範囲を取る（区画の外へ出た分は区画の端にそろえる）
    const lx=v=>clamp(sn(v-b.x),0,b.w),ly=v=>clamp(sn(v-b.y),0,b.h),x1=Math.min(lx(d.p.x),lx(p.x)),x2=Math.max(lx(d.p.x),lx(p.x)),y1=Math.min(ly(d.p.y),ly(p.y)),y2=Math.max(ly(d.p.y),ly(p.y));
    d.a=laneFit(b,{x:x1,y:y1,w:x2-x1,h:y2-y1});d.r={x:b.x+d.a.x,y:b.y+d.a.y,w:d.a.w,h:d.a.h}}
-  if(d.pl)d.pl.count=cntP(d.pl);
+  if(d.pl){if(d.ho)d.pl.hole=d.ho;holeFix(d.pl,b,d.pl.area);d.pl.count=cntP(d.pl)}
   // 畝を描く・動かす・大きさを変える間は、離したら置けるかをその場で確かめ、重なるなら赤く出す（離す前に分かるように）
   let x={};
   if(d.m==='n'&&d.r&&d.r.w>=20&&d.r.h>=20){const k=placeCheck(null,d.r);if(k.c.block.length)x={bad:'draft',hit:k.c.block.map(o=>o.id),fpr:fp({kind:k.kind},k.T)}}
   else if(d.m==='m'||d.m==='r'){const k=placeCheck(b,{x:b.x,y:b.y,w:b.w,h:b.h});if(k.c.block.length)x={bad:b.id,hit:k.c.block.map(o=>o.id)}}
   if(d.m==='r')x.rz=b.id;// 大きさを変えている畝は点線で囲む
   draw(d.r,x)};
- svg.onpointerup=()=>{if(!d)return;const x=d;d=null;
+ svg.onpointerup=e=>{if(!d||e.pointerId!==d.id)return;const x=d;d=null;
   const lkm=x.b&&(mode==='beds'?!x.moved&&x.tap&&bedLock(x.b):x.m==='pn'&&!bedOn(x.b,fY)&&bedLock(x.b));if(lkm){draw();toast(lkm,false);return}
   if(!x.moved&&x.tap&&x.b){cutForm(x.b,x.tap);return}
   if(x.lock){draw();return}
@@ -1216,7 +1247,7 @@ function bindMap(){
   else if(x.pl&&['x','y','w','h'].every(k=>x.pl.area[k]===x.o[k])){draw();if(x.blocked)toast('ほかの作付けと重なる所へは動かせません',false)}
   else{undoSnap=x.snap;save();render();toast((x.m==='m'||x.m==='pm'?'移動しました':'大きさを変えました')+(x.blocked?'（ほかの作付けと重なる所へは動かせません）':''))}};
  // 指の操作が取りやめになったとき（図の上からスクロールしたときなど）：動かしている途中のものだけ元に戻す。何も動かしていなければ描き直さない（連作チェックや過去の年の図が、今の図に置き換わってしまうため）
- svg.onpointercancel=()=>{if(!d)return;if(d.m==='m'||d.m==='r')Object.assign(d.b,d.o);if(d.pl)Object.assign(d.pl.area,d.o);d=null;draw()};
+ svg.onpointercancel=svg.onlostpointercapture=e=>{if(!d||e.pointerId!==d.id)return;if(d.m==='m'||d.m==='r')Object.assign(d.b,d.o);if(d.pl){Object.assign(d.pl.area,d.o);if(d.ho)d.pl.hole=d.ho;d.pl.count=cntP(d.pl)}d=null;draw()};
 }
 
 // ---- 画面：畑
@@ -1259,7 +1290,7 @@ const cropShort=c=>CM[c]?.b||c,shortOf=it=>it.crop===ETC&&it.name||cropShort(it.
 // その年に畑にあった作付け（過去の記録と、今ある作付け）。畑の中の位置で
 function yearItems(y){const out=[];
  for(const h of PAST())if(h.g===S.gid&&parse(h.from).getFullYear()<=y&&y<=parse(h.to).getFullYear())out.push({id:h.id,crop:h.crop,name:h.name,x:h.x,y:h.y,w:h.w,h:h.h,from:h.from,to:h.to,bn:h.bn,quit:h.quit});
- for(const p of S.plants){const b=bedOf(p.bed);if(b&&b.g===S.gid&&pVis(p,y))out.push({id:p.id,crop:p.crop,name:p.name,...absA(b,p.area),from:p.planted,bn:b.name,now:!p.pend,pend:!!p.pend,op:p.pend?.5:1})}
+ for(const p of S.plants){const b=bedOf(p.bed);if(b&&b.g===S.gid&&pVis(p,y)&&!(p.pend&&y<YEAR()))out.push({id:p.id,crop:p.crop,name:p.name,...absA(b,p.area),from:p.planted,bn:b.name,now:!p.pend,pend:!!p.pend,op:p.pend?.5:1})}
  return out}
 function pastList(){const its=yearItems(fY).sort((a,b)=>a.from<b.from?-1:1);
  return `<h2>${fY}年の作付け<small>${its.length}件</small></h2>${its.length?`<div class="list">${its.map(it=>`<div class="task">${vegIc(it.crop)}<button class="t tlk" data-cult="${it.id}"><b>${esc(label(it))}</b><span>${esc(it.bn||'')} · ${parse(it.from).getFullYear()===fY?md(it.from):parse(it.from).getFullYear()+'/'+md(it.from)}〜${it.to?(parse(it.to).getFullYear()===fY?md(it.to):parse(it.to).getFullYear()+'/'+md(it.to))+(it.quit?'（中止）':''):'（栽培中）'}</span></button></div>`).join('')}</div>`:`<div class="empty">${fY}年の作付けの記録はありません。</div>`}`}
@@ -1351,7 +1382,7 @@ const G3SET = new Set(['ジャガイモ', 'サトイモ', 'ショウガ', 'サ�
 // ---- how far a crop has grown on day D: stage 0–5 and a size within the stage
 let g3Memo = {};
 function g3Grow(q, D) {
-  const m = g3Memo[q.id + q.from + q.crop] ||= (() => { const c = CM[q.crop], hv = (c && (() => { try { return harvDate({id: q.id, crop: q.crop, planted: q.from}); } catch (e) { return null; } })()) || (q.to && q.to > addD(q.from, 20) ? q.to : addD(q.from, 90)); return {hv, base: c?.b || 'その他', sow: q.kind === 'sow' || G3SET.has(c?.b)}; })();
+  const m = g3Memo[q.id + q.from + q.crop] ||= (() => { const c = CM[q.crop], hv = (c && (() => { try { return harvDate({id: q.id, crop: q.crop, planted: q.from, kind: q.kind}); } catch (e) { return null; } })()) || (q.to && q.to > addD(q.from, 20) ? q.to : addD(q.from, 90)); return {hv, base: c?.b || 'その他', sow: q.kind === 'sow' || G3SET.has(c?.b)}; })();
   const n = (parse(D) - parse(q.from)) / 864e5, L = Math.max(10, (parse(m.hv) - parse(q.from)) / 864e5), t = n / L, cut = m.sow ? [0, .05, .16, .42, .7, 1] : [0, 0, 0, .3, .64, 1];
   let s = m.sow ? 0 : 2; for (let i = s + 1; i < 6; i++) if (t >= cut[i]) s = i;
   const a = cut[s], b = cut[s + 1] ?? 1, u = s === 5 ? .7 : Math.min(1, Math.max(0, (t - a) / (b - a || 1)));
@@ -1368,6 +1399,7 @@ function g3Track() {
   g3Sync();
   if (!S || !S.beds || !S.bedY) return; const Y = YEAR(), t = todayS(), m = {}; for (const g of S.gardens) m[g.id] = yBeds(Y).filter(b => b.g === g.id).map(g3Slim).sort((a, b) => a.id < b.id ? -1 : 1);
   S.bedFrom ||= t; const old = S.bedNow; if (old && old.y === Y) for (const g in m) { const was = old.m[g], J = JSON.stringify; if (!was || J(was) === J(m[g])) continue; const L = S.bedLog ||= [], e = L.find(x => x.g === g && x.until === t); if (!e) L.push({g, until: t, beds: was}); else if (J(e.beds) === J(m[g])) S.bedLog = L.filter(x => x !== e); }
+  if (old && old.y < Y) for (const g in m) { const was = old.m[g], u = Y + '-01-01'; if (was && JSON.stringify(was) !== JSON.stringify(m[g]) && !(S.bedLog || []).some(x => x.g === g && x.until === u)) (S.bedLog ||= []).push({g, until: u, beds: was}); } // the beds as they were at the end of the year before
   S.bedNow = {y: Y, m};
 }
 // things to set up or take down on a day still to come: g.wu / g.wd = 1 until marked done. Each keeps one entry in S.tasks, rebuilt at every save
@@ -1583,7 +1615,7 @@ function gearForm(g, bed) {
   <label>高さ（cm）<input name="h" type="number" inputmode="numeric" min="20" max="300" step="5" value="${g.h}" required></label><div class="g3m" id="gm"></div>
   <div class="two"><label>設置する日<input name="from" type="date" value="${g.from}" required></label><label>片付ける日<input name="to" type="date" value="${g.to || ''}"></label></div><p class="hint" style="margin:0">先の日付にすると、その日の予定に出ます。片付ける日が決まっていなければ空欄にします。</p>${g.wu && g.from <= todayS() || g.wd && g.to <= todayS() ? '<p class="hint" style="margin:0">まだ「済」になっていない予定があります。終わっていれば「今日やること」の「済」を押すか、実際の日付に直してください。</p>' : ''}<div class="warn" id="gw"></div>${isNew ? '' : TB('g3del', 'trash', '削除', ' danger')}`,
     fd => { const v = Object.fromEntries(fd), [b, p] = v.at.split('|'); if (v.to && v.to < v.from) { frm.querySelector('#gw').textContent = '片付ける日が、設置する日より前になっています。'; return false; } const o = {id: g.id || uid(), g: g.g || S.gid, bed: b, plant: p, ...(g.wu && v.from === g.from ? {wu: 1} : {}), ...(g.wd && v.to === g.to ? {wd: 1} : {}), kind: v.kind, h: Math.min(300, Math.max(20, +v.h || 60)), from: v.from, to: v.to}, y = scrollY; mutate(GEAR[v.kind][0] + (!isNew ? 'を直しました' : v.from > todayS() ? 'の設置を予定に入れました' : 'を設置しました'), () => { S.gear = [...gears().filter(x => x.id !== o.id), o]; }); scrollTo(0, y); },
-    () => { const F = frm.elements, D = g3Data().plants, mats = () => { const [b, p] = F.at.value.split('|'), B = bedOf(b), q = p && (S.plants.find(x => x.id === p)?.area || (S.past || []).find(x => x.id === p)), ids = p || !B ? [p] : ps(B).map(x => x.id); frm.querySelector('#gm').innerHTML = g3MatHtml(g3Mats(F.kind.value, q || B || {w: 100, h: 60}, Math.min(300, Math.max(20, +F.h.value || 60)), D.filter(x => ids.includes(x.id)).reduce((n, x) => n + x.pts.length, 0))); };
+    () => { const F = frm.elements, cnt = id => { const p = S.plants.find(x => x.id === id); return p ? g3Row(arrP(p), 5, p.k).length : (g3Data().plants.find(x => x.id === id)?.pts.length || 0); }, mats = () => { const [b, p] = F.at.value.split('|'), B = bedOf(b), q = p && (S.plants.find(x => x.id === p)?.area || (S.past || []).find(x => x.id === p)), ids = p || !B ? [p] : ps(B).map(x => x.id); frm.querySelector('#gm').innerHTML = g3MatHtml(g3Mats(F.kind.value, q || B || {w: 100, h: 60}, Math.min(300, Math.max(20, +F.h.value || 60)), ids.reduce((n, id) => n + (id ? cnt(id) : 0), 0))); };
       frm.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { F.h.value = GEAR[r.value][1]; mats(); }); F.at.onchange = F.h.oninput = mats; mats();
       if (!isNew) frm.querySelector('#g3del').onclick = () => { const y = scrollY; mutate('設置の記録を削除しました', () => { S.gear = gears().filter(x => x.id !== g.id); }); scrollTo(0, y); dlg.close(); }; });
 }
@@ -1618,7 +1650,7 @@ const dMd=d=>(parse(d).getFullYear()===fY?'':parse(d).getFullYear()+'/')+md(d);
 const stTag=c=>{if(c.st==='done')return c.quit?['×中止','q']:['✓完了','d'];if(c.st==='todo')return[c.p?'配置済み':c.r?.sown?'育苗中':'未着手','t'];const h=harvestInfo(c.p);return c.logs.some(l=>l.type==='harvest')?['収穫中','h']:h&&h.left<=0?['収穫期','h']:['栽培中','g']};
 // 1行：記録（l）か予定（x）。who＝野菜の名前も出す（菜園ごと・作業ごとの時）
 // ---- 農薬：国の登録情報（nouyaku.json。作り方はメモの docs/nouyaku）。防除の記録で使う
-// 記録に付くもの：l.chem={id:登録番号, n:名前, ing:[成分], cn:登録の作物名, pest, dil:薄め方, amt:量, time:使える時期, max:この農薬の回数, how:使い方, at:場所, tot:[成分ごとの合計の回数], use:実際に使った量}（一覧にない農薬は n と use だけ）
+// 記録に付くもの：l.chem={id:登録番号, n:名前, ing:[成分], cn:登録の作物名, pest, dil:薄め方, amt:量, time:使える時期, max:この農薬の回数, how:使い方, at:場所, tot:[成分ごとの合計の回数], form:剤型, use:実際に使った量, etc:病害虫が一覧になかった（time はいちばん長いもの）}（一覧にない農薬は n と use だけ）
 let NY=null,nyP=null;
 const nyLoad=()=>nyP??=fetch('nouyaku.json').then(r=>r.json()).then(d=>{const s=d.s,t=a=>a.map(i=>s[i]);
  return NY={d:d.d,p:d.p.map(([id,n,kind,form,ing,crop,tb,org])=>({id,n,kind,form,org,ing:t(ing),crop:Object.fromEntries(Object.entries(crop).map(([c,h])=>[c,t(h)])),
@@ -1626,13 +1658,43 @@ const nyLoad=()=>nyP??=fetch('nouyaku.json').then(r=>r.json()).then(d=>{const s=
 const nyKey=x=>x.normalize('NFKC').toUpperCase().replace(/[ぁ-ん]/g,c=>String.fromCharCode(c.charCodeAt()+96)).replace(/[\s・ー-]/g,'');
 // その野菜での使い方：病害虫ごとに1つ
 const nyUses=(q,crop)=>(q?.crop[crop]||[]).flatMap(cn=>q.tb[cn].flatMap(({ps,...u})=>ps.map(pest=>({cn,pest,...u})))).sort((a,b)=>a.pest.localeCompare(b.pest,'ja'));
-const cnt1=x=>+(/^(\d+)回/.exec(x||'')||[])[1]||0;
+// ---- 農薬の回数の上限：登録の文「4回以内(定植時の土壌混和は1回以内、散布は合計3回以内)」を読み、今の使い方に当てはまる内訳のうち、いちばん厳しいものを使う
+// 使い方と内訳の言葉の照らし合わせは、nouyaku.json の全部の組み合わせで確かめた（メモの docs/NOUYAKU.md）。データを作り直したら確かめ直す
+// 上限の文を {n, sub:[{t,n,sub}]} に分ける
+const limP=x=>{const rd=x=>{const out=[];let dep=0,cur='';for(const ch of x+'、'){if(ch==='、'&&!dep){const m=/^(.*?)は(?:合計)?(\d+)回(?:以内)?(?:\((.*)\))?$/.exec(cur);if(m){out.push({t:m[1],n:+m[2],sub:m[3]?rd(m[3]):[]});cur=''}else cur+=ch;continue}if(ch==='(')dep++;if(ch===')')dep--;cur+=ch}return out},m=/^(\d+)回(?:以内)?(?:\((.*)\))?$/.exec(x||'');
+ return m?{n:+m[1],sub:m[2]?rd(m[2]):[]}:{n:0,sub:rd(x||'')}};
+const STG=['は種前','は種時','育苗期','定植前','定植時','生育期'];
+const stgU=h=>{const t=h.time||'',w=h.how||'',o=new Set();const a=(r,...i)=>{if(r)i.forEach(x=>o.add(x))};
+ a(/は種前/.test(t),0);a(/は種時/.test(t),1);a(/育苗期|発芽|仮植|出芽揃/.test(t),2);a(/(植付|定植|移植|作付)直?前/.test(t),3);a(/(植付|定植|挿苗)時/.test(t),4);a(/生育|出芽時|(定植|活着)後|出蕾/.test(t),5);a(/定植前〜/.test(t),4,5);
+ if(/収穫/.test(t)&&!o.size)a(1,...(/作付前:/.test(w)?[3,5]:/は種時:/.test(w)?[1,5]:/混和|灌注/.test(w)?[1,3,4,5]:[5]));else a(/収穫/.test(t),5);return o};
+const stgT=t=>/(定植|植付)時まで/.test(t)?[0,1,2,3,4]:/本圃/.test(t)?[4,5]:/は種前/.test(t)?[0]:/は種時/.test(t)?[1]:/は種後/.test(t)?[2,3,4,5]:/育苗期/.test(t)?[2]:/(定植|植付)前/.test(t)?[0,1,2,3]:/(定植|植付)時/.test(t)?[4]:/(定植|植付)後|生育期/.test(t)?[5]:/^は種$/.test(t)?[0,1]:null;
+const wayU=w=>{const o=new Set();const a=(r,x)=>{if(r)o.add(x)};
+ a(/株元(土壌)?混和/.test(w)||/土壌混和|覆土/.test(w)||/全面|作条処理|植溝処理/.test(w),'混和');a(/培土混和|培土に|覆土に/.test(w),'培土');a(/灌注/.test(w),'灌注');a(/浸漬/.test(w),'浸漬');a(/粉衣|種子消毒|種いも|種球/.test(w),'種子');a(/植穴/.test(w),'植穴');a(/株元(散布|処理)/.test(w),'株元');a(/(表面|作条|植溝|上から)散布/.test(w),'土面');a(/噴射/.test(w),'噴射');
+ if(!o.size&&/散布/.test(w))o.add('散布');return o};
+const wayT=t=>/粉衣|塗沫|種子への/.test(t)?['種子']:/培土混和/.test(t)?['培土']:/混和/.test(t)?['混和','植穴','培土?']:/植穴/.test(t)?['植穴','混和?']:/灌注/.test(t)?['灌注']:/浸漬/.test(t)?['浸漬']:/株元(散布|処理)/.test(t)?['株元','土面?']:/煙|航空機|空中/.test(t)?[]:/噴/.test(t)?['噴射']:/粒剤の散布/.test(t)?['散布','株元','土面','混和?']:/散布/.test(t)?['散布','株元?','土面?','噴射?']:null;
+// 使い方 h が、内訳の言葉 t に当てはまるか：1＝はい、0＝いいえ、.5＝言葉だけでは決められない
+const covers=(h,t)=>{if(!h.how)return .5;const ps=t.replace(/^但し、/,'').split(/、|及び|又は|または/);let best=0;
+ ps.forEach((p,i)=>{let r=1;const lim=x=>r=Math.min(r,x);
+  if(/粒剤/.test(p))lim(h.form==='粒剤'?/%/.test(p)?.5:1:h.form==='農薬肥料'||!h.form?.5:0);else if(/乳剤/.test(p))lim(h.form==='乳剤'?1:h.form?0:.5);else if(/カプセル/.test(p))lim(/MC|カプセル/.test(h.n)?1:h.form==='乳剤'||h.form==='粒剤'?0:.5);
+  const s=stgT(p);if(s){const u=[...stgU(h)],k=u.filter(x=>s.includes(x)).length;lim(!u.length?.5:!k?0:k===u.length?1:.5)}
+  // 「は種時及び定植時の土壌混和」のように、方法が後ろにまとめて書いてあれば、それを使う
+  let w=wayT(p);if(!w&&!/処理|剤/.test(p))for(const q of ps.slice(i+1))if(w=wayT(q))break;
+  if(w){const u=[...wayU(h.how||'')];lim(!u.length?.5:u.every(x=>w.includes(x))?1:u.some(x=>w.includes(x)||w.includes(x+'?'))?.5:0)}
+  best=Math.max(best,r)});return best};
+// 内訳の一覧のどれに当てはまるか。はっきり当てはまるものがあれば、あいまいなものは外す
+const coverL=(h,L)=>{const r=L.map(x=>covers(h,x.t));return r.includes(1)?r.map(x=>x===1?1:0):r};
 // 収穫してよくなる日（「収穫7日前まで」なら使った日の7日後）
 const chemOk=(h,d)=>{const m=/収穫(?:開始)?(?:(\d+)日前|前日)/.exec(h?.time||'');return m?addD(d,+(m[1]||1)):''};
-const chemWait=(c,not)=>(c?.logs||[]).filter(l=>l.type==='pest'&&l.chem&&!l.skip&&l.id!==not).reduce((a,l)=>{const d=chemOk(l.chem,l.date);return d>(a?.d||'')?{d,n:l.chem.n}:a},null);
-// 回数：この栽培での記録（自分以外）に、今回を足して数える。[見出し, 今回で何回目, 上限, 上限の文]
-function chemCount(h,c,not){const ls=(c?.logs||[]).filter(l=>l.type==='pest'&&l.chem&&!l.skip&&l.id!==not).map(l=>l.chem);
- return[['この農薬',1+ls.filter(x=>x.id===h.id).length,cnt1(h.max),h.max],...(h.ing||[]).map((g,i)=>[g,1+ls.filter(x=>x.ing?.includes(g)).length,cnt1(h.tot?.[i]),h.tot?.[i]])].filter(x=>x[2])}
+// date＝収穫する日。それより後に使った農薬は見ない
+const chemWait=(c,not,date)=>(c?.logs||[]).filter(l=>l.type==='pest'&&l.chem&&!l.skip&&l.id!==not&&!(date&&l.date>date)).reduce((a,l)=>{const d=chemOk(l.chem,l.date);return d>(a?.d||'')?{d,n:l.chem.n}:a},null);
+// 回数：この栽培での記録（自分以外）に、今回を足して数える。[見出し, 今回で何回目, 上限, 上限の文, 言葉だけでは決められない内訳があるか, 効いている内訳の言葉]
+// 上限を読めない文は、上限を 0 にして文だけ見せる。使い方の分からない記録は、どの内訳にも数える（多めに数える方が安全）
+function chemCount(h,c,not){const P=(c?.logs||[]).filter(l=>l.type==='pest'&&l.chem&&!l.skip&&l.id!==not).map(l=>l.chem),rows=[];
+ const one=(k,t,ps)=>{if(!t)return;const p=limP(t),l=p.n?p:p.sub.find(x=>nyKey(x.t)===nyKey(CM[c?.crop]?.b||''));// 「だいずは6回以内、らっかせいは1回」のように、作物ごとに分かれた文もある
+  if(!l)return rows.push([k,0,0,t,1,'']);
+  let q=0,x=[1+ps.length,l.n,''];const walk=(L,ps)=>{const R=coverL(h,L);L.forEach((y,i)=>{if(R[i]===.5)q=1;if(R[i]!==1)return;const a=ps.filter(z=>coverL(z,L)[i]),n=1+a.length;if(y.n-n<x[1]-x[0])x=[n,y.n,y.t];walk(y.sub,a)})};walk(l.sub,ps);
+  rows.push([k,x[0],x[1],t,q,x[2]])};
+ one('この農薬',h.max,P.filter(x=>x.id===h.id));(h.ing||[]).forEach((g,i)=>one(g,h.tot?.[i],P.filter(x=>x.ing?.includes(g))));return rows}
 const chemTxt=h=>[h.n,h.pest,h.use||h.dil].filter(Boolean).join('　');
 // 病害虫の見分け方と、農薬を使わない方法。[名前に合う形, 見分け方, 方法]。タキイ種苗「やさい症状診断」のページを読んで短く書き直した（出典はメモの docs/NOUYAKU.md）
 const PEST=[
@@ -1682,9 +1744,9 @@ function chemBox(box,inp,ch,id,get,plan){const none=prof().method==='none',org=p
  let q='',ps='',tab=0,byName=false,first=true;const $=s=>box.querySelector(s),dJ=d=>d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日');
  const src=()=>`<p class="hint"><a href="https://pesticide.maff.go.jp/" target="_blank" rel="noopener">農林水産省の農薬登録情報</a>（${NY?dJ(NY.d):''}時点）をもとに作成。${ch?.id?`<a href="https://pesticide.maff.go.jp/agricultural-chemicals/details/${+ch.id}" target="_blank" rel="noopener">最新の登録を見る</a>`:''}${org&&!ch?.n?'<br>設定の「有機栽培」に合わせて、<a href="https://www.maff.go.jp/j/jas/jas_kikaku/yuuki.html" target="_blank" rel="noopener">有機JASの規格</a>の表にある種類の農薬だけを出しています。遺伝子組換え技術を使わずに作られているか（規格の条件）は、商品ごとには確かめていません。':''}${none&&!ch?.n?'':'<br><b>使う前に必ず商品のラベルを確かめてください。</b>'}</p>`;
  const base=()=>CM[get().c?.crop]?.b||'',nm=()=>get().c?nameB(get().c):'',ofP=(p,pest)=>nyUses(p,base()).filter(u=>u.pest===pest);
- const uKey=u=>[u.cn,u.how,u.time,u.dil,u.amt,u.at].join('|'),bare=()=>({id:ch.id,n:ch.n,ing:ch.ing,...(ch.pest?{pest:ch.pest}:{}),...(ch.use?{use:ch.use}:{})});
+ const uKey=u=>[u.cn,u.how,u.time,u.dil,u.amt,u.at].join('|'),bare=()=>({id:ch.id,n:ch.n,ing:ch.ing,form:ch.form,...(ch.pest?{pest:ch.pest}:{}),...(ch.use?{use:ch.use}:{})});
  // 病害虫が決まったら、使い方が1つならそのまま入れる
- const fill=(p,pest)=>{const us=ofP(p,pest);ch={id:p.id,n:p.n,ing:p.ing,...(us.length?{pest}:{}),...(us.length===1?us[0]:{}),...(ch?.use?{use:ch.use}:{})};if(us.length)ps=pest};
+ const fill=(p,pest)=>{const us=ofP(p,pest);ch={id:p.id,n:p.n,ing:p.ing,form:p.form,...(us.length?{pest}:{}),...(us.length===1?us[0]:{}),...(ch?.use?{use:ch.use}:{})};if(us.length)ps=pest};
  const pickP=p=>{byName=!ps;const a=[...new Set(nyUses(p,base()).map(u=>u.pest))];fill(p,a.includes(ps)?ps:a.length===1?a[0]:'');draw()};
  // この野菜の病害虫：[名前, 使える農薬の数, 病気か]。農薬の多い順
  const pests=()=>{const b=base(),m={};if(NY&&b)for(const p of NY.p)for(const x of new Set(nyUses(p,b).map(u=>u.pest))){(m[x]??={n:0,ill:/病|症/.test(x)}).n++}return Object.entries(m).map(([k,o])=>[k,o.n,o.ill]).sort((x,y)=>y[1]-x[1])};
@@ -1703,8 +1765,9 @@ function chemBox(box,inp,ch,id,get,plan){const none=prof().method==='none',org=p
   el.innerHTML=h;el.hidden=!h;el.onclick=onList}
  // 2. 農薬を選ぶ：農薬を使わない方法と、使える農薬
  function cand(){const i=pestI(ps),c=get().c,ill=pests().find(x=>x[0]===ps)?.[2],G=[[],[],[],[]];
-  for(const p of NY.p.filter(can)){const us=ofP(p,ps);if(!us.length)continue;const left=us.map(u=>{const n=chemCount({id:p.id,ing:p.ing,...u},c,id);return n.length?Math.min(...n.map(x=>x[2]-x[1]+1)):null}),l=left.includes(null)?null:Math.max(...left);G[nyWay(p,us[0])].push([p,us,l])}
-  const row=([p,us,l])=>`<button type="button" data-np="${p.id}"><b>${esc(p.n)}</b><small>${esc([...new Set(us.map(u=>u.time))].filter(Boolean).join('／'))}</small>${l===null?'':l>0?`<small class="ok">あと${l}回使えます</small>`:'<small class="ng">決められた回数を使い終えています</small>'}</button>`;
+  for(const p of NY.p.filter(can)){const us=ofP(p,ps);if(!us.length)continue;// いちばん多く使える使い方で、あと何回か（null＝上限が分からない）。q＝ラベルでも確かめてもらう
+   const left=us.map(u=>{const n=chemCount({id:p.id,n:p.n,form:p.form,ing:p.ing,...u},c,id),m=n.filter(x=>x[2]);return{l:m.length?Math.min(...m.map(x=>x[2]-x[1]+1)):null,q:n.some(x=>x[4])}}),z=left.find(x=>x.l===null)||left.reduce((a,x)=>x.l>a.l||x.l===a.l&&!x.q?x:a);G[nyWay(p,us[0])].push([p,us,z.l,z.q])}
+  const row=([p,us,l,q])=>`<button type="button" data-np="${p.id}"><b>${esc(p.n)}</b><small>${esc([...new Set(us.map(u=>u.time))].filter(Boolean).join('／'))}</small>${l===null?q?'<small>使える回数は、ラベルで確かめてください</small>':'':l>0?`<small class="ok">${q?`多くてあと${l}回（使い方ごとの上限はラベルで確認）`:`あと${l}回使えます`}</small>`:'<small class="ng">決められた回数を使い終えています</small>'}</button>`;
   box.innerHTML=`<div class="chem-n"><div><b>${esc(ps)}</b>${i?`<small>${i[1]}</small>`:''}</div><button type="button" class="ghost" id="c-x">選び直す</button></div>
   <div class="chem-t"><h4>まず、農薬を使わない方法</h4><p>${i?i[2]:ill?'病気の葉や株は取り除き、畑に残さない。株の間をあけて、風通しをよくする。':'早めに見つけて取り除く。目の細かい網で覆う。'}</p>${i?'<small>参考：<a href="https://www.takii.co.jp/tsk/byogai/" target="_blank" rel="noopener">タキイ種苗 やさい症状診断</a></small>':''}</div>
   ${none?'':`<h4>${esc(nm())}に使える農薬${org?'（有機JAS）':''}</h4>${org?'<p class="hint">有機JASでは、ほかの方法で防ぎきれないときだけ使えます。</p>':''}`}<div class="chem-l"${none?' hidden':''}>${G.map((g,j)=>g.length?`<h4>${NYWAY[j]}</h4>`+g.sort((x,y)=>(y[2]===null||y[2]>0)-(x[2]===null||x[2]>0)).map(row).join(''):'').join('')||'<p class="hint">この病害虫に使えるものは、一覧にありません。</p>'}</div>
@@ -1719,23 +1782,26 @@ function chemBox(box,inp,ch,id,get,plan){const none=prof().method==='none',org=p
   const us=p?nyUses(p,b):[];
   // 野菜を変えたら、前の野菜での使い方は消す（同じ病害虫が使えれば残す）
   if(p&&!ch.old&&ch.pest){const o=ofP(p,ch.pest);if(!o.length){ch=bare();delete ch.pest}else if(!o.some(u=>uKey(u)===uKey(ch)))fill(p,ch.pest)}
+  // 病害虫が一覧にない時は、収穫までの日数がいちばん長いものとして扱う
+  if(p&&ch.etc&&!ch.old)ch.time=us.reduce((a,u)=>chemOk(u,date)>chemOk({time:a},date)?u.time:a,'');
   const ns=[...new Set(us.map(u=>u.pest))],vs=ch.pest&&p?ofP(p,ch.pest):[],set=!!ch.how,multi=new Set(vs.map(u=>u.cn)).size>1;
-  const ok=set&&chemOk(ch,date),rows=set?[['薄め方',ch.dil],['量',ch.amt],['使える時期',ch.time],['使い方',ch.how],['場所',ch.at]].filter(x=>x[1]):[],cn=set&&c?chemCount(ch,c,id):[],over=cn.some(x=>x[1]>x[2]),now=plan?'次で':'今回で';
+  const ok=(set||ch.etc)&&chemOk(ch,date),rows=set?[['薄め方',ch.dil],['量',ch.amt],['使える時期',ch.time],['使い方',ch.how],['場所',ch.at]].filter(x=>x[1]):[],cn=set&&c?chemCount(ch,c,id):[],over=cn.some(x=>x[2]&&x[1]>x[2]),now=plan?'次で':'今回で';
   box.innerHTML=`<div class="chem-n"><div><b>${esc(ch.n)}</b>${p?`<small>${esc(p.kind)}・${esc(p.form)}　${esc(p.ing.join('・'))}</small>`:''}</div><button type="button" class="ghost" id="c-x">選び直す</button></div>
   ${!p?'':!c?'<p class="hint">「野菜と場所」を選ぶと、使い方と残りの回数が出ます。</p>':!b?'<p class="hint">この野菜に使えるかは、商品のラベルで確かめてください。</p>':!us.length?`<p class="warn">${esc(nm())}には登録がありません。登録のない野菜には使えません。</p>`
-   :`${ch.pest&&!byName?'':`<label>病害虫<select id="c-p"><option value="">選んでください</option>${ns.map(u=>`<option${u===ch.pest?' selected':''}>${esc(u)}</option>`).join('')}</select></label>`}
+   :`${ch.pest&&!byName?'':`<label>病害虫<select id="c-p"><option value="">選んでください</option>${ns.map(u=>`<option${u===ch.pest?' selected':''}>${esc(u)}</option>`).join('')}<option value="-"${ch.etc?' selected':''}>この中にない</option></select></label>${ch.etc?`<p class="warn">この病害虫には登録がありません。登録のない病害虫には使えません。${ch.time?`記録に残す場合は、いちばん長い「${esc(ch.time)}」で数えます。${ok?`収穫は${dMd(ok)}からです。`:''}`:''}</p>`:''}`}
    ${vs.length>1?`<div class="chem-u"><h4>使い方が${vs.length}つあります。合うものを選んでください</h4>${vs.map((u,i)=>`<button type="button" data-u="${i}" aria-pressed="${uKey(u)===uKey(ch)}"><b>${multi?esc(u.cn.split('／')[0])+'：':''}${esc(u.how)}</b><small>${esc([u.time,u.dil,u.amt,u.at].filter(Boolean).join('・'))}</small>${nyEasy(u.how)?`<small>${esc(nyEasy(u.how))}</small>`:''}</button>`).join('')}</div>`:''}`}
-  ${rows.length?`<dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}${/時期|使い方/.test(k)&&nyEasy(v)?`<small>${esc(nyEasy(v))}</small>`:''}</dd>`).join('')}${cn.map(([k,n,m,t])=>`<dt>${k==='この農薬'?'回数':'成分の回数'}</dt><dd${n>m?' class="ng"':''}>${n>m?`${now}${n}回目（${m}回まで）`:`${now}${n}回目・あと${m-n}回`}<small>${k==='この農薬'?'この農薬：'+esc(t):`${esc(k)}を含む農薬の合計：${esc(t)}`}</small></dd>`).join('')}${ok?`<dt>収穫</dt><dd>${dMd(ok)}から</dd>`:''}</dl>
+  ${rows.length?`<dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}${/時期|使い方/.test(k)&&nyEasy(v)?`<small>${esc(nyEasy(v))}</small>`:''}</dd>`).join('')}${cn.map(([k,n,m,t,q,w])=>`<dt>${k==='この農薬'?'回数':'成分の回数'}</dt><dd${m&&n>m?' class="ng"':''}>${!m?'ラベルで確かめてください':(w?`「${esc(w)}」は`:'')+(n>m?`${now}${n}回目（${m}回まで）`:`${now}${n}回目・あと${m-n}回`)}<small>${k==='この農薬'?'この農薬：'+esc(t):`${esc(k)}を含む農薬の合計：${esc(t)}`}${q&&m?'<br>使い方ごとの上限は、ラベルで確かめてください。':''}</small></dd>`).join('')}${ok?`<dt>収穫</dt><dd>${dMd(ok)}から</dd>`:''}</dl>
    ${over?'<p class="warn">決められた回数を超えています。</p>':''}${cn.length?`<p class="hint">回数は、この栽培の記録から数えています。買った苗や種に使われた農薬は入っていません。</p>`:''}`:''}
   ${plan?'':`<label>使った量・薄め方<input id="c-u" placeholder="例：1000倍で2L" autocomplete="off" value="${esc(ch.use||'')}"></label>`}${p?src():''}`;
   $('#c-x').onclick=()=>{ch=null;q='';inp.blur();draw()};if($('#c-u'))$('#c-u').oninput=e=>ch.use=e.target.value;
-  if($('#c-p'))$('#c-p').onchange=e=>{const v=e.target.value;ch=bare();delete ch.pest;if(v)fill(p,v);else ps='';draw()};
+  if($('#c-p'))$('#c-p').onchange=e=>{const v=e.target.value;ch=bare();delete ch.pest;if(v&&v!=='-')fill(p,v);else{ps='';if(v)ch.etc=1}draw()};
   box.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{ch={...bare(),...vs[x.dataset.u]};draw()})}
  // 前に付けた記録は、データが新しくなっても書いたときの内容のまま出す（old）
  if(ch){ps=ch.pest||'';ch=ch.n?{...ch,old:1}:null}
  inp.oninput=()=>{const again=ch||ps||!$('.chem-l');q=inp.value;ch=null;ps='';again?draw():list()};inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();inp.blur()}};
  const crop0=base();draw();if(!NY)nyLoad()?.then(()=>{if(box.isConnected)draw()});
- return{draw(){if(base()!==crop0){first=false;if(ch)delete ch.old}draw()},get(){if(!ch){const t=ps||q.trim();return t?{pest:t}:undefined}const{old,...o}=ch;if(o.use!==undefined)o.use=o.use.trim();return o}}}
+ // bad()＝まだ選ぶものが残っていれば、その案内（使い方が決まらないと、収穫できる日も回数も出せないため）
+ return{bad(){const p=ch?.id&&NY?.p.find(p=>p.id===ch.id);if(!p||ch.how||ch.etc||!nyUses(p,base()).length)return'';return ch.pest?'農薬の使い方を選んでください。収穫できる日と、使える回数を出すためです。':'農薬の「病害虫」を選んでください。収穫できる日と、使える回数を出すためです。一覧になければ「この中にない」を選びます。'},draw(){if(base()!==crop0){first=false;if(ch)delete ch.old}draw()},get(){if(!ch){const t=ps||q.trim();return t?{pest:t}:undefined}const{old,...o}=ch;if(o.use!==undefined)o.use=o.use.trim();return o}}}
 function tlLog(l,c,who){const[n,col]=TYPES[l.type],im=imgSrc(l.photo);
  if(l.skip)return `<div class="tl-i skip" data-skipped="${l.id}" role="button" tabindex="0"><time>${dMd(l.date)}</time><i></i><div><b>${who?esc(logName(l,c))+'の':''}${n}</b><small>見送り</small></div></div>`;
  return `<div class="tl-i" data-log="${l.id}" role="button" tabindex="0" style="--c:${col}"><time>${dMd(l.date)}</time><i></i><div><b>${who&&logName(l,c)?esc(logName(l,c))+'の':''}${l.type==='work'&&!who?'':n}${l.qty?' '+esc(l.qty)+esc(l.u||'kg'):''}${l.end?`<em class="${l.end==='quit'?'q':'d'}">${l.end==='quit'?'×中止':'✓完了'}</em>`:''}</b>${l.chem?`<p>${esc(chemTxt(l.chem))}</p>`:''}${l.text?`<p>${esc(l.text)}</p>`:''}</div>${im?`<img src="${esc(im)}" alt="写真">`:''}</div>`}
@@ -1751,7 +1817,7 @@ function tl(es,who,line=true){const t=todayS();es=[...es].sort((a,b)=>a.d<b.d?-1
 const cultEs=c=>[...c.logs.map(l=>({d:l.date,l,c})),...cultPlan(c).map(x=>({d:x.d,x,c}))];
 // 野菜1つ分（1回の栽培）の枠：見出しに今の様子と次の予定、開くと時系列
 function cultCard(c,open){const[tag,tc]=stTag(c),es=cultEs(c),nx=es.filter(e=>e.x).sort((a,b)=>a.d<b.d?-1:1)[0],lg=c.logs.filter(l=>!l.skip).pop(),h=c.st==='grow'&&!c.logs.some(l=>l.type==='harvest'&&!l.skip)&&harvestInfo(c.p),B=c.p&&bedOf(c.p.bed);
- const wt=c.st==='grow'&&chemWait(c),inf=[cBed(c)||(c.st==='todo'?'場所はまだ':''),c.p?.count?c.p.count+cntU(c.p):'',c.st==='grow'?diff(todayS(),c.p.planted)+'日目':'',h?(h.left>0?'収穫まで約'+h.left+'日':''):'',wt&&wt.d>todayS()?`農薬のため収穫は${dMd(wt.d)}から`:''].filter(Boolean).join(' · ');
+ const wt=c.st==='grow'&&chemWait(c),inf=[cBedG(c)||(c.st==='todo'?'場所はまだ':''),c.p?.count?c.p.count+cntU(c.p):'',c.st==='grow'?diff(todayS(),c.p.planted)+'日目':'',h?(h.left>0?'収穫まで約'+h.left+'日':''):'',wt&&wt.d>todayS()?`農薬のため収穫は${dMd(wt.d)}から`:''].filter(Boolean).join(' · ');
  const nxT=nx&&`次：${nx.x.task?.title?esc(nx.x.task.title):TYPES[nx.x.k][0]} ${dMd(nx.d)}${nx.x.task?'':'ごろ'}`,lgT=lg&&(lg.end?`${lg.end==='quit'?'中止':'完了'}した日：${dMd(lg.date)}`:`前回：${lg.type==='work'&&lg.text?esc([...lg.text].slice(0,10).join('')):TYPES[lg.type][0]} ${dMd(lg.date)}`);
  return `<section class="cc st-${c.st}"><button class="cc-h" data-ctog="${c.id}" aria-expanded="${open}"><i class="vg">${vegPic(c.crop)}</i><span class="cc-t"><b>${esc(label(c))}</b><small>${esc(inf)}</small>${h?`<span class="bar"><i style="width:${h.pct}%"></i></span>`:''}${open?'':`<small>${[lgT,nxT].filter(Boolean).join('　')}</small>`}</span><em class="${tc}">${tag}</em></button>
  ${open?`<div class="cc-b"><div class="cc-a"><button class="ghost camb" data-cam="${c.id}" aria-label="写真を撮る">${ICON.cam}</button><button class="ghost" data-clog="${c.id}">＋ 記録</button>${c.st==='done'?'':`<button class="ghost" data-ctask="${c.id}">＋ 予定</button>`}<button class="ghost" data-row="${c.r?c.r.id:c.p?'plant:'+c.p.id:'past:'+c.h.id}">計画</button>${c.p?`<button class="ghost" data-plant="${c.p.id}">植付</button>`:''}</div>${B?.mulch?`<p class="hint">${mulchName(B)}</p>`:''}${tl(es)}</div>`:''}</section>`}
@@ -1769,7 +1835,7 @@ function vLog(){
     at={},ord=c=>CROPS.findIndex(x=>x.n===c.crop),key=c=>Math.min(1e6,...c.ids.map(i=>at[i]??1e6));calRows(false,y).forEach((x,i)=>{for(const q of[x.r,x.plant,x.past])if(q)at[q.id]??=i});
    cs.sort((a,b)=>o[a.st]-o[b.st]||ord(a)-ord(b)||key(a)-key(b));
    body=(cs.length?[['grow','栽培中'],['todo','これから'],['done','終えたもの']].map(([k,n])=>{const g=cs.filter(c=>c.st===k);return g.length?`<h3 class="lg">${n}<small>${g.length}件</small></h3><div class="list">${g.map(c=>cultCard(c,logOpen.has(c.id))).join('')}</div>`:''}).join(''):'')+(loose.length?`<h3 class="lg">畑全体・そのほか</h3><div class="list">${grpCard('loose','野菜を決めていない記録・予定','var(--mute)',loose)}</div>`:'')}
-  else if(logBy==='bed'){const bk=e=>{const b=!e.c&&bedOf(e.l?.bed);return e.c?[cGid(e.c)||'',cBed(e.c)||'場所が決まっていない計画・育苗']:b?[b.g,b.name]:['','畑全体']},G={};
+  else if(logBy==='bed'){const bk=e=>{const b=!e.c&&bedOf(e.l?.bed);const gid=e.c&&cGid(e.c);return e.c?[S.gardens.some(g=>g.id===gid)?gid:'',cBed(e.c)||'場所が決まっていない計画・育苗']:b?[b.g,b.name]:['','畑全体']},G={};
    for(const e of all()){const[g,b]=bk(e);((G[g]??={})[b]??=[]).push(e)}
    body=[...S.gardens.map(g=>[g.id,g.name]),['','そのほか']].map(([g,n])=>G[g]?`<h3 class="lg">${esc(n)}</h3><div class="list">${Object.entries(G[g]).map(([b,es])=>grpCard('b|'+g+'|'+b,b,g?'var(--soil)':'var(--mute)',es)).join('')}</div>`:'').join('')}
   else{const a=all();body=`<div class="list">${Object.entries(TYPES).map(([k,[n,col]])=>{const es=a.filter(e=>(e.l?e.l.type:e.x.k)===k);return es.length?grpCard('k|'+k,n,col,es):''}).join('')}</div>`}
@@ -1887,7 +1953,7 @@ function gapJ(c,k1,k2,x,sd=stdJ(c)){const a=sd[k1],b=sd[k2];
 function gapDays(c,k1,k2,sd=stdJ(c)){const g=runsOf(sd[k1]).flatMap(([a,b])=>Array.from({length:b-a+1},(_,i)=>gapJ(c,k1,k2,a+i,sd))).filter(x=>x!=null);
  if(!g.length)return '';const a=jDays(Math.min(...g)),b=jDays(Math.max(...g));return a===b?`約${a}日`:`約${a}〜${b}日`}
 // 畑の作付け：植えた日（日数を数え始める作業の日）から収穫までの日数。時期の目安から割り出す（決められなければ null）
-const plantDays=(c,ds)=>jDays(gapJ(c,c.hf==='s'?'s':'p','h',junOf(ds)));
+const plantDays=(c,ds,k)=>{const j=junOf(ds),[a,b]=k==='sow'?['s','p']:['p','s'];return jDays(gapJ(c,a,'h',j)??gapJ(c,b,'h',j))};// k＝'sow'（種まき）か 'plant'（植え付け）
 // 旬数を日数に（表示用）
 const jDays=g=>g==null?null:Math.round(g*365/36);
 // 後の作業 k2 を y に置くための、前の作業 k1 の位置（gapJ の逆。いちばん近く合う位置。合う位置がなければ一番近いもの）
@@ -2020,10 +2086,11 @@ function plansFix(){
 // 削除（記録ごと消す）とは別。p＝作付け（なければ育苗だけの計画）、r＝計画（なければ計画のない作付け）
 async function quitCrop(p,r,fromPlan){const why=await askBox((r||fromPlan?'計画を中止しますか？':'栽培を中止しますか？')+'（畑の配置とこの先の予定は削除しますが、作業記録は残ります）\n\n中止の理由をメモできます（空欄でもかまいません）。',{input:'',ok:'中止する'});if(why==null)return false;const t=todayS(),w=why.trim();
  mutate(nameB(p||r)+'の栽培を中止しました',()=>{const x=p&&S.plants.find(q=>q.id===p.id),R=r&&S.plans.find(q=>q.id===r.id);
-  if(x)endCrop(x,t,{quit:true,why:w});else if(R){R.done=true;R.quit={d:t,why:w};S.logs.push({id:uid(),date:t,type:'work',crop:R.crop,bed:'',text:'栽培を中止'+(w?'：'+w:''),ref:R.id,end:'quit'})}});return true}
+  if(x)endCrop(x,t,{quit:true,why:w});else if(R){R.done=true;R.quit={d:t,why:w};taskDrop([R.id]);S.logs.push({id:uid(),date:t,type:'work',crop:R.crop,bed:'',text:'栽培を中止'+(w?'：'+w:''),ref:R.id,end:'quit'})}});return true}
 // この計画（作付け）の作業記録
 function planLogs(p,r){const c=cultOf(p?.id||r?.id);return c?c.logs:[]}
-function links(){
+let LK=null;// 画面を描いている間だけ、1回の結びつけを使い回す（render が入れて消す）
+function links(){if(LK)return LK;
  // 結びつくのは同じ野菜（区分は違ってよい）の計画だけ。1回の表示で何度も呼ばれるので、計画を番号と野菜名で引けるようにしてから結ぶ（毎回探すと、野菜が多い時にとても遅い）
  const byPlan={},byPlant={},R=new Map(),free={};for(const r of S.plans){if(!R.has(r.id))R.set(r.id,r);if(!r.done)(free[r.crop]??=[]).push(r)}
  const ok=(id,p)=>{const r=R.get(id);return !!r&&CM[r.crop]?.b===CM[p.crop]?.b};
@@ -2041,7 +2108,7 @@ function favRoll(last=YEAR()+1,only){S.favs=S.favs||[];S.rolled=S.rolled||[];con
  for(const n of S.favs){if(only&&n!==only)continue;for(let T=YEAR();T<=last;T++){const key=n+'|'+T;if(S.rolled.includes(key))continue;
   const mine=S.plans.filter(r=>r.crop===n);if(!mine.length)break;if(mine.some(r=>r.y>=T)){S.rolled.push(key);continue}
   const Y=Math.max(...mine.map(r=>r.y));
-  for(const r of mine.filter(r=>r.y===Y)){const id=uid();add.push(id);S.plans.push({...r,id,name:isAutoN(r.name,CM[r.crop].b)?'':r.name,y:T,s:[...r.s],p:[...r.p],h:[...r.h],t:tCopy(r.t),ack:{...(r.ack||{})},d:{},td:undefined,done:false,sown:undefined,auto:1})}
+  for(const r of mine.filter(r=>r.y===Y)){const id=uid();add.push(id);S.plans.push({...r,id,name:isAutoN(r.name,CM[r.crop].b)?'':r.name,y:T,s:[...r.s],p:[...r.p],h:[...r.h],t:tCopy(r.t),ack:{...(r.ack||{})},d:{},td:undefined,done:false,quit:undefined,sown:undefined,auto:1})}
   S.rolled.push(key)}}
  for(const id of add)nameFill(id)}
 // お気に入りを外したら、自動で作ったまま手を入れていない先の年の計画（まだ植えていないもの）を取り下げる
@@ -2050,7 +2117,7 @@ function favDrop(n){const L=links(),gone=S.plans.filter(r=>r.crop===n&&r.auto&&!
 // 保存していない先の年の、お気に入りの計画の見込み（yr 年にかかるもの＝前の年と yr 年の分）。favRoll と同じく、いちばん新しい年の計画を写す
 function favProj(yr){const out=[];
  for(const n of S.favs||[]){const mine=S.plans.filter(r=>r.crop===n);if(!mine.length)continue;const Y=Math.max(...mine.map(r=>r.y)),base=mine.filter(r=>r.y===Y);
-  for(let T=Math.max(Y+1,yr-1);T<=yr;T++){if((S.rolled||[]).includes(n+'|'+T))continue;base.forEach((r,i)=>out.push({...r,id:'fav:'+n+':'+T+':'+i,y:T,done:false,auto:1,proj:1}))}}
+  for(let T=Math.max(Y+1,yr-1);T<=yr;T++){if((S.rolled||[]).includes(n+'|'+T))continue;base.forEach((r,i)=>out.push({...r,id:'fav:'+n+':'+T+':'+i,y:T,done:false,quit:undefined,auto:1,proj:1}))}}
  return out}
 // カレンダーの行：自分の計画 ＋ 計画のない作付け（目安で表示）＋（すべて表示のとき）残りの野菜の目安
 // yr を渡すと、その年にかかる計画だけを、その年の旬（0〜35）で出す（前の年から続く計画・次の年へ続く計画も）。span＝その年の中での計画の端から端
@@ -2062,7 +2129,7 @@ function calRows(all,yr){
    pl={t:{},hp:hp.filter(j=>j>=0&&j<=35),hpa:hp.length>1?[hp[0],hp[hp.length-1]]:null};for(const k of KS)pl[k]=r[k].map(j=>j+off).filter(j=>j>=0&&j<=35);const tj=tJuns(r);for(const k in tj)pl.t[k]=tj[k].map(j=>j+off).filter(j=>j>=0&&j<=35);span=hi<0||lo>35?null:[Math.max(lo,0),Math.min(hi,35),lo<0,hi>35]}
   rows.push({r,key:r.id,crop:r.crop,pl,span,plant:L.byPlan[r.id],st,placed:lp?.pend?lp:undefined})}
  // 計画と結びついていない作付けは、植えた年から収穫の目安（まだ育てていれば今年）の年までだけ出す
- for(const p of S.plants)if(!L.byPlant[p.id]){const[a,b]=pYrs(p);if(yr!=null&&(yr<a||yr>b))continue;rows.push({key:'plant:'+p.id,crop:p.crop,pl:stdJ(CM[p.crop]),plant:p,st:p.pend?'todo':'grow',placed:p.pend?p:undefined})}
+ for(const p of S.plants)if(!L.byPlant[p.id]){const[a,b]=pYrs(p);if(yr!=null&&(yr<a||yr>b||p.pend&&yr<YEAR()))continue;/* 前の年に植えなかった配置は、前の年には出さない */rows.push({key:'plant:'+p.id,crop:p.crop,pl:stdJ(CM[p.crop]),plant:p,st:p.pend?'todo':'grow',placed:p.pend?p:undefined})}
  // 終えた作付けのうち計画のないもの（実績）：植えた時期（▲）から終えた時期までの線で、その年にかかる分を出す
  if(yr!=null)for(const h of PAST()){if(!CM[h.crop]||(h.plan&&S.plans.some(r=>r.id===h.plan)))continue;const fy=parse(h.from).getFullYear(),ty=parse(h.to).getFullYear();if(yr<fy||yr>ty)continue;
   rows.push({key:'past:'+h.id,crop:h.crop,pl:{s:[],p:[],h:[]},span:[fy<yr?0:junOf(h.from),ty>yr?35:junOf(h.to),fy<yr,ty>yr],past:h,st:'done'})}
@@ -2255,7 +2322,7 @@ const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k
    if(!g||!diff.length){ask=null;return}
    const names=diff.map(a=>a[1]).join('と');
    ask={q,warn:g,q2:`${names}を目安の日数に合わせますか？<br>→ ${diff.map(([x,n])=>`${n} <b>${absName(q,q[x][0])}</b>`).join('・')}`}};
-  ed.onpointerdown=e=>{if(e.target.closest('#pl-hgb'))return;const yb=e.target.closest('[data-ys]');if(yb){pl.y+=+yb.dataset.ys;ask=null;draw();return}
+  ed.onpointerdown=e=>{if(drag)return;if(e.target.closest('#pl-hgb'))return;const yb=e.target.closest('[data-ys]');if(yb){pl.y+=+yb.dataset.ys;ask=null;draw();return}
    if(!e.target.closest('.pe-g'))return;const k=grabAt(e);e.preventDefault();if(!k)return;
    ask=null;chg=null;drag={k,last:pl[k][0],from:pl[k][0]};draw();ed.setPointerCapture(e.pointerId)};
   // 動かした印の位置 v（通しの旬 0〜71）に合わせて、ほかの作業を動かす
@@ -2288,14 +2355,14 @@ const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k
   commit=(msg)=>{normPl(pl);const v={crop,st:pl.st,name:ni.value.trim(),y:pl.y,s:[...pl.s],p:[...pl.p],h:[...pl.h],ack:pl.ack||{},t:tCopy(pl.t),d:{}};let id=o.r?.id;
    // 予定日：選んだ日と、今日より前を避けた日だけを覚える。畑に配置済み（未着手）なら、変えた日を植える予定日にも入れる
    const D=rd();for(const k in D)if(dd[k]===D[k]||planDay({...pl,id:o.r?.id},k)!==D[k])v.d[k]=D[k];if(dHide)v.d=o.r?.d||{};
-   mutate(msg||(isNew?'栽培計画を追加しました':'栽培計画を保存しました'),()=>{if(isNew){id=uid();S.plans.push({id,...v});const p=o.link&&S.plants.find(x=>x.id===o.link);if(p){p.plan=id;delete p.noplan}const h=o.past&&PAST().find(x=>x.id===o.past);if(h){h.plan=id;const r=S.plans.find(x=>x.id===id);r.done=true;if(h.quit)r.quit={d:h.to,why:h.why||''}}}else{const r=S.plans.find(x=>x.id===id);if(r.crop!==crop)delete r.td;Object.assign(r,v);delete r.auto}
+   mutate(msg||(isNew?'栽培計画を追加しました':'栽培計画を保存しました'),()=>{if(isNew){id=uid();S.plans.push({id,...v});const p=o.link&&S.plants.find(x=>x.id===o.link);if(p){p.plan=id;delete p.noplan}const h=o.past&&PAST().find(x=>x.id===o.past);if(h){h.plan=id;const r=S.plans.find(x=>x.id===id);r.done=true;if(h.quit)r.quit={d:h.to,why:h.why||''}}}else{const r=S.plans.find(x=>x.id===id);if(r.crop!==crop){delete r.td;const c=cultOf(id);if(c){for(const l of c.logs)l.crop=crop;if(c.p){if(CM[crop].b!==CM[c.p.crop]?.b){Object.assign(c.p,spOf(crop));delete c.p.hole}c.p.crop=crop}if(c.h)c.h.crop=crop}/* 畑の作付けと記録の野菜もそろえる */}Object.assign(r,v);delete r.auto}
     if(pk&&D[pk]&&D[pk]!==rd0[pk]){const x=S.plants.find(x=>x.id===pt.id);if(x)x.planted=D[pk]}
     const lp=links().byPlan[id];if(lp)lp.name=v.name;// 品種・呼び名は、結びついた畑の作付けと同じにする
     nameFill(id,isNew);
     // お気に入りの付け外しを反映：外した野菜は自動で作った先の計画を取り下げ、付けた野菜は来年の分まで計画を作る
     for(const n of S.favs||[])if(!favs.has(n))favDrop(n);S.favs=[...favs];favRoll()});return id};
   // コピー：いまの計画をいったん保存してから、写しを作って開く（新しい計画でも使える）
-  frm.querySelector('#pl-copy').onclick=()=>{if(planBad())return;const id=commit('保存しました');dlg.close();const src=S.plans.find(x=>x.id===id),c={...src,id:uid(),s:[...src.s],p:[...src.p],h:[...src.h],t:tCopy(src.t),d:{...(src.d||{})},td:tCopy(src.td),name:src.name&&!isAutoN(src.name,CM[src.crop].b)?src.name+'（コピー）':'',done:false};delete c.auto;delete c.sown;
+  frm.querySelector('#pl-copy').onclick=()=>{if(planBad())return;const id=commit('保存しました');dlg.close();const src=S.plans.find(x=>x.id===id),c={...src,id:uid(),s:[...src.s],p:[...src.p],h:[...src.h],t:tCopy(src.t),d:{...(src.d||{})},td:tCopy(src.td),name:src.name&&!isAutoN(src.name,CM[src.crop].b)?src.name+'（コピー）':'',done:false};delete c.auto;delete c.sown;delete c.quit;
    mutate('コピーしました。時期をずらして保存してください',()=>{S.plans.push(c);nameFill(c.id,true)});planForm({r:S.plans.find(x=>x.id===c.id)})};
   // 削除：保存前の新しい計画は、保存せずに閉じるだけ
   // 畑で栽培中の作物（計画と結びついた作付け、または計画のない作付けの行から開いたとき）は、確認してから計画と作付けの両方を消す
@@ -2306,14 +2373,14 @@ const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k
     if(recs.length){if(!await askBox(`計画を削除しますか？（行自体を削除し、畑の配置及び作業記録も削除します）\n\n消える作業記録：${recs.length}件`,{ok:'削除する',danger:true}))return;dlg.close();const ids=new Set(recs.map(l=>l.id));
      return mutate('計画と畑の配置、作業記録を削除しました',()=>{if(R)S.plans=S.plans.filter(x=>x.id!==R.id);if(pt)S.plants=S.plants.filter(p=>p.id!==pt.id);S.logs=S.logs.filter(l=>!ids.has(l.id));S.tasks=S.tasks.filter(k=>k.ref!==R?.id&&k.ref!==pt?.id);if(R)S.plants.forEach(p=>{if(p.plan===R.id)delete p.plan})})}}
    if(pt&&!pt.pend){if(!await askBox('現在畑に配置（栽培中）の作物ですが計画を削除しますか？（畑の配置からも削除します）',{ok:'削除する',danger:true}))return;dlg.close();
-    return mutate(isNew?label(pt)+'を畑から削除しました':'計画と畑の作付けを削除しました',()=>{if(!isNew)S.plans=S.plans.filter(x=>x.id!==o.r.id);S.plants=S.plants.filter(p=>p.id!==pt.id)})}
+    return mutate(isNew?label(pt)+'を畑から削除しました':'計画と畑の作付けを削除しました',()=>{if(!isNew)S.plans=S.plans.filter(x=>x.id!==o.r.id);S.plants=S.plants.filter(p=>p.id!==pt.id);taskDrop([pt.id,o.r?.id])})}
    // ★（毎年）の野菜の未着手の計画：その年より先の年の未着手の計画もまとめて消し、★も外す（毎年作るのをやめる）
    if(!isNew&&!o.r.done&&isFav(o.r.crop)){const c=o.r.crop,L=links(),later=S.plans.filter(r=>r.crop===c&&r.id!==o.r.id&&r.y>o.r.y&&!r.done&&!L.byPlan[r.id]);
     if(!await askBox(`★（毎年育てる野菜）の計画です。\n\n${o.r.y}年の計画と、それより先の年の「${c}」の計画${later.length?`（${later.map(r=>r.y).filter((y,i,a)=>a.indexOf(y)===i).join('・')}年）`:''}をすべて削除し、★も外しますか？`,{ok:'すべて削除する',danger:true}))return;dlg.close();
-    return mutate(`${o.r.y}年以降の${c}の計画を削除し、★を外しました`,()=>{const gone=new Set([o.r.id,...later.map(r=>r.id)]);S.plans=S.plans.filter(x=>!gone.has(x.id));S.plants=S.plants.filter(p=>!(p.pend&&(gone.has(p.plan)||gone.has(L.byPlant[p.id]))));S.plants.forEach(p=>{if(gone.has(p.plan))delete p.plan});
+    return mutate(`${o.r.y}年以降の${c}の計画を削除し、★を外しました`,()=>{const gone=new Set([o.r.id,...later.map(r=>r.id)]);taskDrop([...gone]);S.plans=S.plans.filter(x=>!gone.has(x.id));S.plants=S.plants.filter(p=>!(p.pend&&(gone.has(p.plan)||gone.has(L.byPlant[p.id]))));S.plants.forEach(p=>{if(gone.has(p.plan))delete p.plan});
      S.favs=(S.favs||[]).filter(x=>x!==c);S.rolled=(S.rolled||[]).filter(k=>!(k.startsWith(c+'|')&&+k.slice(c.length+1)>=o.r.y))})}
    if(!isNew&&pt?.pend&&!await askBox('現在畑に配置（予定）の作物ですが計画を削除しますか？（畑の配置からも削除します）',{ok:'削除する',danger:true}))return;
-   dlg.close();if(isNew)return toast('計画を保存せずに閉じました');mutate('計画を削除しました',()=>{const hp=PAST().find(x=>x.plan===o.r.id);if(hp)for(const l of S.logs)if(l.ref===o.r.id)l.ref=hp.id;/* 終えた作付けの記録は残す */S.plans=S.plans.filter(x=>x.id!==o.r.id);if(pt?.pend)S.plants=S.plants.filter(p=>p.id!==pt.id);S.plants.forEach(p=>{if(p.plan===o.r.id)delete p.plan})})};
+   dlg.close();if(isNew)return toast('計画を保存せずに閉じました');mutate('計画を削除しました',()=>{const hp=PAST().find(x=>x.plan===o.r.id);if(hp)for(const l of S.logs)if(l.ref===o.r.id)l.ref=hp.id;/* 終えた作付けの記録は残す */taskDrop([o.r.id,pt?.pend?pt.id:'']);S.plans=S.plans.filter(x=>x.id!==o.r.id);if(pt?.pend)S.plants=S.plants.filter(p=>p.id!==pt.id);S.plants.forEach(p=>{if(p.plan===o.r.id)delete p.plan})})};
   draw()});
 }
 let planBad=()=>false,commit=()=>{};// 開いている計画画面の保存処理（planForm が差し替える）
@@ -2333,12 +2400,12 @@ function half(cs){cs=cs.filter(c=>c!=null);if(!cs.length)return null;
  const sun=cs.reduce((s,c)=>s+(c<=1?1:c===2?.5:0),0);return sun>=cs.length/2?'sun':'cloud'}
 // 取れる期間は相手のサーバーの「今日」（世界標準時）で決まり、日本の朝などは1日ずれる。範囲外と言われたら、示された範囲に縮めて1回だけ取り直す
 async function wxGet(host,from,to,again){
- const L=S.loc,u=`https://${host}/v1/${host.startsWith('archive')?'archive':'forecast'}?latitude=${L.lat}&longitude=${L.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&hourly=weather_code&timezone=auto&start_date=${from}&end_date=${to}`;
+ const L=S.loc,lk=locKey(),u=`https://${host}/v1/${host.startsWith('archive')?'archive':'forecast'}?latitude=${L.lat}&longitude=${L.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&hourly=weather_code&timezone=auto&start_date=${from}&end_date=${to}`;
  const r=await fetch(u);
  if(!r.ok){const er=await r.json().catch(()=>null),mm=/from (\d{4}-\d\d-\d\d) to (\d{4}-\d\d-\d\d)/.exec(er?.reason||'');
   if(mm&&!again){const f=from<mm[1]?mm[1]:from,t2=to>mm[2]?mm[2]:to;if(f<=t2)return wxGet(host,f,t2,true)}
   throw new Error('HTTP '+r.status+' '+(er?.reason||''))}
- const j=await r.json(),d=j.daily||{},h=j.hourly||{},hr={};
+ const j=await r.json(),d=j.daily||{},h=j.hourly||{},hr={};if(lk!==locKey())return;// 待っている間に所在地が変わった
  (h.time||[]).forEach((t,i)=>{const day=t.slice(0,10),H=+t.slice(11,13);if(H>=6&&H<18)((hr[day]??={am:[],pm:[]})[H<12?'am':'pm']).push(h.weather_code[i])});
  (d.time||[]).forEach((t,i)=>{if(d.temperature_2m_max[i]!=null)WX.days[t]={am:half(hr[t]?.am||[]),pm:half(hr[t]?.pm||[]),max:d.temperature_2m_max[i],min:d.temperature_2m_min[i],p:d.precipitation_sum[i]}});
 }
@@ -2346,14 +2413,14 @@ async function loadWx(y,m){
  if(!S.loc)return;
  if(WX.loc!==locKey())WX={loc:locKey(),days:{},got:{}};
  const key=y+'-'+pad(m+1),t=todayS(),from=ymd(new Date(y,m,1)),last=ymd(new Date(y,m+1,0)),fcEnd=addD(t,14);// 予報は今日から14日先まで
- const fresh=WX.got[key]&&(last<addD(t,-3)||Date.now()-WX.got[key]<3*36e5);
+ const got=WX.got[key],lk=locKey(),fresh=got&&(last<addD(ymd(new Date(got)),-6)||Date.now()-got<3*36e5);// 月が終わって6日たってから取ったものは、もう変わらない
  if(fresh||wxBusy[key]||from>fcEnd||Date.now()-(wxFail[key]||0)<6e4)return;
  wxBusy[key]=1;wxFail[key]=Date.now();
  try{
   const fcFrom=addD(t,-88),arcTo=addD(t,-6);
   if(from<fcFrom)await wxGet('archive-api.open-meteo.com',from,last<arcTo?last:arcTo);
   if(last>=fcFrom)await wxGet('api.open-meteo.com',from>fcFrom?from:fcFrom,last<fcEnd?last:fcEnd);
-  WX.got[key]=Date.now();wxErr='';delete wxFail[key];wxSave();
+  if(lk===locKey()){WX.got[key]=Date.now();wxSave()}wxErr='';delete wxFail[key];
  }catch(e){wxErr='天気を取得できませんでした（通信環境を確認してください）'}
  delete wxBusy[key];
  if(cur()==='calendar'){const sy=scrollY;render();scrollTo(0,sy)}
@@ -2379,7 +2446,7 @@ function vMonth(){
  const cells=[];for(let i=0;i<off;i++)cells.push('<div></div>');
  // 旬ごとの計画：その旬に種まき・植え付け・収穫がある野菜
 // その月の年にかかる計画を、その年の旬で
- const pcs=calRows(false,mY).filter(x=>x.st!=='done'),jp=j=>ACT.map(([k,nm,col])=>[k,nm,col,pcs.filter(x=>(k==='h'&&x.pl.hp?x.pl.hp:x.pl[k]).includes(j)).map(x=>x.label+(x.st==='todo'?(x.r?.sown&&!x.placed?'（育苗中）':'（未着手）'):''))]).filter(x=>x[3].length);
+ const pcs=calRows(false,mY).filter(x=>x.r&&x.st!=='done'),jp=j=>ACT.map(([k,nm,col])=>[k,nm,col,pcs.filter(x=>(k==='h'&&x.pl.hp?x.pl.hp:x.pl[k]).includes(j)).map(x=>x.label+(x.st==='todo'?(x.r?.sown&&!x.placed?'（育苗中）':'（未着手）'):''))]).filter(x=>x[3].length);
  const jc={};for(let x=0;x<3;x++)jc[mM*3+x]=jp(mM*3+x);
  for(let d=1;d<=n;d++){const ds=ymd(new Date(mY,mM,d)),e=ev[ds],w=(off+d-1)%7,pj=jc[junOf(ds)];
   const dots=e?(e.tasks.length||e.rt?.length||e.jobs?.length?'<i class="sq"></i>':'')+(e.harv.length?'<i class="ring"></i>':'')+[...new Set(e.logs.filter(l=>!l.skip).map(l=>DOT[l.type]||TYPES.work[1]))].map(c=>`<i style="background:${c}"></i>`).join(''):'';
@@ -2451,7 +2518,7 @@ function topBar(v){const d=new Date(),w='日月火水木金土'[d.getDay()];
 TOP.addEventListener('click',e=>{const el=e.target.closest('#yprev,#ynext,#ynow');if(!el)return;fY=el.id==='ynow'?YEAR():fY+(el.id==='ynext'?1:-1);mode='';const y=scrollY;render();scrollTo(0,y)});
 function render(){BZ=null;
  const v=cur();
- layoutFix();topBar(v);view.innerHTML=V[v]();
+ layoutFix();try{LK=links();topBar(v);view.innerHTML=V[v]()}finally{LK=null}
  for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',a.dataset.v===v),a.dataset.v===v&&a.setAttribute('aria-current','page');
  bindMap();
  // 選んでいる見取り図のボタンが、横に送った先にあっても見えるように
@@ -2697,7 +2764,7 @@ function plantForm(p,bedId,area,pre={}){
  const stdDate=crop=>{const c=CM[crop];if(!c)return fDay();const r=stdPick(c,undefined,fY),k=r.p.length?'p':'s',a=r[k][0];if(a==null)return fDay();const dd=planDay(r,k,todayS());return dd<todayS()?fDay():dd};
  if(isNew&&pend0)p.planted=(plan0!=='-'&&planDate(plan0))||stdDate(p.crop);
  // A＝植える範囲。新しく植える区画に空きがなければ null（保存できない）
- let A=area?{...area}:p.area?{...p.area}:b?freeArea(b,p.id):null,areaMoved=isNew,sp=p.k?{k:p.k,j:p.j,row:p.row,zz:!!p.zz,...(p.hole?{hole:{...p.hole,r:[...p.hole.r]}}:{})}:p.crop?spOf(p.crop):{k:30,j:30};
+ let A=area?{...area}:p.area?{...p.area}:b?freeArea(b,p.id):null,areaMoved=isNew,yrMoved=false,sp=p.k?{k:p.k,j:p.j,row:p.row,zz:!!p.zz,...(p.hole?{hole:{...p.hole,r:[...p.hole.r]}}:{})}:p.crop?spOf(p.crop):{k:30,j:30};
  open(`<h3>${isNew?'野菜を植える':esc(label(p))}</h3>
   <div class="two"><label>野菜${cropPick('f-crop',p.crop,isNew?{name:'crop',empty:'（選ばない）',ph:'例：トマト'}:{name:'crop'})}</label><label><span id="f-nl">品種・呼び名</span><input id="f-name" name="name" value="${esc(p.name||S.plans.find(r=>r.id===plan0)?.name||'')}" placeholder="例：桃太郎"></label></div>
   <div class="planrow"><label>栽培計画<select id="f-plan" name="plan"${p.noplan?' disabled':''}>${planOpts(p.crop,plan0,p.id)}</select></label><label class="rt-b"><input type="checkbox" id="f-noplan" name="noplan"${p.noplan?' checked':''}>計画なしで栽培</label></div>
@@ -2711,14 +2778,14 @@ function plantForm(p,bedId,area,pre={}){
  fd=>{const rw=frm.querySelector('#rw');
   if(!fd.get('crop')){rw.textContent='野菜を選んでください（栽培計画から選ぶこともできます）。';rw.scrollIntoView({block:'center'});return false}
   if(!A){rw.textContent=NOSPACE;rw.scrollIntoView({block:'center'});return false}
-  const ov=overlaps(fd.get('bed'),A,p.id);
-  if(ov.length&&areaMoved){rw.textContent=`この範囲は ${ov.map(q=>q.crop).join('、')} の作付けと重なるため植えられません。${NOSPACE}`;rw.scrollIntoView({block:'center'});return false}
+  const ov=overlaps(fd.get('bed'),A,p.id,parse(fd.get('planted')).getFullYear());
+  if(ov.length&&(areaMoved||yrMoved)){rw.textContent=`この範囲は ${ov.map(q=>q.crop).join('、')} の作付けと重なるため植えられません。${NOSPACE}`;rw.scrollIntoView({block:'center'});return false}
   if(fd.get('crop')===ETC&&!String(fd.get('name')).trim()){rw.textContent='「その他」を選んだ時は、野菜の名前を入れてください。';rw.scrollIntoView({block:'center'});return false}
   const o=Object.fromEntries(fd),pend=!!o.pend||o.planted>todayS();delete o.pend;// 先の日付なら、まだ植えていない
   o.noplan=!!o.noplan||undefined;if(o.noplan)o.plan='-';
   if(sp.hole&&!cntP({...sp,bed:o.bed},A)){rw.textContent='この範囲には穴がありません。範囲を広げるか、動かしてください。';rw.scrollIntoView({block:'center'});return false}
   Object.assign(o,{area:A,k:sp.k,j:sp.j,row:sp.row,zz:!sp.row&&!!sp.zz||undefined,hole:sp.hole,count:cntP({...sp,bed:o.bed},A)});
-  let nid=null;mutate(isNew?nameB(o)+(pend?'を配置しました（未着手）':'を植えました'):'更新しました',()=>{if(isNew){const np={id:uid(),...o,...(pend?{pend:true}:{})};nid=np.id;S.plants.push(np);if(!pend)setStart(np,np.planted);if(!pVis(np))fY=parse(np.planted).getFullYear()}/* 見ている年に出ない日付なら、その年の見取り図へ */else{const x=S.plants.find(x=>x.id===p.id);Object.assign(x,o);if(!pend){delete x.pend;setStart(x,o.planted)}else if(!x.pend){x.pend=true;S.logs=S.logs.filter(l=>!(l.ref===x.id&&isStart(l)))}/* まだ植えていないに戻したら、植えた記録も消す */}
+  let nid=null;mutate(isNew?nameB(o)+(pend?'を配置しました（未着手）':'を植えました'):'更新しました',()=>{if(isNew){const np={id:uid(),...o,...(pend?{pend:true}:{})};nid=np.id;S.plants.push(np);if(!pend)setStart(np,np.planted);if(!pVis(np))fY=parse(np.planted).getFullYear()}/* 見ている年に出ない日付なら、その年の見取り図へ */else{const x=S.plants.find(x=>x.id===p.id);if(x.crop!==o.crop)for(const l of S.logs)if(l.ref===x.id)l.crop=o.crop;Object.assign(x,o);if(!pend){delete x.pend;setStart(x,o.planted)}else if(!x.pend){x.pend=true;S.logs=S.logs.filter(l=>!(l.ref===x.id&&isStart(l)))}/* まだ植えていないに戻したら、植えた記録も消す */}
    const x=S.plants.find(x=>x.id===(isNew?S.plants[S.plants.length-1].id:p.id)),r=planOf(x);x.name=nameOk(String(x.name||'').trim(),x.crop);if(r)r.name=x.name;nameFill(x.id,isNew&&!r)});
   // 「計画」のアイコンから：保存したうえで、その野菜の栽培計画を開く
   const id=nid||p.id;if(goPlan){goPlan=false;setTimeout(()=>{const x=S.plants.find(q=>q.id===id);if(!x)return;const r=planOf(x);planForm(r?{r}:{crop:x.crop,link:id})},80)}
@@ -2732,33 +2799,33 @@ function plantForm(p,bedId,area,pre={}){
   const cs=frm.querySelector('#f-crop'),bs=frm.querySelector('#f-bed'),rw=frm.querySelector('#rw'),ki=frm.querySelector('#f-k'),ji=frm.querySelector('#f-j');
   // 場所は、植える（予定の）年の見取り図にある畝から選ぶ。その年にない畝を選んでいたら、同じ畝のその年の形（なければ空きのある畝）へ
   const syncBeds=()=>{const y=Math.max(pYr(),YEAR()),old=bedOf(bs.value);if(!isNew&&p.bed===bs.value&&pYr()===parse(p.planted).getFullYear())return;
-   const ys=S.beds.filter(b=>bedOn(b,y)),nb=(old&&bedOn(old,y)?old:old&&bedIn(old.id,y))||ys.find(b=>freeArea(b,p.id))||ys[0];bs.innerHTML=bedOpts(nb?.id,y);
-   if(nb?.id===old?.id)return;bs.value=nb?.id||'';if(!(nb&&old&&nb.w===old.w&&nb.h===old.h)){A=nb?freeArea(nb,p.id):null;areaMoved=true;delete sp.hole}};
+   const ys=S.beds.filter(b=>bedOn(b,y)),nb=(old&&bedOn(old,y)?old:old&&bedIn(old.id,y))||ys.find(b=>freeArea(b,p.id,y))||ys[0];bs.innerHTML=bedOpts(nb?.id,y);
+   if(nb?.id===old?.id)return;bs.value=nb?.id||'';if(!(nb&&old&&nb.w===old.w&&nb.h===old.h)){A=nb?freeArea(nb,p.id,y):null;areaMoved=true;delete sp.hole}};
   const pYr=()=>{const v=frm.querySelector('#f-planted').value;return v?parse(v).getFullYear():YEAR()};// 連作の注意は、植える（予定の）年で見る
-  frm.querySelector('#f-planted').addEventListener('change',e=>{if(e.target.value>todayS()&&!pc.checked){pc.checked=true;pc.onchange()}syncBeds();plan()});// 先の日付は「まだ植えていない」
+  frm.querySelector('#f-planted').addEventListener('change',e=>{yrMoved=pYr()!==parse(p.planted).getFullYear();if(e.target.value>todayS()&&!pc.checked){pc.checked=true;pc.onchange()}syncBeds();plan()});// 先の日付は「まだ植えていない」
   // 植える範囲の図：区画全体（ほかの作付けは薄く）の上に、植える範囲と右下の赤丸（大きさを変える）を描く。範囲をなぞると場所が動く（見取り図と同じ）
   const pv=frm.querySelector('#f-pv');let pd=null;
   const pvDraw=()=>{const bd=bedOf(bs.value);if(!bd||!A)return;const u=Math.max(bd.w,bd.h),m=u/22,fs=u/9,sw=u/400,X=A.x+A.w,Y=A.y+A.h;
    pv.setAttribute('viewBox',`${-m} ${-m} ${bd.w+2*m} ${bd.h+2*m}`);
-   const others=S.plants.filter(q=>q.bed===bd.id&&q.id!==p.id&&q.area&&pVis(q));
+   const others=S.plants.filter(q=>q.bed===bd.id&&q.id!==p.id&&q.area&&pVis(q,pYr()));
    pv.innerHTML=`<rect width="${bd.w}" height="${bd.h}" rx="${bd.kind==='pot'?Math.min(bd.w,bd.h)/4:u/150}" fill="${bd.kind==='pot'?'var(--pot)':bd.mulch?'var(--mulch)':'var(--soil)'}"/>${holed(bd)?holeDots(bd):''}<g opacity=".4">${others.map(q=>plantSvg(q,fs,sw)).join('')}</g>`
-    +plantSvg({id:'pv',crop:cs.value,bed:bd.id,area:A,...sp},fs,sw,overlaps(bd.id,A,p.id).length>0)
+    +plantSvg({id:'pv',crop:cs.value,bed:bd.id,area:A,...sp},fs,sw,overlaps(bd.id,A,p.id,pYr()).length>0)
     +`<circle data-pvh="1" cx="${X}" cy="${Y}" r="${m*1.6}" fill="transparent"/><circle data-pvh="1" cx="${X}" cy="${Y}" r="${m*.6}" fill="var(--tomato)" stroke="#fff" stroke-width="${sw*3}"/>`};
   const pvPt=e=>{const q=pv.createSVGPoint();q.x=e.clientX;q.y=e.clientY;return q.matrixTransform(pv.getScreenCTM().inverse())};
-  pv.onpointerdown=e=>{if(!A)return;const h=e.target.closest('[data-pvh]'),g=e.target.closest('[data-pid="pv"]');if(!h&&!g)return;
-   pd={m:h?'r':'m',o:{...A},p:pvPt(e)};pv.setPointerCapture(e.pointerId);e.preventDefault()};
-  pv.onpointermove=e=>{if(!pd)return;const bd=bedOf(bs.value),q=pvPt(e),dx=q.x-pd.p.x,dy=q.y-pd.p.y,a=A;
+  pv.onpointerdown=e=>{if(!A||pd)return;const h=e.target.closest('[data-pvh]'),g=e.target.closest('[data-pid="pv"]');if(!h&&!g)return;
+   pd={m:h?'r':'m',o:{...A},p:pvPt(e),id:e.pointerId};pv.setPointerCapture(e.pointerId);e.preventDefault()};
+  pv.onpointermove=e=>{if(!pd||e.pointerId!==pd.id)return;const bd=bedOf(bs.value),q=pvPt(e),dx=q.x-pd.p.x,dy=q.y-pd.p.y,a=A;
    const c=pd.m==='m'?{...a,x:clamp(sn(pd.o.x+dx),0,bd.w-a.w),y:clamp(sn(pd.o.y+dy),0,bd.h-a.h)}:{...a,w:clamp(sn(pd.o.w+dx),10,bd.w-a.x),h:clamp(sn(pd.o.h+dy),10,bd.h-a.y)};laneFit(bd,c);
    // ほかの作付けと重なる位置には動かさない（すでに重なっているときは、重なりが減る方向だけ）
-   if(['x','y','w','h'].some(k=>c[k]!==a[k])&&ovArea(bd.id,c,p.id)<=ovArea(bd.id,a,p.id)){A=c;areaMoved=true;plan()}};
-  pv.onpointerup=pv.onpointercancel=()=>{pd=null};
+   if(['x','y','w','h'].some(k=>c[k]!==a[k])&&ovArea(bd.id,c,p.id,pYr())<=ovArea(bd.id,a,p.id,pYr())){A=c;areaMoved=true;plan()}};
+  pv.onpointerup=pv.onpointercancel=e=>{if(e.pointerId===pd?.id)pd=null};
   // 範囲・候補・プレビューを描き直す
   const pz=frm.querySelector('.plan');
   const plan=()=>{const bd=bedOf(bs.value);
    pz.querySelectorAll(':scope>:not(#f-area)').forEach(e=>e.toggleAttribute('hidden',!A||!cs.value));
    if(A&&!cs.value){frm.querySelector('#f-area').textContent=`植える範囲：${bd?.name||''}の ${A.w}×${A.h}cm（野菜か計画を選ぶと、並べ方が出ます）`;rw.textContent='';return}
    if(!A){frm.querySelector('#f-area').textContent=`植える範囲：${bd?.name||''}には空きがありません`;rw.textContent=[rotationWarn(bs.value,cs.value,null,pYr(),p.id),NOSPACE].filter(Boolean).join(' ');return}
-   const hm=holed(bd);if(!hm)delete sp.hole;else if(!sp.hole)sp.hole=holeDef(cs.value,bd,A);
+   const hm=holed(bd);{const q={crop:cs.value,hole:sp.hole};holeFix(q,bd,A);if(q.hole)sp.hole=q.hole;else delete sp.hole}
    const cd=candidates(cs.value,A.w,A.h,sp.zz),ar=arrP({...sp,bed:bd.id},A);
    for(const i of['#f-cands','#f-kj'])frm.querySelector(i).hidden=hm;frm.querySelector('#f-hole').hidden=!hm;
    frm.querySelector('#f-area').textContent=`植える範囲：${bd?.name||''}の ${A.w}×${A.h}cm`;
@@ -2773,8 +2840,8 @@ function plantForm(p,bedId,area,pre={}){
     frm.querySelector('#f-sum').textContent=`穴 ${ar.rows}条${ar.av.length>ar.rows?`（${ar.av.length}条のうち）`:''} ＝ ${ar.total}${sp.row?'穴':'株'}（株間${h.s*m.k}cm${ar.gap?`・条間${ar.gap}cm`:''}）。${CM[cs.value]?.b||cs.value}の目安は${sd.row?`条間${sd.j}cm・間引き後の株間${sd.k}cm`:`株間${sd.k}cm・条間${sd.j}cm`}です。`}
    else frm.querySelector('#f-sum').textContent=sp.row?`すじまき ${ar.rows}条（条間${sp.j}cm）。間引き後は1条あたり約${ar.per}株（株間${sp.k}cm）。`:ar.zz?`ジグザグ ${ar.rows}条で ${ar.total}株（株間${sp.k}cm・条の間${ar.jz}cm。どの株の間も${ar.c}cm以上）。`:`${ar.rows}条 × ${ar.per}株 ＝ ${ar.total}株（株間${sp.k}cm・条間${sp.j}cm）。◎の輪は株どうしが最低限あける${ar.c}cmの目安。`;
    if(!hm){const zb=frm.querySelector('#f-zz');zb.hidden=sp.row||(spOf(cs.value).nz&&!sp.zz);zb.querySelectorAll('[data-zz]').forEach(x=>x.setAttribute('aria-pressed',String(!!sp.zz===(x.dataset.zz==='1'))))}
-   const ov=overlaps(bs.value,A,p.id).map(q=>q.crop);
-   rw.textContent=[rotationWarn(bs.value,cs.value,A,pYr(),p.id),ov.length?`この範囲は ${ov.join('、')} の作付けと重なっています。${areaMoved?'このままでは保存できません。':'見取り図の「植付」で動かすか、範囲を狭めてください。'}`:''].filter(Boolean).join(' ')};
+   const ov=overlaps(bs.value,A,p.id,pYr()).map(q=>q.crop);
+   rw.textContent=[rotationWarn(bs.value,cs.value,A,pYr(),p.id),ov.length?`この範囲は ${ov.join('、')} の作付けと重なっています。${areaMoved||yrMoved?'このままでは保存できません。':'見取り図の「植付」で動かすか、範囲を狭めてください。'}`:''].filter(Boolean).join(' ')};
   frm.querySelector('#f-zz').onclick=e=>{const b=e.target.closest('[data-zz]');if(!b)return;if(sp.hole)sp.hole.zz=b.dataset.zz==='1';else sp.zz=b.dataset.zz==='1';plan()};
   // 穴あきマルチ：使う条を押して選ぶ（最後の1条は外せない）・何穴ごとに植えるか・目安に合わせる
   frm.querySelector('#f-hole').onclick=e=>{const q=e.target.closest('button'),h=sp.hole;if(!q||!h)return;const d=q.dataset;
@@ -2788,7 +2855,7 @@ function plantForm(p,bedId,area,pre={}){
   ps.addEventListener('change',syncPlan);
   const etcN=()=>{const e=cs.value===ETC;frm.querySelector('#f-nl').textContent=e?'野菜の名前':'品種・呼び名';ni.placeholder=e?'例：ルバーブ':'例：桃太郎'};etcN();ps.addEventListener('change',etcN);
   cs.onchange=()=>{etcN();sp={...(cs.value?spOf(cs.value):{k:30,j:30}),zz:sp.zz};rw.textContent='';ps.innerHTML=planOpts(cs.value,np.checked?'-':firstPlan(cs.value),p.id);syncPlan();plan()};
-  bs.onchange=()=>{const nb=bedOf(bs.value);A=nb?freeArea(nb,p.id):null;areaMoved=true;delete sp.hole;plan()};
+  bs.onchange=()=>{const nb=bedOf(bs.value);A=nb?freeArea(nb,p.id,pYr()):null;areaMoved=true;delete sp.hole;plan()};
   if(area)dlg.addEventListener('close',()=>{if(cur()==='beds')render()},{once:true});
   // 配置しただけでまだ始めていない作付けの中止：配置だけを消す（計画は「植え場所が決まっていない野菜」に戻る）
   if(!isNew&&p.pend)frm.querySelector('#f-unplace').onclick=async()=>{if(!await askBox('配置予定を削除しますか？',{ok:'削除する',danger:true}))return;
@@ -2804,7 +2871,9 @@ function placeCheck(b,T){let kind=b?b.kind:defKind(T);
  if(!b){const s=snapToNeighbor(T,'plot');if(s!==T||bedConflicts(T,'plot').touch.length){T=s;kind='plot'}}
  return{T,kind,c:bedConflicts(T,kind,b?.id)}}
 function placeBed(b,T,orig,how){
+ const still=b&&['x','y','w','h'].every(k=>T[k]===orig[k]);
  if(b)Object.assign(b,orig);// いったん元に戻し、確定するときに改めて反映する
+ if(still)return render();// 元の所に戻っただけなら、先の年の畝として切り離さない
  // 新しく描いた範囲が畝の横に並ぶなら、小さくても畝の延長として扱う
  const pc=placeCheck(b,T),kind=pc.kind,c=pc.c;T=pc.T;
  // 重なる所では離しても置かず、元に戻すだけ（描いている間に赤く出しているので、文字の注意は出さない）
@@ -2917,15 +2986,15 @@ function bedForm(b,rect){
    <label class="rt-b"><input id="b-mz" type="checkbox" name="mz"${M0.zz?' checked':''}>穴が千鳥（となりの条と互い違い）に並んでいる</label>
    <svg id="b-mv" class="cutpv" role="img" aria-label="穴の並び"></svg><p class="hint" id="b-mi" style="margin:0"></p></div></div>`}${lk?`<p class="hint" style="margin:0">${esc(lkm||bedLockMsg(b))}</p>`:''}
   ${isNew||lkm?'':'<div id="b-delrow"></div>'+TB('b-copy','copy','コピー')+TB('b-del','trash','削除',' danger')}`,
- fd=>{const o=Object.fromEntries(fd);o.name=o.name.trim()||(isNew?autoBedName(o.kind):b.name);o.w=clamp(+o.w||90,20,G.w);o.h=clamp(+o.h||90,20,G.h);if(lk){o.w=b.w;o.h=b.h}if(lkm)o.kind=b.kind;
+ fd=>{const o=Object.fromEntries(fd);o.name=o.name.trim()||(isNew?autoBedName(o.kind):b.name);const sl=slope(o);o.w=clamp(+o.w||90,20,G.w-2*sl);o.h=clamp(+o.h||90,20,G.h-2*sl);if(lk){o.w=b.w;o.h=b.h}if(lkm)o.kind=b.kind;
   const mu=mulchOf(o);for(const k of['mt','mn','mk','mj','mz'])delete o[k];if(!lkm)o.mulch=o.kind==='pot'?undefined:mu;
   if(!lkm&&holed(o)&&(mu.n-1)*mu.j>Math.min(o.w,o.h)){const i=frm.querySelector('#b-mi');i.innerHTML='<span class="late">この条数と条間では、畝の幅に収まりません。</span>';i.scrollIntoView({block:'center'});return false}
   // ほかの畝と重ならないか確かめる。位置を決めずに追加するときは、空いている所を探して置く
-  let pos={x:b.x,y:b.y};const bad=P=>{const c=bedConflicts({...P,w:o.w,h:o.h},o.kind,b.id);return c.block.length||c.join.length};
+  let pos=lkm?{x:b.x,y:b.y}:{x:clamp(b.x,sl,G.w-o.w-sl),y:clamp(b.y,sl,G.h-o.h-sl)};/* 菜園の内側に収めてから、重なりを見る */const bad=P=>{const c=bedConflicts({...P,w:o.w,h:o.h},o.kind,b.id);return c.block.length||c.join.length};
   if(isNew&&!rect&&bad(pos)){const s=o.kind==='pot'?0:SLOPE;pos=null;
    for(let y=s;y+o.h+s<=G.h&&!pos;y+=10)for(let x=s;x+o.w+s<=G.w;x+=10)if(!bad({x,y})){pos={x,y};break}}
-  if(!lkm&&(isNew||['kind','w','h'].some(k=>o[k]!==b[k]))&&(!pos||bad(pos))){const rw=frm.querySelector('#b-sl');rw.innerHTML=`<span class="late">${pos?'この大きさにすると、ほかの畝か、畝を作れない場所と重なります。':'菜園の中に、この大きさを置ける空きがありません。'}大きさを変えるか、見取り図の「畝」で位置を動かしてください。</span>`;return false}
-  mutate(isNew?'追加しました':'更新しました',()=>{if(isNew){const id=uid();S.beds.push({id,g:S.gid,y0:fY,...o,...pos})}else{const B=bedOf(b.id);if(lkm)B.name=o.name;else if(['name','kind','w','h','mulch'].some(k=>JSON.stringify(B[k])!==JSON.stringify(o[k])))Object.assign(bedFork(B),o)}})},
+  if(!lkm&&(isNew||['kind','w','h'].some(k=>o[k]!==b[k])||pos.x!==b.x||pos.y!==b.y)&&(!pos||bad(pos))){const rw=frm.querySelector('#b-sl');rw.innerHTML=`<span class="late">${pos?'この大きさにすると、ほかの畝か、畝を作れない場所と重なります。':'菜園の中に、この大きさを置ける空きがありません。'}大きさを変えるか、見取り図の「畝」で位置を動かしてください。</span>`;return false}
+  Object.assign(o,pos);mutate(isNew?'追加しました':'更新しました',()=>{if(isNew){const id=uid();S.beds.push({id,g:S.gid,y0:fY,...o})}else{const B=bedOf(b.id);if(lkm)B.name=o.name;else if(['name','kind','x','y','w','h','mulch'].some(k=>JSON.stringify(B[k])!==JSON.stringify(o[k]))){const mc=JSON.stringify(B.mulch)!==JSON.stringify(o.mulch),n=bedFork(B);Object.assign(n,o);if(mc)for(const p of S.plants)if(p.bed===n.id)delete p.hole/* マルチを変えたら、穴の使い方を目安から決め直す */}}})},
  ()=>{// 天面と法面込みの大きさを案内する（プランターは法面なし）
   const ks=frm.querySelector('#b-kind'),wi=frm.querySelector('#b-w'),hi=frm.querySelector('#b-h'),info=frm.querySelector('#b-sl');
   const upd=()=>{const pot=ks.value==='pot';if(isNew)frm.querySelector('#b-name').placeholder=`空欄なら「${autoBedName(ks.value)}」`;frm.querySelectorAll('.tl').forEach(e=>e.textContent=(pot?'':'天面の')+e.dataset.t);
@@ -2942,7 +3011,7 @@ function bedForm(b,rect){
   const del=()=>{dlg.close();mutate(b.name+'を削除しました',()=>bedDrop(bedOf(b.id)))};
   // 収穫が終わっていない（栽培中の）野菜があるときは、削除の前に確かめる
   frm.querySelector('#b-del').onclick=()=>{const ps=bedLive(b);if(!ps.length)return del();
-   frm.querySelector('#b-delrow').outerHTML=`<div class="warn" id="b-delrow"><b>${esc(b.name)}では、まだ収穫が終わっていない野菜があります：${ps.map(p=>esc(label(p))).join('、')}</b><br>削除すると、これらの作付けと見取り図の範囲も消えます（日記の記録は残ります）。先に収穫を終えて「栽培終了」にすると、栽培の履歴を残せます。${b.kind==='pot'?'':'作付けのない部分の畝だけを取り除くこともできます。'}
+   frm.querySelector('#b-delrow').outerHTML=`<div class="warn" id="b-delrow"><b>${esc(b.name)}には野菜があります。</b><br>${[[ps.filter(p=>!p.pend),'は、今日で中止した記録になります。'],[ps.filter(p=>p.pend),'は、まだ植えていないので、配置だけを取りやめます。']].map(([a,t])=>a.length?`${a.map(p=>esc(label(p))).join('、')}${t}`:'').join('')}日記の記録と栽培計画は残ります。${b.kind==='pot'?'':'作付けのない部分の畝だけを取り除くこともできます。'}
     <div class="row" style="margin-top:8px"><button type="button" class="ghost danger" id="b-del2">それでも削除する</button><button type="button" class="ghost" id="b-keep">やめる</button></div>${b.kind==='pot'?'':'<button type="button" class="ghost" id="b-trim" style="margin-top:8px;width:100%">空いている部分だけ撤去する</button>'}</div>`;
    frm.querySelector('#b-del2').onclick=del;const tb=frm.querySelector('#b-trim');if(tb)tb.onclick=()=>{dlg.close();trimForm(bedOf(b.id))};frm.querySelector('#b-keep').onclick=()=>dlg.close();frm.querySelector('#b-delrow').scrollIntoView({block:'center'})}});
  if(rect)dlg.addEventListener('close',()=>{if(cur()==='beds')render()},{once:true});
@@ -3066,9 +3135,10 @@ function gardenForm(isNew){
   else{if(toNo){mode='no';noT='rect';noReset()}mutate(toNo?'':'見取り図を更新しました',()=>{Object.assign(S.garden,{name,w,h,bg,op:+fd.get('op')})})}},
  ()=>{const pv=frm.querySelector('#g-prev');let ratio=0;
   const nb2=frm.querySelector('#g-no');if(nb2)nb2.onclick=()=>{toNo=true;frm.requestSubmit();toNo=false};// 変えた名前や大きさを保存してから、場所を決める画面へ
-  // 削除：中の畝・プランターと、そこに植えている作付けも消える（「元に戻す」で取り消せる）
-  const del=frm.querySelector('#g-del');if(del)del.onclick=async()=>{if(!await askBox(`「${G.name}」を削除します。${nb?`中の畝・プランター${nb}件と、そこに植えている野菜の記録も消えます。`:''}過去の作付けの記録（連作チェック用）と途中経過も消えます。よろしいですか？`,{ok:'削除する',danger:true}))return;
-   dlg.close();mutate(G.name+'を削除しました',()=>{const ids=new Set(S.beds.filter(b=>b.g===S.gid).map(b=>b.id));S.beds=S.beds.filter(b=>!ids.has(b.id));S.plants=S.plants.filter(p=>!ids.has(p.bed));S.past=PAST().filter(h=>h.g!==S.gid);S.snaps=(S.snaps||[]).filter(x=>x.g!==S.gid);for(const k of['gear','bedLog','bedWait'])if(S[k])S[k]=S[k].filter(x=>x.g!==S.gid);S.gardens=S.gardens.filter(g=>g.id!==S.gid);S.gid=S.gardens[0].id})};
+  // 削除：中の畝・プランターも消える。栽培中の野菜は中止の記録になり、育てた記録は残る（「元に戻す」で取り消せる）
+  const del=frm.querySelector('#g-del');if(del)del.onclick=async()=>{const all=S.beds.filter(b=>b.g===S.gid),gr=S.plants.filter(p=>!p.pend&&all.some(b=>b.id===p.bed));
+   if(!await askBox(`「${G.name}」を削除します。${nb?`中の畝・プランター${nb}件も消えます。`:''}${gr.length?`\n\n栽培中の野菜（${gr.map(p=>label(p)).join('、')}）は、今日で中止した記録になります。`:''}\n\n日記と、これまでに育てた野菜の記録は残ります。よろしいですか？`,{ok:'削除する',danger:true}))return;
+   dlg.close();mutate(G.name+'を削除しました',()=>{const gone=S.beds.filter(b=>b.g===S.gid);for(const b of gone)bedQuit(b.id,'見取り図の削除');S.beds=S.beds.filter(b=>b.g!==S.gid);for(const b of gone)bedSwap(b,null);S.snaps=(S.snaps||[]).filter(x=>x.g!==S.gid);for(const k of['gear','bedLog','bedWait'])if(S[k])S[k]=S[k].filter(x=>x.g!==S.gid);S.gardens=S.gardens.filter(g=>g.id!==S.gid);S.gid=S.gardens[0].id})};
   if(imgSrc(bg)){const im=new Image();im.onload=()=>ratio=im.height/im.width;im.src=imgSrc(bg)}
   frm.querySelector('#g-bg').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=await shrink(f,1200);bg=await imgPut(r.blob);ratio=r.h/r.w;pv.src=imgSrc(bg);pv.style.display=''}catch(x){toast('写真を読み込めませんでした',false)}};
   frm.querySelector('#g-ratio').onclick=()=>{if(!ratio)return toast('先に下絵の写真を選んでください',false);const w=+frm.querySelector('#g-w').value;frm.querySelector('#g-h').value=(w*ratio).toFixed(1)};
@@ -3154,15 +3224,19 @@ function stampImg(im,max,q,{nm,ls,wx}){const k=Math.min(1,max/Math.max(im.natura
   if(wx){font(c,400);x.textAlign='right';x.fillStyle='rgba(255,255,255,.85)';x.fillText('Open-Meteo',W-pd,dn?H-pd*.7:by)}}
  return new Promise((ok,ng)=>cv.toBlob(b=>b?ok(b):ng(),'image/jpeg',q))}
 // 記録の画面の写真の欄。get()＝{c:栽培, date}、set(値)＝記録に残す写真。refresh（日付や野菜を変えたら呼ぶ）・load（写真を入れる）・after（記録を保存したら呼ぶ）を返す
+// good＝確かに保存できている写真。新しい写真を保存できなかったら、これに戻す
 // 日記には文字入りの小さい写真（長辺640）を残す。大きい写真（長辺3000まで）は、「大きい写真を保存」を押したときに作って保存の画面へ渡す
 // 「毎回保存」（prof().bigAuto）がオンなら、記録を保存したときにも同じことをする（after）。スマホの共有の画面は、押してすぐでないと開けないので、写真を入れた時に先に作っておく
-function photoBox($,not,get,set){let im=null,id='',n=0,big=null,saved=null;// big＝大きい写真（作っている途中も含む）、saved＝保存の済んだ big
+function photoBox($,not,get,set,good=''){let im=null,id='',n=0,big=null,saved=null;// big＝大きい写真（作っている途中も含む）、saved＝保存の済んだ big
 const box=$('#l-st'),pv=$('#l-prev');
  const vals=()=>stampVals(get().c,get().date,not);
  async function draw(){if(!im)return;const me=++n,v=vals();big=null;
   if(box.hidden){box.innerHTML=`<div class="chips stc"></div><div class="st-b"><button type="button" class="ghost" id="l-big">大きい写真を保存</button><button type="button" class="ghost" id="l-lock"></button>${helpBtn('big','大きい写真の保存の説明')}</div>${helpBox('big',helpL('',['日記に残るのは<b>小さい写真</b>です。大きい写真は、アプリの中には残りません。','大きい写真がほしいときは、<b>記録を保存する前に</b>「大きい写真を保存」を押してください。記録を保存した後では、保存できません。','スマホでは、続けて出る画面で「画像を保存」などを選ぶと、写真アルバムに入ります。','<b>毎回保存</b>：押して鍵をかけると、記録を保存するたびに、大きい写真の保存も始まります。もう一度押すと外れます。次に写真を入れた時も覚えています。']))}`;lockUi();box.hidden=false}
   box.querySelector('.stc').innerHTML=Object.keys(STAMP).filter(k=>v[k]).map(k=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${stampOn(k)}">${STAMP[k]}</button>`).join('');
-  try{const b=await stampImg(im,640,.7,stampLines(v));if(me!==n)return;await imgPut(b,id);if(me!==n)return;pv.src=IMG[id];pv.style.display='';if(!dlg.open)render();else if(prof().bigAuto)mkBig().catch(()=>{})}catch(e){toast('写真を読み込めませんでした',false)}}
+  try{const b=await stampImg(im,640,.7,stampLines(v));if(me!==n)return;await imgPut(b,id);if(me!==n)return;good='img:'+id;pv.src=IMG[id];pv.style.display='';if(!dlg.open)render();else if(prof().bigAuto)mkBig().catch(()=>{})}
+  catch(e){if(me!==n)return;const v='img:'+id;if(good!==v){im=big=null;box.hidden=true;
+    if(dlg.open){set(good);pv.src=imgSrc(good);pv.style.display=good?'':'none'}else{const x=S.logs.find(l=>l.photo===v);if(x){x.photo=good;save();render()}}}
+   toast('写真を保存できませんでした（容量不足の可能性）。'+(good!==v&&good?'前の写真のままにします':''),false)}}
  const lockUi=()=>{const b=$('#l-lock'),on=!!prof().bigAuto;b.setAttribute('aria-pressed',on);b.innerHTML=(on?PIC.lock:PIC.unlock)+'毎回保存'};
  const mkBig=()=>{if(!big){const b=big=stampImg(im,3000,.9,stampLines(vals()));b.catch(()=>{if(big===b)big=null})}return big};
  // 大きい写真を渡す。返り値＝'ok'｜'stop'（共有の画面を閉じた）｜'wait'（押してから時間がたち、開けなかった）｜'ng'（作れなかった）
@@ -3211,6 +3285,7 @@ function logForm(l,o={}){
   ${TB('l-cam','cam','カメラ')}${isNew?'':TB('l-del','trash','削除',' danger')}`,
  fd=>{const v=Object.fromEntries(fd),lw=frm.querySelector('#lw'),bad=t=>{lw.textContent=t;lw.scrollIntoView({block:'center'});return false},c=l.end?c0:cultOf(v.ref),st=v.type==='sow'||v.type==='plant';
   if(v.date>todayS())return bad('記録の日付が先の日になっています。これからのことは「＋ 予定」で入れてください。');
+  if(v.type==='pest'){const w=cb.bad();if(w)return bad(w)}
   const fin=!l.end&&v.type==='harvest'&&c?.st==='grow'&&frm.querySelector('#l-fin').checked;
   const nurS=v.type==='sow'&&c?.r?.st==='nursery',go=st&&c?.p?.pend&&!nurS;
   if(st&&c&&c.st==='todo'&&!c.p&&!nurS)return bad('まだ畑での場所が決まっていません。先に畑タブの「場所を決める」で決めてください。');
@@ -3222,10 +3297,10 @@ function logForm(l,o={}){
   const go2=()=>{mutate(fin?`${nameB(c)}の栽培を完了しました`:isNew?'記録しました':'更新しました',()=>{let x;if(isNew){x={id:uid(),...n};S.logs.push(x);if(o.task)S.tasks=S.tasks.filter(k=>k.id!==o.task)}else{x=S.logs.find(q=>q.id===l.id);Object.assign(x,n);delete x.skip}
    if(go){const p=S.plants.find(q=>q.id===c.p.id);delete p.pend;p.planted=n.date}
    if(fin)endCrop(S.plants.find(q=>q.id===c.p.id),n.date,{log:x})});ph.after()};
-  if(fin){askBox(`${label(c)}の栽培を完了しますか？\n\n・畑の配置から外します（${cBed(c)}のその場所が空きます）\n・${c.r?'栽培計画は「✓完了」になります':'カレンダーに「✓完了」と出ます'}\n・これからの予定は出なくなります\n・これまでの記録は残ります\n\nまだ収穫が続くなら、「完了」のチェックを外して保存してください。`,{ok:'完了する'}).then(y=>{if(y){dlg.close();go2()}});return false}
+  if(fin){askBox(`${label(c)}の栽培を完了しますか？\n\n・畑の配置から外します（${cBedG(c)}のその場所が空きます）\n・${c.r?'栽培計画は「✓完了」になります':'カレンダーに「✓完了」と出ます'}\n・これからの予定は出なくなります\n・これまでの記録は残ります\n\nまだ収穫が続くなら、「完了」のチェックを外して保存してください。`,{ok:'完了する'}).then(y=>{if(y){dlg.close();go2()}});return false}
   go2()},
  ()=>{const $=s=>frm.querySelector(s),ty=$('#l-type'),rf=$('#l-ref'),dt=$('#l-date');
-  ph=photoBox($,l.id,()=>({c:cultOf(rf.value),date:dt.value||todayS()}),v=>photo=v);
+  ph=photoBox($,l.id,()=>({c:cultOf(rf.value),date:dt.value||todayS()}),v=>photo=v,photo);
   // 単位：量の入った記録を直す時はその単位。それ以外は、同じ野菜で最後に使った単位（なければ kg）。自分で選んだ後は変えない
   const us=$('#l-u');let uFix=!!+l.qty;if(uFix)us.value=l.u||'kg';us.onchange=()=>{uFix=true;uMsg()};
   const uLast=()=>{const c=cultOf(rf.value),n=c?hvName({crop:c.crop,ref:rf.value},c):lone&&!rf.value?hvName(l):'',x=n&&S.logs.filter(x=>x.type==='harvest'&&+x.qty&&x.id!==l.id&&hvName(x)===n).reduce((a,x)=>!a||x.date>=a.date?x:a,null);return x?x.u||'kg':''},ug=u=>u==='g'?'kg':u;
@@ -3233,14 +3308,18 @@ function logForm(l,o={}){
   const uMsg=()=>{const a=ty.value==='harvest'&&uLast(),m=$('#l-um');m.hidden=!(a&&ug(a)!==ug(us.value));m.textContent=m.hidden?'':`前は「${a}」で記録しています。収穫量の集計は、単位ごとにされます。`};
   const uSet=()=>{if(!uFix)us.value=uLast()||'kg';uMsg()};
   const sh=()=>{ph.refresh();uSet();const c=cultOf(rf.value),hv=ty.value==='harvest';$('#l-qw').hidden=!hv;$('#l-finw').hidden=!(hv&&c?.st==='grow'&&!l.end);$('#l-bw').hidden=!!rf.value;$('#l-chem').hidden=$('#c-qw').hidden=ty.value!=='pest';
-   const w=hv&&dt.value&&chemWait(c,l.id);$('#l-wait').textContent=w&&dt.value<w.d?`${w.n}を使ったので、収穫できるのは${dMd(w.d)}からです。`:'';if(ty.value==='pest')cb?cb.draw():cb=chemBox($('#l-chem'),$('#c-q'),l.chem,l.id,()=>({c:cultOf(rf.value),date:dt.value||todayS()}))};sh();ty.onchange=rf.onchange=sh;
+   const w=hv&&dt.value&&chemWait(c,l.id,dt.value);$('#l-wait').textContent=w&&dt.value<w.d?`${w.n}を使ったので、収穫できるのは${dMd(w.d)}からです。`:'';if(ty.value==='pest')cb?cb.draw():cb=chemBox($('#l-chem'),$('#c-q'),l.chem,l.id,()=>({c:cultOf(rf.value),date:dt.value||todayS()}))};sh();ty.onchange=rf.onchange=sh;
   if(l.end)dt.addEventListener('change',ph.refresh);
   // 撮ってすぐのときは、野菜と写真を一番上に並べる
   if(o.file){$('.pe-hd').after(rf.closest('.two'),$('#l-prev'),$('#l-st'));$('#l-photo').closest('label').hidden=true;ph.load(o.file)}
   // 上のカメラ：撮った写真と文字の項目を、入力欄の上に出す（野菜や種類の入力は残る）
   $('#l-cam').onclick=()=>camOpen(f=>{const pv=$('#l-prev');if(!o.file)$('.pe-hd').after(pv,$('#l-st'));pv.onload=()=>{pv.onload=null;dlg.scrollTo(0,0);frm.scrollTo(0,0)};ph.load(f)});
   if(!l.end)dt.addEventListener('change',()=>{if(!dt.value)return;const v=rf.value;rf.innerHTML=cultOpts(v,yOf(dt.value),lone?esc(l.crop)+'（どの栽培か決めていない）':undefined);sh()});
-  if(!isNew)$('#l-del').onclick=async()=>{const p=isStart(l)&&S.plants.find(p=>p.id===l.ref&&!p.pend),last=p&&!S.logs.some(x=>x.id!==l.id&&x.ref===p.id&&isStart(x));
+  if(!isNew)$('#l-del').onclick=async()=>{
+   if(l.end){const h=PAST().find(h=>h.id===l.ref),r=!h&&S.plans.find(r=>r.id===l.ref),w=l.end==='quit'?'中止':'完了';
+    if(h&&!reopen(h,true))return void askBox(`この記録で${w}しています。削除すると栽培中に戻りますが、元の場所にほかの野菜があるか、畝が変わっているため戻せません。\n\n日付やメモは直せます。`,{ok:'確認',only:true});
+    if(h||r){if(!await askBox(`この記録で${w}しています。削除して、${h?'栽培中に戻しますか？（畑の元の場所に戻ります）':'計画を中止する前に戻しますか？'}`,{ok:'削除して戻す',danger:true}))return;
+     dlg.close();return mutate(label(h||r)+(h?'を栽培中に戻しました':'の計画を戻しました'),()=>{S.logs=S.logs.filter(x=>x.id!==l.id);if(h)reopen(PAST().find(x=>x.id===h.id));else{const q=S.plans.find(x=>x.id===r.id);q.done=false;delete q.quit}})}}const p=isStart(l)&&S.plants.find(p=>p.id===l.ref&&!p.pend),last=p&&!S.logs.some(x=>x.id!==l.id&&x.ref===p.id&&isStart(x));
    if(last&&!await askBox(`この記録は、${label(p)}を植えた日の記録です。削除すると、畑では「まだ植えていない（配置だけ）」に戻ります。`,{ok:'削除する',danger:true}))return;
    dlg.close();mutate('記録を削除しました',()=>{S.logs=S.logs.filter(x=>x.id!==l.id);if(last)S.plants.find(q=>q.id===p.id).pend=true})}});
 }
@@ -3311,13 +3390,14 @@ function rtEvery(n){return(RT_EVERY.find(x=>x[0]===n)||[0,n+'日ごと'])[1]}
 function rtInSeason(r,ds){if(!r.season||!r.every)return true;const m=parse(ds).getMonth()+1,[a,b]=r.season;return a<=b?m>=a&&m<=b:m>=a||m<=b}
 function rtSeason(r){return r.season?(r.season[0]===r.season[1]?r.season[0]+'月':r.season[0]+'月〜'+r.season[1]+'月'):'通年'}
 const rtY=r=>parse(r.start).getFullYear(),rtEnd=r=>rtY(r)+'-12-31';// その他の管理は年ごと：最初の日の年の作業で、予定はその年の12月31日まで
-function rtTarget(r){const ns=(r.beds||[]).map(id=>bedOf(id)?.name).filter(Boolean);return ns.length?ns.join('・'):'畑全体'}
+function rtTarget(r){const ns=(r.beds||[]).map(id=>{const b=bedOf(id);return b&&inG(b.g,b.name)}).filter(Boolean);return ns.length?ns.join('・'):'畑全体'}
+// i 回あとの日。「月1回」「2か月ごと」は、同じ日付で月を進める（31日のように、その月にない日は月の終わりの日）
+const rtAt=(r,i)=>{const a=r.last||r.start;if(!i||r.every%30)return addD(a,r.every*i);const d=parse(a),m=d.getMonth()+r.every/30*i;return ymd(new Date(d.getFullYear(),m,Math.min(d.getDate(),new Date(d.getFullYear(),m+1,0).getDate())))};
 // from〜to の予定日（時期の外は飛ばす。一回のみは、まだ済んでいなければその日だけ）
 function rtDates(r,from,to){const out=[];if(to>rtEnd(r))to=rtEnd(r);if(!r.every)return !r.last&&r.start>=from&&r.start<=to?[r.start]:out;
- const a=r.last?addD(r.last,r.every):r.start;if(!a||a>to)return out;
- let d=from>a?addD(a,Math.ceil(diff(from,a)/r.every)*r.every):a;for(let i=0;d<=to&&i<400;i++,d=addD(d,r.every))if(rtInSeason(r,d))out.push(d);return out}
+ for(let i=r.last?1:0,d;i<800&&(d=rtAt(r,i))<=to;i++)if(d>=from&&rtInSeason(r,d))out.push(d);return out}
 // 次の予定日（今日より前のこともある＝遅れ）。一回のみで済んでいれば null
-function rtNext(r){if(!r.every)return r.last?null:r.start;let d=r.last?addD(r.last,r.every):r.start;for(let i=0;i<400&&!rtInSeason(r,d);i++)d=addD(d,r.every);return d>rtEnd(r)?null:d}
+function rtNext(r){if(!r.every)return r.last?null:r.start;let i=r.last?1:0;while(i<400&&!rtInSeason(r,rtAt(r,i)))i++;const d=rtAt(r,i);return d>rtEnd(r)?null:d}
 function vRoutines(){const L=(S.routines||[]).filter(r=>rtY(r)===fY);
  return `<h2 class="hq">その他の管理<button type="button" class="ghost hb" id="addrt">＋ 作業を追加</button><button type="button" class="ghost hb hic" id="rtcopy" title="前の年から写す" aria-label="前の年から写す">${PIC.copy}</button>${helpBtn('rt','その他の管理の説明')}</h2>${helpBox('rt',helpL('',['野菜に関係なく、畑全体や一部の畝で行う作業です。','定期的な作業も、一回だけの作業も入れられます。','行う日は、「今日やること」と月ごとのカレンダーに出ます。'])+helpL('一覧の見方',['予定が先に、近い順に並びます。','<b>緑の時計と「予定」</b>：これから行う作業です。','<b>✓と「済」（薄い行）</b>：一回だけの作業が済んだか、その年の予定が終わったものです。','くり返す作業を今日済ませると、「今日 済」の札が付き、次の回が「予定」に出ます。'])+helpL('次の年も行う時',['作業は年ごとです。上で選んだ年の、12月31日までの予定だけが出ます。','次の年を選んで追加します。','四角が2つ重なったボタンを押すと、前の年の作業をまとめて写せます。','11月〜2月のように年をまたぐ時期は、その年の1〜2月と11〜12月になります。']))}
  ${L.length?`<div class="list">${rtRows(L)}</div>`:`<p class="hint">${fY}年のその他の管理はまだありません。</p>`}`}
@@ -3374,9 +3454,7 @@ async function bedClear(){const all=gBeds(),t=YEAR(),gn=S.gardens.find(g=>g.id==
  mutate(`${GB.length}か所の畝を撤去しました`,()=>{
   for(const g of GB){const b=bedOf(g.id);if(!gb.includes(g)){bedDrop(b);continue}
    // 栽培中の畝：野菜は中止として記録し、畝は育てている年の見取り図からもなくす
-   for(const p of S.plants.filter(p=>p.bed===b.id&&grow.includes(p)&&!p.pend))endCrop(p,todayS(),{quit:true,why:'畝の撤去'});
-   S.plants=S.plants.filter(p=>p.bed!==b.id);
-   if(bedY0(b)<t)b.y1=t-1;else S.beds=S.beds.filter(x=>x.id!==b.id)}})}// 今年より前の年の見取り図には残す
+   bedQuit(b.id);if(bedY0(b)<t)b.y1=t-1;else{S.beds=S.beds.filter(x=>x.id!==b.id);bedSwap(b,null)}}})}// 今年より前の年の見取り図には残す
 // ---- バックアップ・復元
 // 1つの ZIP（圧縮しない）に、記録（garden-note.json。S 全部。見取り図の下絵も中に入れる）と日記の写真を入れる。写真はふつうの JPEG（名前の最後が写真の番号）
 const BKJ='garden-note.json',bkMB=n=>n<1048576?Math.max(1,Math.round(n/1024))+'KB':(n/1048576).toFixed(1)+'MB';
@@ -3448,16 +3526,24 @@ async function zipRead(f){
  return R;
 }
 // 読み込み：今の記録と入れ替え、写真はこの端末にないものを足す。記録だけの .json（確認用のデータ）も読む
+// 読み込むファイルの中身を整える：足りない項目は空で補い、形のおかしいものは除く。名前・メモなど（画面に出す時に無害にしている）以外の文字からは、画面の部品として働く記号を取り除く
+function bkClean(o){const FREE=new Set(['name','text','title','why','use','bn']),cl=(v,k)=>typeof v==='string'?FREE.has(k)||(k==='bg'&&v.startsWith('data:image/'))?v:v.replace(/[<>"'`&\\]/g,''):Array.isArray(v)?v.map(x=>cl(x,k)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([a,b])=>[a.replace(/[<>"'`&\\]/g,''),cl(b,a)])):v;
+ o=cl(o);const day=d=>/^\d{4}-\d\d-\d\d$/.test(d||''),A=(k,f=()=>true)=>o[k]=(Array.isArray(o[k])?o[k]:[]).filter(x=>x&&typeof x==='object'&&f(x)),num=(x,...k)=>k.every(k=>Number.isFinite(x[k]));
+ A('gardens',g=>g.id&&num(g,'w','h'));A('beds',b=>b.id&&num(b,'x','y','w','h'));A('plants',p=>p.id&&p.crop&&day(p.planted)&&o.beds.some(b=>b.id===p.bed));A('past',h=>h.id&&h.crop&&day(h.from)&&day(h.to));A('logs',l=>l.id&&TYPES[l.type]&&day(l.date));A('tasks',k=>k.id&&day(k.due));A('plans',r=>r.id&&r.crop);A('routines',r=>r.id&&day(r.start));
+ for(const k of['snaps','gear','bedLog','bedWait','custom','favs','rolled'])if(o[k]&&!Array.isArray(o[k]))delete o[k];
+ if(o.gear)o.gear=o.gear.filter(g=>g&&GEAR[g.kind]);
+ if(o.loc&&!num(o.loc,'lat','lon'))delete o.loc;for(const l of o.logs)l.text=String(l.text??'');return o}
 async function backupIn(file){
  let rec,Z=[];
  try{if((await file.slice(0,2).text())==='PK'){Z=(await zipRead(file)).filter(e=>!e.name.startsWith('__MACOSX'));rec=await (await Z.find(e=>e.name.split('/').pop()===BKJ).get()).text()}else rec=await file.text();
-  rec=JSON.parse(rec);if(!Array.isArray(rec.beds)||!Array.isArray(rec.logs))throw 0}
+  rec=JSON.parse(rec);if(!Array.isArray(rec.beds)||!Array.isArray(rec.logs))throw 0;rec=bkClean(rec)}
  catch(e){return toast('このファイルは読み込めませんでした',false)}
  if(!await askBox('今の記録を、このファイルの中身に置き換えます。よろしいですか？',{ok:'置き換える',danger:true}))return;
  try{for(const g of rec.gardens||[])if(g.bg?.startsWith('data:'))g.bg=await imgPut(await (await fetch(g.bg)).blob())}catch(e){return toast('見取り図の下絵を保存できなかったので、何も変えていません',false)}
  dlg.close();
  // 保存できなかったら（容量不足など）、前の記録に戻す
- if(!mutate('',()=>{S=upgrade(renCrops(rec));stdClear();cusSync();plansFix();nameAll()})){S=JSON.parse(undoSnap);undoSnap=null;render();return}
+ const was=JSON.stringify(S);let ok;try{ok=mutate('',()=>{setS(upgrade(renCrops(rec)));nameAll()})}catch(e){console.error(e);setS(JSON.parse(was));undoSnap=null;save();render();return toast('このファイルは読み込めませんでした。前の記録のままです',false)}
+ if(!ok){if(undoSnap)setS(JSON.parse(undoSnap));undoSnap=null;render();return}
  // 写真は100枚ずつまとめて読み、まとめて保存する
  const all=bkIds(),L=new Map();for(const e of Z){const id=e.name.match(/_([a-z0-9]+)\.jpg$/)?.[1];if(id&&all.has(id)&&!IMG[id])L.set(id,e)}
  let ng=0;const Q=[...L];
@@ -3483,8 +3569,10 @@ async function backupIn(file){
   mode='';const y=scrollY;render();scrollTo(0,y)},true)}
 // 月を変えて年もまたぐと、上の計画の表の行数が変わる。月の見出しが画面の同じ高さに残るようにする
 function monR(){const at=()=>view.querySelector('.mhead').getBoundingClientRect().top,a=at();render();scrollBy(0,at()-a)}
+let lastDone=-1e4;
 view.addEventListener('click',e=>{
  const q=s=>e.target.closest(s),t=todayS();let el;
+ if(q('[data-job],[data-skip],[data-task],[data-deltask],[data-start],[data-sowplan],[data-rtdone]')){if(e.timeStamp-lastDone<500)return;lastDone=e.timeStamp}// 素早く2回押した時、上がってきた次の行まで済にしない
  const cq=id=>cultOf(id),jobLog=(c,k,d,x={})=>S.logs.push({id:uid(),date:d,type:k,crop:c.crop,bed:c.p?.bed||'',text:'',ref:(c.p&&!c.p.pend?c.p:c.r||c.p).id,...x});
  if(el=q('[data-job]')){const c=cq(el.dataset.job),k=el.dataset.k;if(c&&k==='pest')logForm(null,{ref:c.id,type:'pest'});else if(c){const y=scrollY;mutate(label(c)+'の'+TYPES[k][0]+'を記録しました',()=>jobLog(c,k,t));scrollTo(0,y)}}
  else if(el=q('[data-skip]')){const c=cq(el.dataset.skip),k=el.dataset.k;if(c){const y=scrollY;mutate(`${md(el.dataset.d)}ごろの${TYPES[k][0]}を見送りました`,()=>jobLog(c,k,el.dataset.d,{skip:true}));scrollTo(0,y)}}
@@ -3548,6 +3636,12 @@ view.addEventListener('click',e=>{
  else if(el=q('[data-my]'))myForm(el.dataset.my);
 });
 if(!loadedOK)g3Sample();render();g3Track();
+// 開いたまま日が変わった時と、ほかの画面で記録が変わった時に、描き直す（何か書いている途中なら、閉じた後で）
+let DAY=todayS();
+const dayTick=()=>{if(document.hidden||document.querySelector('dialog[open]'))return;let r=pull();const t=todayS();
+ if(t!==DAY){const y=+DAY.slice(0,4),d=new Date();if(fY===y)fY=YEAR();if(mY===y&&mM===+DAY.slice(5,7)-1){mY=d.getFullYear();mM=d.getMonth()}if(selDay===DAY)selDay=t;DAY=t;r=true}
+ if(r){const y=scrollY;render();scrollTo(0,y)}};
+setInterval(dayTick,6e4);document.addEventListener('visibilitychange',dayTick);addEventListener('storage',e=>{if(e.key===KEY)dayTick()});
 if(nameAll()){if(loadedOK)save();render()}
 // オフラインでも開けるようにする（自分のサイトで公開したときだけ動く）
 // 入力欄には自動入力（パスワード・カード・住所など）を出さないよう、すべてに autocomplete="off" を付ける（あとから描いた欄も）
