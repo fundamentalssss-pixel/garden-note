@@ -1645,7 +1645,7 @@ const nyEasy=x=>NYEASY.filter(([k])=>k.test(x||'')).map(([k,,v])=>`${k.exec(x)[0
 const CHEMQ='<label id="c-qw">病害虫<input id="c-q" placeholder="農薬名も可" autocomplete="off"></label>';
 function chemBox(box,inp,ch,id,get,plan){const none=prof().method==='none',org=prof().method==='organic',can=p=>!none&&(!org||p.org);inp.placeholder=none?'名前や見た目':'農薬名も可';
  let q='',ps='',tab=0,byName=false,first=true;const $=s=>box.querySelector(s),dJ=d=>d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日');
- const src=()=>`<p class="hint"><a href="https://pesticide.maff.go.jp/" target="_blank" rel="noopener">農林水産省の農薬登録情報</a>（${NY?dJ(NY.d):''}時点）をもとに作成。${ch?.id?`<a href="https://pesticide.maff.go.jp/agricultural-chemicals/details/${+ch.id}" target="_blank" rel="noopener">最新の登録を見る</a>`:''}${org&&!ch?.n?'<br>設定の「有機栽培」に合わせて、<a href="https://www.maff.go.jp/j/jas/jas_kikaku/yuuki.html" target="_blank" rel="noopener">有機JASの規格</a>に合う農薬だけを出しています。':''}${none&&!ch?.n?'':'<br><b>使う前に必ず商品のラベルを確かめてください。</b>'}</p>`;
+ const src=()=>`<p class="hint"><a href="https://pesticide.maff.go.jp/" target="_blank" rel="noopener">農林水産省の農薬登録情報</a>（${NY?dJ(NY.d):''}時点）をもとに作成。${ch?.id?`<a href="https://pesticide.maff.go.jp/agricultural-chemicals/details/${+ch.id}" target="_blank" rel="noopener">最新の登録を見る</a>`:''}${org&&!ch?.n?'<br>設定の「有機栽培」に合わせて、<a href="https://www.maff.go.jp/j/jas/jas_kikaku/yuuki.html" target="_blank" rel="noopener">有機JASの規格</a>の表にある種類の農薬だけを出しています。遺伝子組換え技術を使わずに作られているか（規格の条件）は、商品ごとには確かめていません。':''}${none&&!ch?.n?'':'<br><b>使う前に必ず商品のラベルを確かめてください。</b>'}</p>`;
  const base=()=>CM[get().c?.crop]?.b||'',nm=()=>get().c?nameB(get().c):'',ofP=(p,pest)=>nyUses(p,base()).filter(u=>u.pest===pest);
  const uKey=u=>[u.cn,u.how,u.time,u.dil,u.amt,u.at].join('|'),bare=()=>({id:ch.id,n:ch.n,ing:ch.ing,...(ch.pest?{pest:ch.pest}:{}),...(ch.use?{use:ch.use}:{})});
  // 病害虫が決まったら、使い方が1つならそのまま入れる
@@ -2385,7 +2385,7 @@ function vSettings(){
  ${helpBox('basic',helpL('',['<b>所在地</b>：天気に使います。設定すると、カレンダーに毎日の天気と気温が出ます。','<b>地域</b>：種まき・収穫の時期の目安に使います。']))}
  <div class="basic"><div><span>所在地</span><b>${S.loc?esc(S.loc.name):'<em class="late">未設定</em>'}</b></div><div><span>地域</span><b>${REGIONS[region()][0]}</b></div><button class="ghost" id="basic">変更</button></div>
  <h2 class="hq">栽培のスタイル${helpBtn('prof','栽培のスタイルの説明')}</h2>
- ${helpBox('prof',helpL('',['育て方や都合を登録しておけます。','当てはまるものを押して選びます。もう一度押すと外れます。','<b>栽培の方法</b>：防除の記録や予定に出る農薬が変わります。「無農薬」は農薬を選ぶ欄が出ません。「有機栽培」は有機JASの規格に合う農薬だけが出ます。前に付けた記録は変わりません。','<b>畑に出られる日</b>：「週末だけ」にすると、栽培計画の予定日が土日になります。「平日の朝や夕方」なら月〜金になります。自分で選んだ日付は変わりません。']))}
+ ${helpBox('prof',helpL('',['育て方や都合を登録しておけます。','当てはまるものを押して選びます。もう一度押すと外れます。','<b>栽培の方法</b>：防除の記録や予定に出る農薬が変わります。「無農薬」は農薬を選ぶ欄が出ません。「有機栽培」は有機JASの規格の表にある種類の農薬だけが出ます。前に付けた記録は変わりません。','<b>畑に出られる日</b>：「週末だけ」にすると、栽培計画の予定日が土日になります。「平日の朝や夕方」なら月〜金になります。自分で選んだ日付は変わりません。']))}
  ${PROF.map(([k,t,multi,opts])=>`<div class="pf"><b>${t}${multi?'<small>いくつでも</small>':''}</b><div class="pfo">${opts.map(([v,n])=>`<button class="chip" data-pk="${k}" data-pv="${v}" aria-pressed="${multi?(P[k]||[]).includes(v):P[k]===v}">${n}</button>`).join('')}</div></div>`).join('')}
  <div class="pf"><label for="pf-note"><b>そのほか（自由に）</b></label><textarea id="pf-note" placeholder="例：庭の東側は午後から日陰になる。腰が悪いので高畝が楽。">${esc(P.note||'')}</textarea></div>
  <h2 class="hq">自分の目安${helpBtn('my','自分の目安の説明')}</h2>
