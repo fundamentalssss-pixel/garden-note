@@ -124,7 +124,7 @@ window.G3 = (() => {
     // everything must fit whichever way the garden is turned: the size and the middle never depend on yaw, so turning does not move the picture nearer or further
     const frame = (x, z, pts, slack) => { let q = 0, y0 = 1e9, y1 = -1e9; for (const p of pts) { const n = Math.hypot(p[0] - x, p[2] - z); q = Math.max(q, n); y0 = Math.min(y0, p[1] * cp - n * sp); y1 = Math.max(y1, p[1] * cp + n * sp); } const s = Math.max(q * 1.03 * H / W, (y1 - y0) / 2 * 1.05); return {s, x, z, y: (y0 + y1) / 2 - Math.max(0, s - (y1 - y0) / 2) * slack}; };
     const M = 60, xs = [-M, g.w + M], zs = [-M, g.h + M], ts = Math.min(1, Math.max(g.w, g.h) / 700), tall = [...data.plants.map(p => [p.area.x + p.area.w / 2, p.y0 + (p.hgt || 0), p.area.y + p.area.h / 2]), ...data.gear.map(p => [p.area.x + p.area.w / 2, p.y0 + p.h, p.area.y + p.area.h / 2])];
-    const all = frame(g.w / 2, g.h / 2, [...xs.flatMap(x => zs.flatMap(z => [[x, 0, z], [x, -62, z]])), ...tall, [-26, 250 * ts, -26]], .8), R0 = homeRect();
+    const all = frame(g.w / 2, g.h / 2, [...xs.flatMap(x => zs.flatMap(z => [[x, 0, z], [x, -62, z]])), ...tall, [-26, 250 * ts, -26]], .8), R0 = data.whole ? null : homeRect();
     home = R0 ? frame(R0.x + R0.w / 2, R0.y + R0.h / 2, [...[R0.x, R0.x + R0.w].flatMap(x => [R0.y, R0.y + R0.h].map(z => [x, 0, z])), ...tall], .4) : all; if (home.s > all.s * .62) home = all;
     zMin = home.s / all.s; if (zoom < zMin) zoom = zMin; fitS = home.s;
     // o = the point on the ground the garden turns round, py = how far above it the picture is centred
