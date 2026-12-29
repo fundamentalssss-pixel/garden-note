@@ -559,8 +559,7 @@ const idb=new Promise((ok,ng)=>{try{const r=indexedDB.open('garden-note-img',1);
 const imgTx=(mode,f)=>idb.then(db=>new Promise((ok,ng)=>{const t=db.transaction('img',mode),r=f(t.objectStore('img'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ng(t.error||new Error('abort'))}));
 const imgSrc=v=>!v?'':v.startsWith('img:')?IMG[v.slice(4)]||'':v;
 async function imgPut(blob,id=uid()+uid()){await imgTx('readwrite',s=>s.put(blob,id));if(IMG[id])URL.revokeObjectURL(IMG[id]);IMG[id]=URL.createObjectURL(blob);return 'img:'+id}
-// gardens[].bg＝やめた機能（下絵の写真）で前に保存されたもの。画面には出さないが、利用者に聞くまで端末から消さない
-const imgRefs=o=>[...(o.logs||[]).map(l=>l.photo),...(o.gardens||[]).map(g=>g.bg)].filter(v=>v&&v.startsWith('img:')).map(v=>v.slice(4));
+const imgRefs=o=>(o.logs||[]).map(l=>l.photo).filter(v=>v&&v.startsWith('img:')).map(v=>v.slice(4));
 (async()=>{try{navigator.storage?.persist?.();// 空きが少ないときにブラウザが勝手に消さないよう頼む
  const used=new Set(imgRefs(S)),keys=await imgTx('readonly',s=>s.getAllKeys()),vals=await imgTx('readonly',s=>s.getAll());
  // どの記録からも使われていない写真に気づいた日時を覚え、1日たっていたら消す
@@ -3735,9 +3734,8 @@ async function bkGive(b,make){
  finally{b.disabled=false}
 }
 // ファイル名は英数字だけ（日本語の名前は、ブラウザによって「download」に変わることがある）
-const noBgs=o=>{for(const g of o.gardens||[]){delete g.bg;delete g.op}return o};// 下絵の写真はやめたので、書き出し・読み込みには入れない
 async function bkMake(ids,B,tick){
- const o=noBgs(JSON.parse(JSON.stringify(S)));
+ const o=JSON.parse(JSON.stringify(S));
  const by={};for(const l of S.logs)if(l.photo)by[l.photo]=l;
  const L=ids.map(i=>{const l=by['img:'+i];return{d:l.date,name:`${l.date}_${(l.crop||'畑').replace(/[\\/:*?"<>|]/g,'-')}_${i}.jpg`,blob:B[i]}}).sort((a,b)=>a.name<b.name?-1:1);
  return new File([await zipMake([{d:todayS(),name:BKJ,blob:new Blob([JSON.stringify(o)])},...L],n=>tick(`${n}/${L.length}`))],`garden-note_${todayS()}${ids.length?'':'_nophoto'}.zip`,{type:'application/zip'});
@@ -3779,7 +3777,7 @@ function bkClean(o){const FREE=new Set(['name','text','title','why','use','bn'])
 async function backupIn(file){
  let rec,Z=[];
  try{if((await file.slice(0,2).text())==='PK'){Z=(await zipRead(file)).filter(e=>!e.name.startsWith('__MACOSX'));rec=await (await Z.find(e=>e.name.split('/').pop()===BKJ).get()).text()}else rec=await file.text();
-  rec=JSON.parse(rec);if(!Array.isArray(rec.beds)||!Array.isArray(rec.logs))throw 0;rec=noBgs(bkClean(rec))}
+  rec=JSON.parse(rec);if(!Array.isArray(rec.beds)||!Array.isArray(rec.logs))throw 0;rec=bkClean(rec)}
  catch(e){return toast('このファイルは読み込めませんでした',false)}
  if(!await askBox('今の記録を、このファイルの中身に置き換えます。よろしいですか？',{ok:'置き換える',danger:true}))return;
  dlg.close();
