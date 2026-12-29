@@ -237,7 +237,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .askbox.warm{background:var(--warm);color:var(--warmink);border:1px solid var(--warmline)}.askbox .alt{flex-direction:column}.askbox .alt button{width:100%}.askbox .pg-off{display:flex;align-items:center;gap:8px;font-size:14px}.askbox .pg-off input{width:20px;height:20px;margin:0}
 .putb{background:var(--warm);color:var(--warmink);border-radius:12px;padding:8px 12px;margin-bottom:10px}.putb p{margin:0;font-size:14px;line-height:1.6}.psv:focus{outline:none}.askbox .psv-b{display:flex;gap:8px;width:100%}.askbox .psv-b button{width:auto;flex:1 1 auto;padding-inline:10px;white-space:nowrap}
 .psv ul{list-style:none;margin:0;padding:10px 12px;display:grid;gap:6px;border:1px solid var(--line);border-radius:12px}.psv li{display:flex;justify-content:space-between;gap:10px}.psv li.s span{color:var(--soil);font-weight:700}.psv li.p span{color:var(--leaf);font-weight:700}.psv-n{background:var(--warm);color:var(--warmink);border-radius:10px;padding:8px 12px;font-size:14px}.x-nm{margin:0}.x-nm small{margin-left:8px;color:var(--mute)}#x-w{font-style:normal}.x-b{flex-wrap:wrap}.x-b button{font-size:14px}
-.askbox{border-radius:16px;margin:auto;width:calc(100% - 40px);max-width:360px}.askbox form{gap:14px}.askbox p{margin:0;line-height:1.7;white-space:pre-line}.askbox textarea{width:100%;box-sizing:border-box;font:inherit}.askbox .row{justify-content:flex-end}.askbox .primary.dng{background:var(--tomato)}.askbox .primary{background:var(--leaf)}
+.askbox{border-radius:16px;margin:auto;width:calc(100% - 40px);max-width:360px}.askbox form{gap:14px}.askbox p{margin:0;line-height:1.7;white-space:pre-line}.askbox textarea{width:100%;box-sizing:border-box;font:inherit}.askbox .row{justify-content:flex-end}.askbox .primary.dng,#sw-ok{background:var(--tomato)}.askbox .primary{background:var(--leaf)}
 @media(min-width:600px){dialog{border-radius:20px;margin:auto}}
 #frm:focus{outline:none}
 dialog form{padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
@@ -566,7 +566,7 @@ const idb=new Promise((ok,ng)=>{try{const r=indexedDB.open('garden-note-img',1);
 const imgTx=(mode,f)=>idb.then(db=>new Promise((ok,ng)=>{const t=db.transaction('img',mode),r=f(t.objectStore('img'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ng(t.error||new Error('abort'))}));
 const imgSrc=v=>!v?'':v.startsWith('img:')?IMG[v.slice(4)]||'':v;
 async function imgPut(blob,id=uid()+uid()){await imgTx('readwrite',s=>s.put(blob,id));if(IMG[id])URL.revokeObjectURL(IMG[id]);IMG[id]=URL.createObjectURL(blob);return 'img:'+id}
-const imgRefs=o=>(o.logs||[]).map(l=>l.photo).filter(v=>v&&v.startsWith('img:')).map(v=>v.slice(4));
+const imgRefs=o=>[...(o.logs||[]),...(o.was?.logs||[])].map(l=>l.photo).filter(v=>v&&v.startsWith('img:')).map(v=>v.slice(4));// was＝菜園を作り直している間の、前の菜園の控え
 (async()=>{try{navigator.storage?.persist?.();// 空きが少ないときにブラウザが勝手に消さないよう頼む
  const used=new Set(imgRefs(S)),keys=await imgTx('readonly',s=>s.getAllKeys()),vals=await imgTx('readonly',s=>s.getAll());
  // どの記録からも使われていない写真に気づいた日時を覚え、1日たっていたら消す
@@ -1545,7 +1545,7 @@ function g3Data() {
   const L = Object.values(lost); if (L.length) beds = [...beds.filter(b => !L.some(o => hit(fp(o), fp(b))) || plants.some(p => on(p.area, [b]))), ...L];
   for (const p of plants) p.y0 = top(on(p.area));
   const gear = gears().filter(g => g.g === S.gid && g3Up(g, D)).map(g => { const p = g.plant && plants.find(x => x.id === g.plant), b = p ? on(p.area) : g3On1(g, beds); if (!b || (g.plant && !p)) return null; return {...g, area: p ? p.area : {x: b.x, y: b.y, w: b.w, h: b.h}, y0: top(b), pts: (p ? [p] : plants.filter(x => on(x.area, [b]))).flatMap(x => x.pts)}; }).filter(Boolean);
-  return {garden: {w: G.w, h: G.h}, whole: !!S.guide && !S.sample, date: parse(D), wx: g3WxOf(D).k, names: true, plants, gear, no: noOf(G).map(z => z.p), beds: beds.map(b => ({id: b.id, kind: b.kind, x: b.x, y: b.y, w: b.w, h: b.h, round: !!b.round, mulch: !!b.mulch, foot: fp(b), top: top(b), holes: holed(b) ? holeGrid(b).rows.flatMap(q => q.xs.map(x => holeGrid(b).hz ? [b.x + x, b.y + q.t] : [b.x + q.t, b.y + x])) : []}))};
+  return {garden: {w: G.w, h: G.h}, whole: !!S.guide, date: parse(D), wx: g3WxOf(D).k, names: true, plants, gear, no: noOf(G).map(z => z.p), beds: beds.map(b => ({id: b.id, kind: b.kind, x: b.x, y: b.y, w: b.w, h: b.h, round: !!b.round, mulch: !!b.mulch, foot: fp(b), top: top(b), holes: holed(b) ? holeGrid(b).rows.flatMap(q => q.xs.map(x => holeGrid(b).hz ? [b.x + x, b.y + q.t] : [b.x + q.t, b.y + x])) : []}))};
 }
 
 // top left of the garden picture: which view
@@ -2605,13 +2605,13 @@ function vSettings(){
   ${cu.length?`<div class="my-l">${cu.map(n=>`<button class="my-i" data-my="${esc(n)}"><b>${esc(n)}</b><small>${esc(CM[n].from)}から</small></button>`).join('')}</div>`:''}
   <button class="ghost" id="cus-add">＋ オリジナルの作型を作る</button></div>`})()}
  <h2 class="hq">使い方</h2>
- <div class="row"><button class="ghost" data-gd="view">はじめての案内を見る</button></div>
+ <div class="row"><button class="ghost" data-gd="view">はじめての案内を見る</button><button class="ghost" data-gd="start">${S.sample?'自分の菜園を作る':'菜園を初めから作り直す'}</button></div>
  <h2 class="hq">データ${helpBtn('data','データの説明')}</h2>
  ${helpBox('data',helpL('',['データは、この端末の中にだけ保存されます。','ほかの端末やブラウザには引き継がれません。','ときどきバックアップを書き出しておくと安心です。','日記の写真も、同じファイルに入れられます。','写真アルバムに保存した大きい写真は入りません。']))}
  <div class="row"><button class="ghost" id="backup">バックアップ・復元</button></div>`;
 }
 
-// ---- はじめての案内（6つの手順）。はじめに全体の説明（intro）を見せる。1〜3は「自分の菜園を作る」画面、4〜6はふだんの画面で進める。説明とボタンは画面の下の帯（#coach）に出し、見取り図を隠さない
+// ---- はじめての案内（6つの手順）。はじめに全体の説明（intro）を見せる。1〜3は「自分の菜園を作る」画面、4〜6はふだんの画面で進める。1〜3の間は前の菜園を S.was に控えておき、閉じたら戻す。3を終えた時に控えを捨てて入れ替える。説明とボタンは画面の下の帯（#coach）に出し、見取り図を隠さない
 // S.guide＝案内を出している間だけある：'intro'（全体の説明）→'life'（地域と暮らし）→'size'（広さ）→'beds'（畝・鉢）→1（ここから先は、計画・作付けがあるかで手順を決める）
 const gdArt=x=>`<svg class="gd-a" viewBox="0 0 96 64" aria-hidden="true">${x}</svg>`,gdLeaf=(x,y)=>`<path d="M${x} ${y}v-9M${x} ${y-5}c-7 0-8-4-8-7 5 0 8 2 8 7zM${x} ${y-7}c7 0 8-4 8-7-5 0-8 2-8 7z" fill="var(--leaf)" stroke="var(--leaf)" stroke-width="1.6" stroke-linejoin="round"/>`,
  gdBed='<path d="M14 24h68l8 24H6z" fill="var(--slope)"/><path d="M18 24h60l4 14H14z" fill="var(--soil)"/>';
@@ -2622,9 +2622,9 @@ const GD=[
  ['栽培計画を立てる','育てたい野菜を選ぶと、種まきや収穫の時期の目安が出ます。',gdArt('<rect x="12" y="10" width="72" height="46" rx="5" fill="none" stroke="var(--mute)" stroke-width="2"/><path d="M12 22h72M36 22v34M60 22v34" stroke="var(--line)" stroke-width="2"/><rect x="18" y="28" width="22" height="7" rx="3.5" fill="var(--soil)"/><rect x="34" y="38" width="22" height="7" rx="3.5" fill="var(--leaf)"/><rect x="56" y="47" width="22" height="6" rx="3" fill="var(--hv)"/>')],
  ['野菜を配置する','計画した野菜を、見取り図のどこに植えるか決めます。',gdArt(gdBed+gdLeaf(32,31)+gdLeaf(64,31)+'<circle cx="48" cy="30" r="8" fill="none" stroke="var(--act)" stroke-width="2.5"/>')],
  ['予定を調整する','作業の日が仮で入っています。予定の行を押すと変えられます。',gdArt('<g fill="none" stroke="var(--mute)" stroke-width="2"><rect x="10" y="12" width="30" height="28" rx="4"/><rect x="56" y="24" width="30" height="28" rx="4"/></g><path d="M10 20h30M56 32h30" stroke="var(--mute)" stroke-width="2"/><circle cx="25" cy="30" r="5" fill="var(--line)"/><circle cx="71" cy="42" r="5" fill="var(--leaf)"/><path d="M16 46c4 9 20 11 34 4M43 47l8 3-4 7" fill="none" stroke="var(--act)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>')]];
-const gdStep=()=>S.guide==='intro'?-1:S.guide==='life'?0:S.guide==='size'?1:S.guide==='beds'||!S.beds.length?2:!S.plans.length?3:!S.plants.length&&!S.past?.length?4:5;
+const SU=['intro','life','size','beds'],gdStep=()=>SU.includes(S.guide)?SU.indexOf(S.guide)-1:!S.plans.length?3:!S.plants.length&&!S.past?.length?4:5;
 // 「自分の菜園を作る」画面のどこか（intro・life・size・beds）。それ以外の時は空
-const suStep=()=>!S?.guide||S.sample?'':['intro','life','size','beds'][gdStep()+1]||'';
+const suStep=()=>SU.includes(S?.guide)?S.guide:'';
 const gdPlan=()=>S.plans.find(r=>!r.done&&!links().byPlan[r.id]);
 // 見本の間、畑の一番上に出す札
 const guideCard=v=>S.sample&&!szP&&v==='beds'?`<div class="gd"><p><b class="gd-t">はじめての方へ</b>いまは見本の菜園です。地域と広さを決めて畝を並べ、自分の菜園をここに作れます。</p><button class="primary" id="clr">自分の菜園を作る</button></div>`:'';
@@ -2644,8 +2644,8 @@ function coachHtml(v){
  const pk=v==='beds'&&potP?potHtml():'';if(pk&&suStep()!=='beds')return pk;
  const cz=`<div class="cz">${[['w','横幅'],['h','奥行き']].map(([k,t])=>`<div><button data-cz="${k}" data-d="-1" aria-label="${t}を狭くする">−</button><span>${t}<b id="cz-${k}"></b></span><button data-cz="${k}" data-d="1" aria-label="${t}を広くする">＋</button></div>`).join('')}</div>`;
  if(szP)return `<p>${GD[1][1]}</p>${cz}<div class="co-b"><button class="ghost" data-sz="x">やめる</button><button class="primary" data-sz="ok">${szP.gid?'この大きさにする':'この広さで次へ'}</button></div>`;
- if(!S.guide||S.sample)return '';const n=gdStep(),B=S.beds;
- if(n<0)return `<p>この順番で、いっしょに進めます。</p><div class="co-b"><button class="ghost" data-gd="back">見本に戻る</button><button class="primary" data-gd="next">はじめる</button></div>`;
+ if(!S.guide)return '';const n=gdStep(),B=S.beds;
+ if(n<0)return `<p>この順番で、いっしょに進めます。${S.was?.sample?'見本':'今の菜園'}は、3つ目を終えるまで残ります。</p><div class="co-b"><button class="primary" data-gd="next">はじめる</button></div>`;
  if(n>2&&(v==='settings'||fY<YEAR()||v==='beds'&&mode&&!(mode==='crops'&&n===5)))return '';
  const head=`<div class="co-s" aria-hidden="true">${GD.map((g,i)=>`<i class="${i<n?'ok':i===n?'on':''}"></i>`).join('')}</div><div class="co-h"><small>${n+1}/${GD.length}</small>${GD[n][0]}<button data-gd="off">案内を閉じる</button></div>`;
  const btn=(k,t,c='primary',x='')=>`<button class="${c}" data-gd="${k}"${x}>${t}</button>`;
@@ -2653,7 +2653,7 @@ function coachHtml(v){
  if(n===1)return head+`<p>${GD[1][1]}</p>${cz}<div class="co-b">${btn('back','戻る','ghost')}${btn('next','この広さで次へ')}</div>`;
  if(pk)return head+pk;
  if(n===2){const t=mode?!B.length?'畝は、見本のように指でななめになぞって作ります。プランターは「＋ プランターを置く」から。':B.length===1?`「${esc(B[0].name)}」ができました。指で動かせます。${B[0].kind==='pot'?'':'緑の丸で大きさ、'}押すと名前などを変えられます。`:'歩く所を残して、動かして試せます。太いマス目は1mです。なくす時は、押して「撤去」。'
-   :B.length?'今の菜園です。直したい時は「畝・鉢」を押すと、続きができます。':'上の「畝・鉢」を押すと、図の上に畝やプランターを作れます。';
+   :B.length?'これが作った菜園です。直したい時は「畝・鉢」を押すと、続きができます。':'上の「畝・鉢」を押すと、図の上に畝やプランターを作れます。';
   return head+`<p class="co-t">${t}</p><div class="co-b">${btn('back','戻る','ghost')}${mode&&undoSnap?btn('undo','元に戻す','ghost'):''}${mode&&B.length?btn('see','菜園を見る'):btn('next','この配置で次へ','primary',B.length?'':' disabled')}</div>`}
  const fin=n===5&&v==='log';
  return `<div class="co-1"><p><b><small>${n+1}/${GD.length}</small> ${GD[n][0]}</b>${['育てたい野菜を選ぶと、時期の目安が出ます。','計画した野菜を植える所を決めます。','仮の予定の日を、都合に合わせて変えられます。'][n-3]}</p>${btn(...[['plan','野菜を選ぶ'],['place','場所を決める'],fin?['end','案内を終える']:['log','予定を見る']][n-3])}${fin?'':'<button class="co-x" data-gd="off" aria-label="案内を閉じる" title="案内を閉じる">×</button>'}</div>`}
@@ -2662,29 +2662,43 @@ function coachDraw(v){const h=coachHtml(v),c=document.body.classList;CO.innerHTM
 const coachFit=()=>{const E=document.documentElement.style,n=document.getElementById('nav').offsetHeight;if(CO.offsetHeight||CO.hidden)E.setProperty('--ch',CO.offsetHeight+'px');if(n)E.setProperty('--nh',n+'px')};
 new ResizeObserver(coachFit).observe(CO);
 CO.addEventListener('click',e=>{const b=e.target.closest('[data-gd]'),k=e.target.closest('[data-pt]'),z=e.target.closest('[data-sz]');if(z)sizeDone(z.dataset.sz==='ok');else if(k)potGo(k.dataset.pt);else if(b)guideGo(b.dataset.gd)});
-let sampleKeep=null;// 始める前の見本（「見本に戻る」で戻す）
-function startGarden(){sampleKeep=JSON.stringify(S);fY=YEAR();mode='';noReset();logSel=null;
- if(mutate('',()=>{const g=uid();S={v:2,gardens:[{id:g,name:'菜園',w:300,h:200}],gid:g,beds:[],past:[],plants:[],logs:[],tasks:[],plans:[],region:'mid',loc:null,prof:{method:'any',days:'any'},guide:'intro'}})){undoSnap=null;goTop()}}
+// 自分の菜園を作り始める。前の菜園は S.was に丸ごと控える。自分の菜園からの作り直しでは、地域・暮らし・自分の目安・オリジナルの作型を引き継ぐ
+function startGarden(){T.classList.remove('on');mode='';noReset();logSel=null;fY=YEAR();let was;
+ const ok=mutate('',()=>{was=S;const g=uid(),k=was.sample?{}:Object.fromEntries(['region','loc','prof','my','custom'].filter(k=>was[k]).map(k=>[k,JSON.parse(JSON.stringify(was[k]))]));
+  setS({v:2,gardens:[{id:g,name:'菜園',w:300,h:200}],gid:g,beds:[],past:[],plants:[],logs:[],tasks:[],plans:[],region:'mid',loc:null,prof:{method:'any',days:'any'},...k,guide:'intro',was})});
+ undoSnap=null;if(!ok&&S.was===was){setS(was);render()}// 保存できなかったら始めない
+ else if(cur()==='beds'&&location.hash==='#settings')location.hash='#beds';
+ goTop()}
+// 3つ目の手順を終えて、前の菜園と入れ替える。自分の記録がある時は先に確かめ、書き出しも勧める
+const newGarden=()=>{T.classList.remove('on');mode='';noReset();mutate('',()=>{delete S.was;S.guide=1});undoSnap=null;goTop()};
+async function swapForm(){const w=S.was;
+ if(!w||w.sample||!['beds','plants','past','logs','plans','tasks'].some(k=>w[k]?.length))return newGarden();
+ const B=await bkImgs(),has=[...bkIds(w)].filter(i=>B[i]);
+ open(`<h3>新しい菜園と入れ替える</h3><p style="margin:0">前の菜園の畝・計画・日記は、写真も含めてすべて消えます。元には戻せません。</p>
+  <p class="hint" style="margin:0">残したい時は、先に書き出してください。設定の「バックアップ・復元」で読み込むと戻せます。</p>
+  <button type="button" class="ghost" id="sw-out">書き出す</button><button type="button" class="primary dng" id="sw-ok">入れ替える</button>`,()=>{},
+ ()=>{frm.querySelector('.pe-hd .primary')?.remove();const o=frm.querySelector('#sw-out');o.onclick=()=>bkGive(o,t=>bkMake(has,B,t,w));
+  frm.querySelector('#sw-ok').onclick=()=>{dlg.close();newGarden()}})}
 async function guideGo(k){
  const to=g=>{T.classList.remove('on');mode='';noReset();mutate('',()=>{S.guide=g});undoSnap=null;goTop()},n=gdStep();
  if(k==='view')return guideView();
- if(k==='off'){mode='';mutate('案内を閉じました。設定からまた見られます',()=>{delete S.guide});undoSnap=null;return goTop()}
+ if(k==='start')return startGarden();
+ if(k==='off'){const w=S.was,t=w?.sample?'見本':'前の菜園';
+  if(!w){mode='';mutate('案内を閉じました。手順の説明は、設定で読めます',()=>{delete S.guide});return goTop()}
+  if(S.beds.length&&!await askBox(`作りかけの菜園は消えて、${t}に戻ります。案内を閉じますか？`,{ok:'閉じる',cancel:'続ける',danger:true}))return;
+  T.classList.remove('on');mode='';noReset();mutate('',()=>setS(S.was));undoSnap=null;toast(`案内を閉じました。${t}に戻りました`,false);return goTop()}
  if(k==='end'){mutate('',()=>{delete S.guide});return void askBox('これで準備は終わりです。\n\nやることの日が来ると、畑の画面の「今日やること」に出ます。終わったら「済」を押すと、日記に記録されます。\n\n案内は、設定の「はじめての案内を見る」でまた見られます。',{ok:'わかりました',only:true,warm:true})}
- if(k==='next')return to(['life','size','beds',1][n+1]);
+ if(k==='next')return n===2?swapForm():to(SU[n+2]);
  if(k==='see'){mode='';return render()}
  if(k==='undo')return document.getElementById('undo').click();
- if(k==='back'){if(n>=0)return to(['intro','life','size'][n]);
-  if(S.beds.length&&!await askBox('見本に戻ると、いま作った菜園は消えます。戻りますか？',{ok:'見本に戻る',danger:true}))return;
-  setS(sampleKeep?JSON.parse(sampleKeep):sample());g3Sample();undoSnap=null;mode='';save();render();return goTop()}
+ if(k==='back')return to(SU[n]);
  const r=gdPlan();
  if(k==='place'&&r)return placePlan(r);
  if(k==='log'){const c=S.plans.map(r=>cultOf(r.id)).find(c=>c&&c.st!=='done')||cultOf(S.plants[0]?.id);if(c)goCult(c.id);else location.hash='#log';return}
  planForm({y:fY})}
 // 手順の一覧。案内の一番はじめと、設定から見る窓で同じものを出す
 const gdList=()=>`<div class="gd-v">${GD.map(([t,x,art],i)=>`<div>${art}<p><b>${i+1}. ${t}</b><br>${x}</p></div>`).join('')}</div>`,introView=()=>`<section class="lf"><h2 class="hq">はじめての案内<button class="gd-off" data-gd="off">案内を閉じる</button></h2>${gdList()}</section>`;
-function guideView(){const more=!S.sample&&!S.guide&&(!S.beds.length||gdStep()<5);
- open(`<h3>はじめての案内</h3>${gdList()}${more?'<button type="button" class="ghost" id="gd-on">この案内の続きを出す</button>':''}`,()=>{},
- ()=>{frm.querySelector('.pe-hd .primary')?.remove();const b=frm.querySelector('#gd-on');if(b)b.onclick=()=>{dlg.close();mutate('',()=>{S.guide=1});location.hash='#beds'}})}
+const guideView=()=>open(`<h3>はじめての案内</h3>${gdList()}`,()=>{},()=>frm.querySelector('.pe-hd .primary')?.remove());
 // ---- 菜園の広さ（案内の手順2・見取り図の追加・大きさの変更で同じ画面）。szP＝案内の外で決めている大きさ {gid（新しい時は空）,w,h,no}。決めるまで保存しない
 let szP=null;
 function sizeOpen(isNew){const G=S.garden;mode='';szP=isNew?{w:400,h:300}:{gid:G.id,w:G.w,h:G.h,no:G.no};render();goTop()}
@@ -2736,7 +2750,7 @@ const view=document.getElementById('view');
 // 画面の一番上に固定した帯：年ごとに見る画面（畑・記録・カレンダー）では年の選択と今日の日付、ほかの画面では日付だけ。年（fY）はどの画面でも共通
 const TOP=document.getElementById('top'),topH=()=>TOP.offsetHeight,yrTab=v=>v==='beds'||v==='log'||v==='calendar';
 function topBar(v){const d=new Date(),w='日月火水木金土'[d.getDay()];
- document.getElementById('topin').innerHTML=szP?`<p>${szP.gid?'見取り図の大きさを変える':'見取り図を追加'}</p>`:suStep()?'<p>自分の菜園を作る</p>':yrTab(v)?`<div class="yrnav"><button id="yprev" aria-label="前の年">‹</button><b>${fY}年</b><button id="ynext" aria-label="次の年">›</button>${fY===YEAR()?'':'<button id="ynow">今年</button>'}</div><p><i>今日 </i>${d.getMonth()+1}/${d.getDate()}（${w}）</p>`:`<p>${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${w}）</p>`}
+ document.getElementById('topin').innerHTML=szP?`<p>${szP.gid?'見取り図の大きさを変える':'見取り図を追加'}</p>`:suStep()?`<p>${S.was&&!S.was.sample?'菜園を作り直す':'自分の菜園を作る'}</p>`:yrTab(v)?`<div class="yrnav"><button id="yprev" aria-label="前の年">‹</button><b>${fY}年</b><button id="ynext" aria-label="次の年">›</button>${fY===YEAR()?'':'<button id="ynow">今年</button>'}</div><p><i>今日 </i>${d.getMonth()+1}/${d.getDate()}（${w}）</p>`:`<p>${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${w}）</p>`}
 // 年を変えたら、見取り図の作業（畝・植付・連作✓）は終える
 TOP.addEventListener('click',e=>{const el=e.target.closest('#yprev,#ynext,#ynow');if(!el)return;fY=el.id==='ynow'?YEAR():fY+(el.id==='ynext'?1:-1);mode='';const y=scrollY;render();scrollTo(0,y)});
 function render(){BZ=null;if(suStep()&&fY!==YEAR()){fY=YEAR();mode=''}
@@ -3714,9 +3728,11 @@ async function bedClear(){const all=gBeds(),t=YEAR(),gn=S.gardens.find(g=>g.id==
 // ---- バックアップ・復元
 // 1つの ZIP（圧縮しない）に、記録（garden-note.json。S 全部）と日記の写真を入れる。写真はふつうの JPEG（名前の最後が写真の番号）
 const BKJ='garden-note.json',bkMB=n=>n<1048576?Math.max(1,Math.round(n/1024))+'KB':(n/1048576).toFixed(1)+'MB';
-const bkIds=()=>new Set(S.logs.filter(l=>l.photo?.startsWith('img:')).map(l=>l.photo.slice(4)));
+const bkIds=(o=S)=>new Set(o.logs.filter(l=>l.photo?.startsWith('img:')).map(l=>l.photo.slice(4)));
+// 端末にある写真すべて {番号: 中身}
+const bkImgs=async()=>{const B={};try{const[k,v]=await Promise.all([imgTx('readonly',s=>s.getAllKeys()),imgTx('readonly',s=>s.getAll())]);k.forEach((x,i)=>B[x]=v[i])}catch(e){}return B};
 async function backupForm(){
- let B={};try{const[k,v]=await Promise.all([imgTx('readonly',s=>s.getAllKeys()),imgTx('readonly',s=>s.getAll())]);k.forEach((x,i)=>B[x]=v[i])}catch(e){}
+ const B=await bkImgs();
  const all=[...bkIds()],has=all.filter(i=>B[i]),no=all.length-has.length;
  open(`<h3>バックアップ・復元</h3>
   <div class="bk"><h4>書き出す</h4><p class="hint" style="margin:0">すべての記録を、1つのファイルにまとめます。</p>
@@ -3748,9 +3764,10 @@ async function bkGive(b,make){
  finally{b.disabled=false}
 }
 // ファイル名は英数字だけ（日本語の名前は、ブラウザによって「download」に変わることがある）
-async function bkMake(ids,B,tick){
- const o=JSON.parse(JSON.stringify(S));
- const by={};for(const l of S.logs)if(l.photo)by[l.photo]=l;
+// from＝書き出す記録（ふだんは今の記録。菜園を作り直す時は前の菜園の控え）
+async function bkMake(ids,B,tick,from=S){
+ const o=JSON.parse(JSON.stringify(from));
+ const by={};for(const l of from.logs)if(l.photo)by[l.photo]=l;
  const L=ids.map(i=>{const l=by['img:'+i];return{d:l.date,name:`${l.date}_${(l.crop||'畑').replace(/[\\/:*?"<>|]/g,'-')}_${i}.jpg`,blob:B[i]}}).sort((a,b)=>a.name<b.name?-1:1);
  return new File([await zipMake([{d:todayS(),name:BKJ,blob:new Blob([JSON.stringify(o)])},...L],n=>tick(`${n}/${L.length}`))],`garden-note_${todayS()}${ids.length?'':'_nophoto'}.zip`,{type:'application/zip'});
 }
