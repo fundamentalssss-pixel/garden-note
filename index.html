@@ -22,6 +22,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}/* iPhone が、文の長い所の字だけを自動で大きくするのを止める */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif;font-weight:500;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 /* 続けて押したときに2回押しの拡大にしない（二本指の拡大はできる） */
@@ -1294,9 +1295,7 @@ function bindMap(){
  svg.onclick=e=>{if(mode)return;const h=e.target.closest('[data-hv]');if(h)return logForm(null,{ref:h.dataset.hv,type:'harvest'});const g=e.target.closest('[data-pid]');if(g)goCult(g.dataset.pid)};
  svg.onpointerdown=e=>{view.querySelector('.trace')?.remove();if(d||!mode||mode==='rot'||fY<YEAR())return;const p=pt(e)/* 2本目の指は見ない */,snap=JSON.stringify(S);
   if(mode==='beds'){const h=e.target.closest('[data-h]'),g=e.target.closest('[data-bid]'),b=h?bedOf(h.dataset.h):g?bedOf(g.dataset.bid):null;
-   // 作付けをタップしたら「その範囲の畝を撤去」、ドラッグなら畝ごと移動
-   const pz=!h&&e.target.closest('[data-pid]');
-   d={m:h?'r':b?'m':'n',b,o:b?{...b}:null,p,snap,tap:pz?{pid:pz.dataset.pid}:null}}
+   d={m:h?'r':b?'m':'n',b,o:b?{...b}:null,p,snap}}
   else{const pg=e.target.closest('[data-pid]'),g=e.target.closest('[data-bid]');
    const pl=S.plants.find(x=>x.id===pg?.dataset.pid);
    const me=putMe();// 場所を決めている計画と時期が重ならない野菜の上は、空いている所と同じに扱う
@@ -1327,8 +1326,7 @@ function bindMap(){
   if(d.m==='r')x.rz=b.id;// 大きさを変えている畝は点線で囲む
   draw(d.r,x)};
  svg.onpointerup=e=>{if(!d||e.pointerId!==d.id)return;const x=d;d=null;
-  const lkm=x.b&&(mode==='beds'?!x.moved&&x.tap&&bedLock(x.b):x.m==='pn'&&!bedOn(x.b,fY)&&bedLock(x.b));if(lkm){draw();toast(lkm,false);return}
-  if(!x.moved&&x.tap&&x.b){cutForm(x.b,x.tap);return}
+  const lkm=x.b&&x.m==='pn'&&!bedOn(x.b,fY)&&bedLock(x.b);if(lkm){draw();toast(lkm,false);return}
   if(x.lock){draw();return}
   if(!x.moved){if(x.m==='pm')plantForm(x.pl);else if(x.m==='pn'){const me=putMe(),fa=x.on&&!overlaps(x.b.id,x.on.area,me).length?{...x.on.area}:freeArea(x.b,me);if(fa)plantForm(null,x.b.id,fa,putPre());else toast(NOSPACE,false)}else if(x.b)bedForm(x.b);return}
   if(x.m==='n'){if(x.r&&x.r.w>=20&&x.r.h>=20)pickBed(x.r);else{draw();toast('畝は、縦も横も20cm以上になるようになぞってください',false)}}
@@ -1360,7 +1358,7 @@ function vBeds(){
  // はじめての案内で畝を作っている間は、ボタンと図だけにする。図も操作もふだんと同じもの
  if(su)return tools+(g3Use()?g3Html():`<div class="map fz${mode?' editing':''}">${fzTop(G,isNow&&GB.length)}<svg id="map" viewBox="${mapVB(G)}" role="img" aria-label="菜園の見取り図">${mode||GB.length?svg:mapInner(G,GB,{edit:true})}</svg>${mode==='beds'&&!GB.length&&!bdP?'<svg class="trace" aria-hidden="true"></svg>':''}</div>`);
  return `<div class="hq ghd"><h2>見取図</h2><div class="chips gsw">${S.gardens.map(g=>`<button class="chip" data-gid="${g.id}" aria-pressed="${g.id===S.gid}" aria-label="${esc(g.name)}" title="${esc(g.name)}"><span>${esc(g.name)}</span></button>`).join('')}</div>${past?'':'<button class="chip" id="gadd" aria-label="見取り図を追加">＋</button>'}${helpBtn('map','見取り図の使い方')}</div>
- ${helpBox('map',helpL('ふだんの使い方',['野菜を押すと、栽培日記が開きます。「＋ 記録」「＋ 予定」で追加できます。','「！」は、今日やることがある印です。押すと栽培日記が開きます。','野菜の絵は、収穫できる印です。押すと収穫の記録が開きます。','印が出るのは、今年の畑だけです。','「畝・鉢」「植付」「連作✓」は、図の外を押すと終わります。'])+'<p><b>くわしい説明</b>（押すと開きます）</p>'+helpD('畑の見方（立体・真上）',['左上のボタンで、立体と真上を切り替えます。立体は今年の畑だけです。','「＋」「−」か二本指で、大きさを変えます。「全体」で元に戻ります。','大きくしている間は、指でなぞると見る場所が動きます。','「畝・鉢」「植付」の間は、二本指で見る場所を動かします。1本の指は、描く・動かす操作です。','立体は、横になぞると回ります。','大きくしている間は、回るボタンを横になぞると回ります。押すだけなら90度回ります。','野菜の名前は、重なる時は全部隠れます。大きくすると出ます。','下のつまみを動かすと、その日の畑を見られます。先の日は、予定どおり育った場合の姿です。'])+helpD('畝を作る・変える（畝・鉢）',['まず「畝・鉢」を押します。','<b>追加</b>：空いている所を指でなぞり、下に出るボタンで「畝」か「プランター」を選びます。','<b>移動</b>：畝を指で動かします。','<b>大きさ</b>：緑の丸を動かします（10cm単位）。','<b>名前・寸法・マルチ・設置物</b>：畝を押すと変えられます。','<b>連結・拡張</b>：幅（または長さ）がそろった、作物のない畝の端まで、描くか動かします。','<b>一部だけ撤去</b>：畝の上の作付け（半透明）を押します。','作物を配置中の畝は、移動・大きさの変更・連結ができません。','ほかの畝や、畝を作れない場所（灰色）とは重ねられません。','穴あきマルチにすると、野菜は穴の位置に合わせて植わります。'])+helpD('野菜を植える場所を決める（植付）',['「植付」を押し、畝の上を指でなぞって範囲を選びます。','畝を押すと、空いている部分を全部選べます。','<b>移動</b>：作付けを指で動かします。','<b>変更</b>：作付けを押すと、野菜・範囲の大きさ・株間を変えられます。','畝の幅は「全幅」か「半分」で使います。半分ずつに別の野菜を植えられます。','<b>前の野菜の後に植える</b>：時期が重ならなければ、同じ場所に置けます。図には「次 ハクサイ」のような札が付き、押すとその野菜が開きます。'])+helpD('トンネル・支柱・ネットを付ける（設置物）',['「畝・鉢」を押してから畝を押し、「設置物」で選びます。','必要な資材の目安も出ます。','先の日付にすると、その日の予定に入ります。'])+helpD('連作を確かめる（連作✓）',['「連作✓」を押すと、過去に育てた場所の図に変わります。背景は黒、畝は輪郭だけになります。','野菜か科を選ぶと、同じ科を育ててからまだ間をあけたい場所が赤くなります。','赤が濃いほど、病害虫の心配が大きい所です。最近育てた所や、何年も続けて育てた所ほど濃くなります。','野菜も科も選ばないと、過去5年の作付けが出ます。色が薄いほど古い作付けです。','図の右上の「野菜名と年」にチェックを入れると、名前と年が出ます。','畝の形を変えていても、場所で判定します。'])+helpD('来年の準備・前の年を見る',['一番上の「‹」「›」で年を切り替えると、その年に畑にある野菜が出ます（植えた年から、収穫の目安の年まで）。','先の年でも、植える場所を決められます。植える予定になります。','先の年の畝を変えても、前の年の畝は変わりません。','変えていない畝は、前の年と同じです。','前の年の野菜が残っている畝は、片付くまで次の年にも出ます。','年が明けると、新しい年の見取り図に移ります。','今年より前の年は、見るだけです。'])+helpD('前の畝の形に戻す',['畝を変えるたびに、前の形を自動で控えています。','「畝・鉢」を押し、「前の畝を復元」を押します。','今年か来年の畝を、前の形に戻せます。','野菜がある畝はそのまま残ります。','野菜と重なる畝は、野菜が片付いてから戻せます。'])+helpD('見取り図を増やす・設定する',['<b>「＋」</b>：見取り図を増やします（庭・花壇・ベランダなど）。','<b>歯車</b>：名前・大きさ・畝を作れない場所（灰色）を決めます。']))}
+ ${helpBox('map',helpL('ふだんの使い方',['野菜を押すと、栽培日記が開きます。「＋ 記録」「＋ 予定」で追加できます。','「！」は、今日やることがある印です。押すと栽培日記が開きます。','野菜の絵は、収穫できる印です。押すと収穫の記録が開きます。','印が出るのは、今年の畑だけです。','「畝・鉢」「植付」「連作✓」は、図の外を押すと終わります。'])+'<p><b>くわしい説明</b>（押すと開きます）</p>'+helpD('畑の見方（立体・真上）',['左上のボタンで、立体と真上を切り替えます。立体は今年の畑だけです。','「＋」「−」か二本指で、大きさを変えます。「全体」で元に戻ります。','大きくしている間は、指でなぞると見る場所が動きます。','「畝・鉢」「植付」の間は、二本指で見る場所を動かします。1本の指は、描く・動かす操作です。','立体は、横になぞると回ります。','大きくしている間は、回るボタンを横になぞると回ります。押すだけなら90度回ります。','野菜の名前は、重なる時は全部隠れます。大きくすると出ます。','下のつまみを動かすと、その日の畑を見られます。先の日は、予定どおり育った場合の姿です。'])+helpD('畝を作る・変える（畝・鉢）',['まず「畝・鉢」を押します。','<b>追加</b>：空いている所を指でなぞり、下に出るボタンで「畝」か「プランター」を選びます。','<b>移動</b>：畝を指で動かします。','<b>大きさ</b>：緑の丸を動かします（10cm単位）。','<b>名前・寸法・マルチ・設置物</b>：畝を押すと変えられます。','<b>連結・拡張</b>：幅（または長さ）がそろった、作物のない畝の端まで、描くか動かします。','<b>一部だけ撤去</b>：畝を押し、「畝の一部を撤去」で野菜の範囲を選びます。','作物を配置中の畝は、移動・大きさの変更・連結ができません。','ほかの畝や、畝を作れない場所（灰色）とは重ねられません。','穴あきマルチにすると、野菜は穴の位置に合わせて植わります。'])+helpD('野菜を植える場所を決める（植付）',['「植付」を押し、畝の上を指でなぞって範囲を選びます。','畝を押すと、空いている部分を全部選べます。','<b>移動</b>：作付けを指で動かします。','<b>変更</b>：作付けを押すと、野菜・範囲の大きさ・株間を変えられます。','畝の幅は「全幅」か「半分」で使います。半分ずつに別の野菜を植えられます。','<b>前の野菜の後に植える</b>：時期が重ならなければ、同じ場所に置けます。図には「次 ハクサイ」のような札が付き、押すとその野菜が開きます。'])+helpD('トンネル・支柱・ネットを付ける（設置物）',['「畝・鉢」を押してから畝を押し、「設置物」で選びます。','必要な資材の目安も出ます。','先の日付にすると、その日の予定に入ります。'])+helpD('連作を確かめる（連作✓）',['「連作✓」を押すと、過去に育てた場所の図に変わります。背景は黒、畝は輪郭だけになります。','野菜か科を選ぶと、同じ科を育ててからまだ間をあけたい場所が赤くなります。','赤が濃いほど、病害虫の心配が大きい所です。最近育てた所や、何年も続けて育てた所ほど濃くなります。','野菜も科も選ばないと、過去5年の作付けが出ます。色が薄いほど古い作付けです。','図の右上の「野菜名と年」にチェックを入れると、名前と年が出ます。','畝の形を変えていても、場所で判定します。'])+helpD('来年の準備・前の年を見る',['一番上の「‹」「›」で年を切り替えると、その年に畑にある野菜が出ます（植えた年から、収穫の目安の年まで）。','先の年でも、植える場所を決められます。植える予定になります。','先の年の畝を変えても、前の年の畝は変わりません。','変えていない畝は、前の年と同じです。','前の年の野菜が残っている畝は、片付くまで次の年にも出ます。','年が明けると、新しい年の見取り図に移ります。','今年より前の年は、見るだけです。'])+helpD('前の畝の形に戻す',['畝を変えるたびに、前の形を自動で控えています。','「畝・鉢」を押し、「前の畝を復元」を押します。','今年か来年の畝を、前の形に戻せます。','野菜がある畝はそのまま残ります。','野菜と重なる畝は、野菜が片付いてから戻せます。'])+helpD('見取り図を増やす・設定する',['<b>「＋」</b>：見取り図を増やします（庭・花壇・ベランダなど）。','<b>歯車</b>：名前・大きさ・畝を作れない場所（灰色）を決めます。']))}
  ${tools}${pr?`<div class="putb"><p><b>${esc(label(pr))}</b>の植え場所を決めます。畝の空いている所を押すか、植える範囲をなぞってください。</p></div>`:S.guide&&mode==='crops'&&gdStep()===4?'<div class="putb"><p>畝やプランターを押すと、そこに野菜を植えられます。</p></div>':''}${mode==='beds'?g3BedTools():''}
  ${g3Use()?g3Html():`<div class="map${mode==='rot'?'':' fz'}${fzEd()?' editing':''}">${mode==='rot'?'':fzTop(G,isNow)}<svg id="map" viewBox="${mapVB(G)}" role="img" aria-label="菜園の見取り図">${svg}${past&&!mode?snapDots(G,ys):''}</svg></div>`}
  ${mode==='rot'?rotBar():mode==='no'?noBar():''}
@@ -1699,8 +1697,6 @@ function g3BedForm(b) {
       here(); }); }); dlg.close(); };
   frm.querySelector('#b-ga').onclick = () => go(); box.querySelectorAll('[data-g3g]').forEach(e => e.onclick = () => go(gears().find(g => g.id === e.dataset.g3g)));
 }
-// a crop pressed in the bed tools opens "take this part away"; from there the bed itself can be opened too
-function g3CutForm(b) { const e = document.createElement('button'); e.type = 'button'; e.className = 'ghost'; e.id = 'g3bed'; e.textContent = 'この畝の設定・設置物を開く'; e.style.width = '100%'; frm.querySelector('.pe-hd').after(e); e.onclick = () => { g3Close(() => bedForm(bedOf(b.id))); dlg.close(); }; }
 function gearForm(g, bed) {
   const isNew = !g, beds = gBeds(); if (!beds.length) return toast('先に畝やプランターを追加してください', false); g = g ? {...g, bed: g3On1(g, beds)?.id || g.bed} : {kind: 'tunnelN', bed: bed || beds[0].id, plant: '', h: 60, from: fY > YEAR() ? fY + '-01-01' : todayS(), to: ''};
   const val = x => x.bed + '|' + (x.plant || ''), ps = b => S.plants.filter(p => p.bed === b.id && p.area && (pVis(p) || p.id === g.plant)), has = beds.some(b => b.id === g.bed && (!g.plant || ps(b).some(p => p.id === g.plant))); // the place it has now always stays among the choices
@@ -3196,8 +3192,8 @@ function trimForm(b){const c=trimPlan(b),T=b.w>=b.h?b.h:b.w,names=c.keep?.map((g
   splitBed(bedOf(b.id),c.hz,c.keep,names)})});
  const pr=frm.querySelector('.primary');if(c.err)pr.hidden=true;else pr.querySelector('span').textContent='撤去する';
 }
-function cutForm(b,tap){
- const p=S.plants.find(x=>x.id===tap.pid),a=p?.area;if(!a)return;
+function cutForm(b,pid){
+ const p=S.plants.find(x=>x.id===pid),a=p?.area;if(!a)return;
  const nm=label(p),c=cutPlan(b,a,p.id),T=b.w>=b.h?b.h:b.w;
  // プレビュー：撤去する所は赤い斜線、残る畝は天面＋法面
  const pv=c.err?'':cutSvg(b,c.hz,[[c.s,c.e],...c.drop.map(g=>[g.s,g.e])],c.keep);
@@ -3213,7 +3209,7 @@ function cutForm(b,tap){
    if(p.pend)S.plants=S.plants.filter(q=>q.id!==p.id);else endCrop(p,todayS());
    if(!c.keep.length){bedDrop(B);return}
    splitBed(B,c.hz,c.keep,names)})});
- const pr=frm.querySelector('.primary');if(c.err)pr.hidden=true;else pr.querySelector('span').textContent='撤去する';g3CutForm(b);
+ const pr=frm.querySelector('.primary');if(c.err)pr.hidden=true;else pr.querySelector('span').textContent='撤去する';
 }
 // 名前を入れずに追加したときの名前：畝①・畝②…（プランターはプランター①…）。使われていない一番小さい番号
 const circ=n=>n<=20?String.fromCharCode(0x245F+n):n<=35?String.fromCharCode(0x3250+n-20):n<=50?String.fromCharCode(0x32B0+n-35):`(${n})`;
@@ -3223,7 +3219,7 @@ function autoGardenName(){const used=new Set(S.gardens.map(g=>g.name));let n=1;w
 // 畝の編集画面の入力から、マルチの設定を作る
 const mulchOf=o=>!o.mt?undefined:o.mt==='plain'?{t:'plain'}:{t:'hole',n:clamp(Math.round(+o.mn)||1,1,20),k:clamp(+o.mk||15,5,200),j:clamp(+o.mj||15,5,200),...(o.mz?{zz:true}:{})};
 function bedForm(b){
- const lkm=b?bedLock(b):'',lk=!!b&&(!!lkm||bedLive(b).length>0);// 作物を配置中の畝は大きさを変えられない
+ const lkm=b?bedLock(b):'',lk=!!b&&(!!lkm||bedLive(b).length>0),cuts=b&&!lkm&&b.kind!=='pot'?bedLive(b).filter(p=>p.area):[];// 作物を配置中の畝は大きさを変えられない
  const isNew=!b,G=S.garden;b=b||{name:'',kind:'plot',x:20,y:20,w:clamp(G.w-20,20,300),h:clamp(G.h-20,20,90)};
  const M0=b.mulch?.t==='hole'?b.mulch:{n:clamp(Math.floor((Math.min(b.w,b.h)-10)/15)+1,1,5),k:15,j:15};// 初めの値：タマネギ・ニンニク用の15cm間隔（docs/SPACING_SOURCES.md）
  open(`<h3>${isNew?'区画・プランターを追加':'場所を編集'}</h3>
@@ -3235,6 +3231,7 @@ function bedForm(b){
    <div id="b-mh"><div class="mul3"><label>条数<input id="b-mn" type="number" min="1" max="20" name="mn" value="${M0.n}"></label><label>株間（cm）<input id="b-mk" type="number" min="5" max="200" name="mk" value="${M0.k}"></label><label>条間（cm）<input id="b-mj" type="number" min="5" max="200" name="mj" value="${M0.j}"></label></div>
    <label class="rt-b"><input id="b-mz" type="checkbox" name="mz"${M0.zz?' checked':''}>穴が千鳥（となりの条と互い違い）に並んでいる</label>
    <svg id="b-mv" class="cutpv" role="img" aria-label="穴の並び"></svg><p class="hint" id="b-mi" style="margin:0"></p></div></div>`}${lk?`<p class="hint" style="margin:0">${esc(lkm||bedLockMsg(b))}</p>`:''}
+  ${cuts.length?`<div class="g3g"><b>畝の一部を撤去</b>${cuts.map(p=>`<button type="button" class="ghost" data-cut="${p.id}">${esc(label(p))}の範囲を撤去</button>`).join('')}</div>`:''}
   ${isNew||lkm?'':'<div id="b-delrow"></div>'+TB('b-copy','copy','コピー')+TB('b-del','trash','削除',' danger')}`,
  fd=>{const o=Object.fromEntries(fd);o.name=o.name.trim()||(isNew?autoBedName(o.kind):b.name);const sl=slope(o);if(!lkm&&Math.min(G.w,G.h)<20+2*sl){frm.querySelector('#b-sl').innerHTML='<span class="late">菜園の大きさが足りず、畝を立てられません。プランターなら置けます。</span>';return false}o.w=clamp(+o.w||90,20,G.w-2*sl);o.h=clamp(+o.h||90,20,G.h-2*sl);if(lk){o.w=b.w;o.h=b.h}if(lkm)o.kind=b.kind;
   const mu=mulchOf(o);for(const k of['mt','mn','mk','mj','mz'])delete o[k];if(!lkm)o.mulch=o.kind==='pot'?undefined:mu;
@@ -3257,6 +3254,7 @@ function bedForm(b){
   if(mw)mw.oninput=mup;
   ks.onchange=wi.oninput=hi.oninput=()=>{upd();mup()};upd();mup();g3BedForm(isNew?null:b);
   if(isNew||lkm)return;
+  for(const e of frm.querySelectorAll('[data-cut]'))e.onclick=()=>{dlg.close();cutForm(bedOf(b.id),e.dataset.cut)};
   frm.querySelector('#b-copy').onclick=()=>{dlg.close();bedCopyForm(bedOf(b.id))};
   const del=()=>{dlg.close();mutate(b.name+'を削除しました',()=>bedDrop(bedOf(b.id)))};
   // 収穫が終わっていない（栽培中の）野菜があるときは、削除の前に確かめる
