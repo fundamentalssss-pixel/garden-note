@@ -25,7 +25,8 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif;font-weight:500;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 /* 続けて押したときに2回押しの拡大にしない（二本指の拡大はできる） */
-html,body,nav,dialog,button,a,label,input,select,textarea,summary,[role=button]{touch-action:manipulation}
+/* 指でのページの拡大はしない（二本指も、続けて2回押すのも）。拡大するのは菜園の図の中だけ */
+*{touch-action:pan-x pan-y}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 #top{background:var(--leafdeep);color:#f3f7ee;position:fixed;top:0;left:0;right:0;z-index:7;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-left)) 0}
@@ -254,7 +255,7 @@ textarea{min-height:90px;resize:vertical}
 :root{--noarea:light-dark(#a9aaa4,#5b5d58);--mulch:light-dark(#3a3a3c,#1b1b1d);--mulch2:light-dark(#5a5a5e,#38383b);--grass:light-dark(#dfe9cf,#1e2a1a);--pot:light-dark(#b9643c,#9a5232)}
 /* 見取り図は台紙なしで幅いっぱいに。作業中（畝の管理・作付けの配置）の緑の枠は outline で図の外側に重ねるだけ（幅を取らない） */
 .map{margin-bottom:10px}
-.map svg{display:block;width:100%;height:auto;max-height:calc(var(--vh,1dvh)*64);touch-action:manipulation;border-radius:12px;user-select:none;-webkit-user-select:none}
+.map svg{display:block;width:100%;height:auto;max-height:calc(var(--vh,1dvh)*64);border-radius:12px;user-select:none;-webkit-user-select:none}
 .map.editing>svg{outline:2px solid var(--act);outline-offset:2px}
 .map.editing svg{touch-action:none}
 .map g[data-bid]{cursor:pointer}
@@ -1220,7 +1221,8 @@ function bindNo(svg,pt){const G=S.garden,u=FZ.u,cl=(p,f)=>[clamp(f(p.x),0,G.w),c
 const FZT=48;let FZ={g:'',z:1,x:0,y:0,m:'',u:600};const fzEd=()=>mode==='beds'||mode==='crops'||mode==='no';
 const fzTop=(G,now)=>{const[,,w,h]=mapVB(G).split(' ');return `<i class="fzs" style="padding-top:calc(${FZT}px + ${h/w*100}%)"></i><div class="g3tp">${fzEd()?'<p class="fz-h">二本指で拡大・移動</p>':now?g3Top():''}<div class="g3-c"><button type="button" data-fz="1.5" aria-label="大きくする">＋</button><button type="button" data-fz=".667" aria-label="小さくする">−</button><button type="button" data-fz="0" aria-label="全体を見る">全体</button></div></div>`};
 // ed＝描いたり動かしたりする時だけ渡す：stop（1本指の操作を取りやめる）・draw（文字や線の太さを今の大きさに合わせて描き直す）・end（大きさを変え終えた時）
-function fzBind(svg,G,ed){
+let FZA=null;// 前の図のために window に付けた受け口を外す
+function fzBind(svg,G,ed){FZA?.abort();FZA=new AbortController();
  const[X,Y,GW,GH]=mapVB(G).split(' ').map(Number),mid=(v,a,b)=>a>b?(a+b)/2:clamp(v,a,b),key=[S.gid,G.w,G.h].join(),tr=view.querySelector('.trace');
  if(FZ.g!==key)FZ={g:key,z:1,x:0,y:0,m:FZ.m,u:600};
  const unit=()=>Math.max(GW/svg.clientWidth,GH/(svg.clientHeight-FZT));// 全体の時の、1px あたりの cm
@@ -1244,9 +1246,11 @@ function fzBind(svg,G,ed){
  const pinch=(id,o,n)=>{const q=[...P].find(([i])=>i!==id)[1],r=svg.getBoundingClientRect(),d=p=>Math.hypot(p[0]-q[0],p[1]-q[1]);zoom(FZ.z*d(n)/(d(o)||1),(o[0]+q[0])/2-r.left,(o[1]+q[1])/2-r.top);pan((n[0]-o[0])/2,(n[1]-o[1])/2)};
  if(ed){// 2本目の指が触れたら、1本目で描きかけていたものは取りやめて、拡大に切り替える。両方の指が離れるまで何も描かない
   const re=()=>{if(ed.draw&&!rf)rf=requestAnimationFrame(()=>{rf=0;if(svg.isConnected)ed.draw()})};
-  svg.addEventListener('pointerdown',e=>{if(e.isPrimary){P.clear();two=false}P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size<2)return;if(!two){two=true;ed.stop()}svg.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation()},true);
-  svg.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];if(two){e.stopImmediatePropagation();if(P.size===2){pinch(e.pointerId,o,n);re()}}P.set(e.pointerId,n)},true);
-  for(const k of['pointerup','pointercancel'])svg.addEventListener(k,e=>{P.delete(e.pointerId);if(!two)return;e.stopImmediatePropagation();if(!P.size){two=false;ed.end?.()}},true);
+  // 片方の指が図の外にかかっていても、もう片方が図の中なら菜園の拡大にする（図の外の指も見るので window で受ける）
+  const o={capture:true,signal:FZA.signal},inn=new Set();
+  window.addEventListener('pointerdown',e=>{if(!svg.isConnected)return;if(e.isPrimary){P.clear();inn.clear();two=false}P.set(e.pointerId,[e.clientX,e.clientY]);if(svg.contains(e.target))inn.add(e.pointerId);if(P.size<2||!inn.size)return;if(!two){two=true;ed.stop()}svg.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation()},o);
+  window.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];if(two){e.stopImmediatePropagation();if(P.size===2&&svg.isConnected){pinch(e.pointerId,o,n);re()}}P.set(e.pointerId,n)},o);
+  for(const k of['pointerup','pointercancel'])window.addEventListener(k,e=>{P.delete(e.pointerId);if(!two)return;e.stopImmediatePropagation();if(!P.size){two=false;if(svg.isConnected)ed.end?.()}},o);
   // パソコン：大きくしている間は、ホイールで見る場所を動かす（Ctrl を押しながらなら大きさ）
   svg.addEventListener('wheel',e=>{if(e.ctrlKey){const r=svg.getBoundingClientRect();zoom(FZ.z*Math.exp(-e.deltaY/200),e.clientX-r.left,e.clientY-r.top);draw();re()}else if(FZ.z===1||!pan(-e.deltaX,-e.deltaY))return;e.preventDefault()},{passive:false})}
  else{
@@ -2746,6 +2750,9 @@ addEventListener('hashchange',()=>{szP=null;if(cur()!=='log')logSel=null;render(
  nav.addEventListener('touchstart',e=>{const t=e.touches[0];s=e.touches.length===1?{x:t.clientX,y:t.clientY}:null},{passive:true});
  nav.addEventListener('touchcancel',()=>{s=null});
  nav.addEventListener('touchend',e=>{const t=e.changedTouches[0],o=s;s=null;if(!o||!e.cancelable||Math.hypot(t.clientX-o.x,t.clientY-o.y)>12)return;e.preventDefault();e.target.closest('a')?.click()},{passive:false})}
+// iPhone は上の touch-action だけでは二本指の拡大が残ることがあるので、ここでも止める（図の中の拡大は pointer の操作なので、そのまま効く）
+for(const k of['gesturestart','gesturechange'])document.addEventListener(k,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
 // 下のメニュー：開いているタブをもう一度押すと先頭へ（別のタブへ移った時は hashchange で先頭から）。記録は、1つの野菜に絞っていても全体に戻す
 document.getElementById('nav').addEventListener('click',e=>{const v=e.target.closest('a')?.dataset.v;if(!v)return;const s=logSel;if(v==='log')logSel=null;if(v!==cur())return;if(v==='log'&&s)render();goTop()});
 // 設定の自由記入は、入力欄を離れたときに保存する
