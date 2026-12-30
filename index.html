@@ -2504,10 +2504,10 @@ const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k
   // 「その他」は、名前と、種まきか植え付けの時期を入れてもらう
   planBad=()=>{if(!CM[crop].etc)return false;const w=!ni.value.trim()?'野菜の名前を入れてください。':!pl.s.length&&!pl.p.length?'種まきか植え付けの時期を、「＋」のボタンで置いてください。':'';if(w)toast(w,false);return !!w};
   commit=(msg)=>{normPl(pl);const v={crop,st:pl.st,name:ni.value.trim(),y:pl.y,s:[...pl.s],p:[...pl.p],h:[...pl.h],ack:pl.ack||{},t:tCopy(pl.t),d:{}};let id=o.r?.id;
-   // 予定日：選んだ日と、今日より前を避けた日だけを覚える。畑に配置済み（未着手）なら、変えた日を植える予定日にも入れる
+   // 予定日：選んだ日と、今日より前を避けた日だけを覚える。畑に配置済み（未着手）なら、画面に出ている日をいつも植える予定日にも入れる（計画なしで今日の日付で配置し、後から計画を作った時も、日記と計画の日がそろう）
    const D=rd();for(const k in D)if(dd[k]===D[k]||planDay({...pl,id:o.r?.id},k)!==D[k])v.d[k]=D[k];if(dHide)v.d=o.r?.d||{};
    mutate(msg||(isNew?'栽培計画を追加しました':'栽培計画を保存しました'),()=>{if(isNew){id=uid();S.plans.push({id,...v});const p=o.link&&S.plants.find(x=>x.id===o.link);if(p){p.plan=id;delete p.noplan}const h=o.past&&PAST().find(x=>x.id===o.past);if(h){h.plan=id;const r=S.plans.find(x=>x.id===id);r.done=true;if(h.quit)r.quit={d:h.to,why:h.why||''}}}else{const r=S.plans.find(x=>x.id===id);if(r.crop!==crop){delete r.td;const c=cultOf(id);if(c){for(const l of c.logs)l.crop=crop;if(c.p){if(CM[crop].b!==CM[c.p.crop]?.b){Object.assign(c.p,spOf(crop));delete c.p.hole}c.p.crop=crop}if(c.h)c.h.crop=crop}/* 畑の作付けと記録の野菜もそろえる */}Object.assign(r,v);delete r.auto}
-    if(pk&&D[pk]&&D[pk]!==rd0[pk]){const x=S.plants.find(x=>x.id===pt.id);if(x)x.planted=D[pk]}
+    if(pk&&D[pk]){const x=S.plants.find(x=>x.id===pt.id);if(x)x.planted=D[pk]}
     const lp=links().byPlan[id];if(lp)lp.name=v.name;// 品種・呼び名は、結びついた畑の作付けと同じにする
     nameFill(id,isNew);
     // お気に入りの付け外しを反映：外した野菜は自動で作った先の計画を取り下げ、付けた野菜は来年の分まで計画を作る
