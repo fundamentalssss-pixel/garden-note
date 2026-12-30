@@ -2835,9 +2835,12 @@ const leaveDlg=async()=>{const b=frm.querySelector('.primary[value=ok]');if(DIRT
 tapOutside(dlg,leaveDlg);dlg.addEventListener('close',bgLock);
 dlg.addEventListener('cancel',e=>{if(e.target===dlg){e.preventDefault();leaveDlg()}});// 端末の「戻る」・Esc でも同じ
 // 図などで指を離した時（pointerup）に画面を開くと、続けて届く click が、開いた画面の同じ位置の部品を押してしまう。その1回だけを止める
-let HUSH=null;const hush=()=>{const e=window.event;if(e?.type==='pointerup')HUSH={t:Date.now(),x:e.clientX,y:e.clientY}};
-for(const ev of['mousedown','mouseup','click'])window.addEventListener(ev,e=>{if(!HUSH)return;if(Date.now()-HUSH.t<700&&Math.hypot(e.clientX-HUSH.x,e.clientY-HUSH.y)<12){e.preventDefault();e.stopImmediatePropagation()}if(ev==='click')HUSH=null},{capture:true});
-window.addEventListener('pointerdown',()=>HUSH=null,{capture:true});// 次に押し始めたら、本当の操作
+// ボタンを素早く2回押した時（click で開いた後、0.5秒以内に同じ所）も、2回目が「保存」などを押さないよう、同じように止める
+let HUSH=null;const hush=()=>{const e=window.event,two=e?.type==='click'&&e.detail>0;if(two||e?.type==='pointerup')HUSH={t:e.timeStamp,x:e.clientX,y:e.clientY,two}},
+ hushAt=(e,ms)=>e.timeStamp-HUSH.t<ms&&Math.hypot(e.clientX-HUSH.x,e.clientY-HUSH.y)<12;
+for(const ev of['mousedown','mouseup','click'])window.addEventListener(ev,e=>{if(!HUSH)return;if(hushAt(e,700)){e.preventDefault();e.stopImmediatePropagation()}if(ev==='click')HUSH=null},{capture:true});
+window.addEventListener('pointerdown',e=>{if(HUSH&&!(HUSH.two&&hushAt(e,500)))HUSH=null},{capture:true});// 次に押し始めたら、本当の操作
+document.addEventListener('close',()=>HUSH=null,true);// 画面を閉じた後に同じ所を押すのも、本当の操作
 let cpClose=()=>{};
 function open(html,onSave,bind,top=''){cpClose();
 // 画面が自分で閉じる・保存ボタン（id="cancel"）を持っていなければ、最初の見出しの横に「閉じる」「保存」と top のアイコンを並べる
