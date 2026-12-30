@@ -592,7 +592,7 @@ function toast(msg,canUndo=true){if(canUndo&&suStep()&&!document.querySelector('
 // ほかの画面での変更を先に読み込んでから書き加える。相手が消した野菜などで書けなかったら、何も変えずに知らせる
 function mutate(msg,fn){const p=pull();undoSnap=JSON.stringify(S);gAsk=[];
  try{fn()}catch(e){if(!p)throw e;setS(JSON.parse(undoSnap));undoSnap=null;render();toast('ほかの画面で記録が変わっていたため、できませんでした。もう一度操作してください',false);return false}
- const ok=save();render();if(!S.bedNow)g3Track();if(msg&&ok)toast(msg);if(gAsk.length){const q=gAsk;setTimeout(()=>gearAsk(q),150)}/* 栽培を終えた野菜の設置物を、片付けたか聞く */return ok}
+ const ok=save();render();if(!S.bedNow)g3Track();if(msg&&ok)toast(msg);if(gAsk.length){const q=gAsk;setTimeout(()=>gearAsk(q),150)}/* 栽培を終えた野菜の設置物を、どうするか聞く */return ok}
 document.getElementById('undo').onclick=()=>{if(undoSnap&&!pull()){setS(JSON.parse(undoSnap));undoSnap=null;save()}render();T.classList.remove('on')};
 
 // ---- 計算
@@ -1547,11 +1547,11 @@ function g3Sync() {
   });
   if (out.length || S.tasks.some(k => k.gear)) S.tasks = [...S.tasks.filter(k => !k.gear), ...out];
 }
-// when the last crop under it is finished: ask whether it was taken down, stays, or goes on to the next crop on the spot (gone = the bed itself was removed)
+// when the last crop under it is finished: ask what to do with it: take it down, leave it, or pass it on to the next crop on the spot (gone = the bed itself was removed)
 let gAsk = [];
 function gearEnd(p, d, gone) { for (const g of gears()) if (g.plants.includes(p.id) && !g.wu && (!g.to || gone && g.wd) && !gLive(g).length) { if (gone) { g.to = d > g.from ? d : g.from; delete g.wd; } else gAsk.push({id: g.id, d}); } }
 async function gearAsk(Q) { for (const {id, d} of Q) { const g = gears().find(g => g.id === id); if (!g || g.to || gLive(g).length) continue; const W = gWas(g), n = `${gNames(W)}の${GEAR[g.kind][0]}`, nx = S.plants.filter(q => q.area && W.some(h => h.bed === q.bed && hit(absA(bedOf(q.bed), q.area), h))).sort((a, b) => !!a.pend - !!b.pend)[0];
-  const a = await askBox(`${n}は、もう片付けましたか？`, {ok: '片付けた', cancel: 'まだ残す', alt: nx ? nameB(nx) + 'に使う' : '', altSoft: true}); if (!a) continue;
+  const a = await askBox(`${n}は、どうしますか？`, {ok: '片付ける', cancel: 'そのまま残す', alt: nx ? nameB(nx) + 'に使う' : '', altSoft: true}); if (!a) continue;
   // undone together with the finishing of the crop
   const u = undoSnap; if (mutate(a === 'alt' ? `${nameB(nx)}に使うようにしました` : `${n}を片付けました`, () => { const g = gears().find(g => g.id === id); if (a === 'alt') g.plants.push(nx.id); else g.to = d > g.from ? d : g.from; })) undoSnap = u; } }
 // marked done: the real day takes the place of the planned one
@@ -1755,7 +1755,7 @@ function gearForm(g, pid) {
   <div class="gk">${Object.entries(GEAR).map(([k, [n, , s]]) => `<label><input type="radio" name="kind" value="${k}"${k === g.kind ? ' checked' : ''}><b>${n}</b><small>${s}</small></label>`).join('')}</div>
   <fieldset class="rt-bs" id="g-with"></fieldset>
   <label>高さ（cm）<input name="h" type="number" inputmode="numeric" min="20" max="300" step="5" value="${g.h}" required></label><div class="g3m" id="gm"></div>
-  <div class="two"><label>設置する日<input name="from" type="date" value="${g.from}" required></label><label>片付ける日<input name="to" type="date" value="${g.to || ''}"></label></div><p class="hint" style="margin:0">先の日付にすると、その日の予定に出ます。片付ける日が決まっていなければ空欄にします。</p>${g.wu && g.from <= todayS() || g.wd && g.to <= todayS() ? '<p class="hint" style="margin:0">まだ「済」になっていない予定があります。終わっていれば「今日やること」の「済」を押すか、実際の日付に直してください。</p>' : ''}<div class="warn" id="gw"></div>${isNew ? '' : TB('g3del', 'trash', '削除', ' danger')}`,
+  <div class="two"><label>設置する日<input name="from" type="date" value="${g.from}" required></label><label>片付ける日<input name="to" type="date" value="${g.to || ''}"></label></div><p class="hint" style="margin:0">先の日付にすると、その日の予定に出ます。片付ける日が決まっていなければ空欄にします。</p>${g.wu && g.from <= todayS() || g.wd && g.to <= todayS() ? '<p class="hint" style="margin:0">予定の日を過ぎています。「今日やること」の「済」を押すと、実際の日が記録されます。日付をここで直すこともできます。</p>' : ''}<div class="warn" id="gw"></div>${isNew ? '' : TB('g3del', 'trash', '削除', ' danger')}`,
     fd => { const v = Object.fromEntries(fd); if (v.to && v.to < v.from) { frm.querySelector('#gw').textContent = '片付ける日が、設置する日より前になっています。'; return false; }
       const L = sel(), y = scrollY, o = {id: g.id || uid(), g: L.length ? bedOf(L[0].bed).g : g.g, plants: [...g.plants.filter(id => !one(id)), ...L.map(p => p.id)], ...(g.wu && v.from === g.from ? {wu: 1} : {}), ...(g.wd && v.to === g.to ? {wd: 1} : {}), kind: v.kind, h: Math.min(300, Math.max(20, +v.h || 60)), from: v.from, to: v.to};
       mutate(GEAR[v.kind][0] + (!isNew ? 'を直しました' : v.from > todayS() ? 'の設置を予定に入れました' : 'を設置しました'), () => { S.gear = [...gears().filter(x => x.id !== o.id), o]; }); scrollTo(0, y); },
