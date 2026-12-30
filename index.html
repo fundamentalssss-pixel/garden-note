@@ -42,6 +42,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .task .ic svg{width:22px;height:22px}
 .task .ic.vg{position:relative;background:#f3f5e8}.task .ic.vg>svg{width:32px;height:32px}.task .ic.vg>i{position:absolute;right:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;border:2px solid var(--card);color:#fff;display:grid;place-items:center}.task .ic.vg>i svg{width:11px;height:11px}
 .task .t{flex:1}
+/* 行全体が1つのボタン（この先の予定）。右の「›」は押せる印 */
+button.task{width:100%;color:inherit;font:inherit;text-align:left;cursor:pointer}button.task>svg{flex:none;width:18px;height:18px;color:var(--mute)}
 .task .t b{display:block;line-height:1.3}
 .task .t span{font-size:13px;color:var(--mute)}
 .late{color:var(--tomato)!important;font-weight:700}
@@ -891,7 +893,7 @@ function todayPart(){
  const row=x=>{
   if(x.k==='start'){const b=bedOf(x.p.bed);return `<div class="task">${vegIc(x.p.crop)}<div class="t"><b>${esc(label(x.p))}の${startName(x.p)}</b><span>${esc(b?.name||'')}に配置済み · </span><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></div><button class="done" data-start="${x.p.id}">済</button></div>`}
   if(x.k==='rt')return `<div class="task"><div class="ic" style="background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)">${ICON.task}</div><div class="t"><b>${esc(x.r.name)}</b><span>${x.r.every?'定期':'一回のみ'}・${esc(rtTarget(x.r))} · </span><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></div><button class="done" data-rtdone="${x.r.id}">済</button></div>`;
-  if(x.k==='task')return `<div class="task">${taskIc(x.task,'background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)')}<div class="t"><b>${esc(taskName(x.task))}</b><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></div><button class="done" data-task="${x.task.id}">済</button></div>`;
+  if(x.k==='task')return `<div class="task">${taskIc(x.task,'background:color-mix(in srgb,var(--leaf) 18%,transparent);color:var(--leaf)')}<button class="t tlk" data-etask="${x.task.id}"><b>${esc(taskName(x.task))}</b><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></button><button class="done" data-task="${x.task.id}">済</button></div>`;
   // 作業の予定：名前を押すと、その野菜の栽培日記へ
   const nm=TYPES[x.x.k][0];
   return `<div class="task">${vegIc(x.c.crop,x.x.k)}<button class="t tlk" data-cult="${x.c.id}"><b>${esc(label(x.c))}の${nm}</b><span>${esc(cBedG(x.c)||'育苗中')} · </span><span class="${x.late?'late':''}">${x.late?x.late+'日遅れ':'今日'}</span></button><button class="done" data-job="${x.c.id}" data-k="${x.x.k}" data-d="${x.x.d}">済</button></div>`;
@@ -905,7 +907,7 @@ function todayPart(){
  return `<h2>今日やること<small>${due.length}件</small></h2>
  <div class="list">${due.length?due.map(row).join(''):'<div class="empty">今日の作業はありません。のんびり見回りを。</div>'}</div>
  ${pd.length?`<h2>計画の種まき・植え付け<small>${pd.length}件</small></h2><div class="list">${pd.map(pdRow).join('')}</div>`:''}
- ${up.length?`<h2>この先の予定</h2><div class="list">${up.map(k=>`<div class="task">${taskIc(k,'color:var(--mute)')}<div class="t"><b>${esc(taskName(k))}</b><span>${md(k.due)}（あと${diff(k.due,t)}日）</span></div>${k.gear?`<button class="ghost" data-etask="${k.id}">直す</button>`:`<button class="ghost" data-deltask="${k.id}" aria-label="削除">削除</button>`}</div>`).join('')}</div>`:''}
+ ${up.length?`<h2>この先の予定</h2><div class="list">${up.map(k=>`<button class="task" data-etask="${k.id}">${taskIc(k,'color:var(--mute)')}<div class="t"><b>${esc(taskName(k))}</b><span>${md(k.due)}（あと${diff(k.due,t)}日）</span></div>${PIC.next}</button>`).join('')}</div>`:''}
  <h2>収穫適期の野菜</h2>
  <div class="list">${soon.length?soon.map(({p,on,wait})=>`<div class="task">${vegIc(p.crop)}<div class="t"><b>${esc(label(p))}</b><span>${esc(bedOf(p.bed)?.name)} · ${on?'収穫中':'収穫期に入りました'}${(n=>n.length?` · これまで${n.length}回収穫（前回 ${md(n[n.length-1].date)}）`:'')(S.logs.filter(l=>l.ref===p.id&&l.type==='harvest').sort((a,b)=>a.date<b.date?-1:1))}${wait?` · </span><span class="late">農薬のため収穫は${dMd(wait)}から`:''}</span></div><button class="done" data-harvest="${p.id}" style="background:var(--hv)">収穫</button></div>`).join(''):'<div class="empty">いま収穫適期の野菜はありません。</div>'}</div>`;
 }
@@ -3637,7 +3639,7 @@ function taskForm(k,o={}){if(k?.gear)return g3OpenTask(k);let cb;const isNew=!k;
  fd=>{const v=Object.fromEntries(fd);v.title=v.title.trim();v.chem=v.type==='pest'?cb.get():undefined;if(!v.title||v.title===chemTitle(k.chem))v.title=chemTitle(v.chem);if(!v.title&&v.type==='work'){frm.querySelector('#kw').textContent='やることを入れてください。';return false}if(!v.ref)delete v.ref;
   mutate(isNew?'予定を追加しました':'予定を直しました',()=>{if(isNew)S.tasks.push({id:uid(),...v});else S.tasks=S.tasks.map(x=>x.id===k.id?{id:k.id,...v}:x)})},
  ()=>{const $=s=>frm.querySelector(s),ty=$('#k-type'),rf=$('#k-ref'),sh=()=>{const on=ty.value==='pest';$('#k-chem').hidden=$('#c-qw').hidden=!on;if(on)cb?cb.draw():cb=chemBox($('#k-chem'),$('#c-q'),k.chem,'',()=>({c:cultOf(rf.value),date:$('#k-due').value||todayS()}),true)};sh();ty.onchange=rf.onchange=$('#k-due').onchange=sh;
-  if(!isNew)$('#k-del').onclick=()=>{dlg.close();mutate('予定を削除しました',()=>S.tasks=S.tasks.filter(x=>x.id!==k.id))}});
+  if(!isNew)$('#k-del').onclick=async()=>{if(!await askBox(`「${taskName(k)}」を削除しますか？`,{ok:'削除する',danger:true}))return;dlg.close();mutate('予定を削除しました',()=>S.tasks=S.tasks.filter(x=>x.id!==k.id))}});
 }
 // 計画の植え場所を、見取り図で決める（押した所・なぞった範囲で、その計画の「野菜を植える」画面が開く）
 function placePlan(r,go=false){const by=Math.max(YEAR(),todoYr({r})),bs=S.beds.filter(b=>bedOn(b,by));if(!bs.length)return toast('先に畝やプランターを追加してください',false);
@@ -3878,7 +3880,7 @@ function monR(){const at=()=>view.querySelector('.mhead').getBoundingClientRect(
 let lastDone=-1e4;
 view.addEventListener('click',e=>{
  const q=s=>e.target.closest(s),t=todayS();let el;
- if(q('[data-job],[data-skip],[data-task],[data-deltask],[data-start],[data-sowplan],[data-rtdone]')){if(e.timeStamp-lastDone<500)return;lastDone=e.timeStamp}// 素早く2回押した時、上がってきた次の行まで済にしない
+ if(q('[data-job],[data-skip],[data-task],[data-start],[data-sowplan],[data-rtdone]')){if(e.timeStamp-lastDone<500)return;lastDone=e.timeStamp}// 素早く2回押した時、上がってきた次の行まで済にしない
  if(el=q('[data-job]')){const c=cultOf(el.dataset.job);if(c)jobDone(c,el.dataset.k,el.dataset.d)}
  else if(el=q('[data-skip]')){const c=cultOf(el.dataset.skip),k=el.dataset.k;if(c){const y=scrollY;mutate(`${md(el.dataset.d)}ごろの${TYPES[k][0]}を見送りました`,()=>jobLog(c,k,el.dataset.d,{skip:true}));scrollTo(0,y)}}
  else if(el=q('[data-skipped]')){const id=el.dataset.skipped;askBox('見送りを取り消して、予定に戻しますか？',{ok:'予定に戻す'}).then(y=>{if(y)mutate('予定に戻しました',()=>S.logs=S.logs.filter(l=>l.id!==id))})}
@@ -3896,7 +3898,6 @@ view.addEventListener('click',e=>{
  else if(el=q('[data-rt]'))rtForm((S.routines||[]).find(x=>x.id===el.dataset.rt));
  else if(el=q('[data-task]')){const k=S.tasks.find(x=>x.id===el.dataset.task);if(k)taskDone(k)}
  else if(el=q('[data-etask]'))taskForm(S.tasks.find(x=>x.id===el.dataset.etask));
- else if(el=q('[data-deltask]'))mutate('予定を削除しました',()=>S.tasks=S.tasks.filter(x=>x.id!==el.dataset.deltask));
  else if(el=q('[data-sowplan]')){const r=S.plans.find(x=>x.id===el.dataset.sowplan);if(r)sowDone(r)}
  else if(el=q('[data-harvest]'))logForm(null,{ref:el.dataset.harvest,type:'harvest'});
  else if(el=q('#clr'))startGarden();
