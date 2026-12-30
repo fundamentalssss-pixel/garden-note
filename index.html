@@ -384,7 +384,7 @@ body:has(#view input:focus) #coach{display:none}
 .g3yr{border:1px solid var(--line);background:var(--card)}.g3yr button{flex:1;color:var(--ink)}.g3pv{display:block;width:100%;max-height:34dvh;border-radius:12px}
 .g3li{list-style:none;margin:0;padding:0;display:grid;gap:7px}.g3li li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:14px}.g3li small{display:block;color:var(--mute);font-size:12.5px}.g3li i{width:20px;height:14px;margin-top:4px;border-radius:3px;border:2px solid #5f4633;background:#7a5a42}.g3li .p{background:#a9793f;border-color:#f5c400}.g3li .w{background:none;border:2px dashed #e0402a}.g3li .g{background:rgb(0 0 0/.08);border-color:rgb(0 0 0/.25)}.g3li .s{background:none;border-color:var(--mute)}
 .g3cb .primary{background:var(--leaf);border-color:var(--leaf);color:var(--on)}
-.g3g{margin:10px 0}#b-gear{margin:0}.g3g .g3ad{justify-content:center;border-style:dashed;font-weight:700;font-size:14px}.g3g button span{flex:none;max-width:62%}
+.g3g{margin:10px 0}#g-with{margin:0 0 8px}#g-with .rt-b{min-height:44px;gap:8px}#g-with input{width:20px;height:20px;accent-color:var(--leaf)}.g3g .g3ad{justify-content:center;border-style:dashed;font-weight:700;font-size:14px}.g3g button span{flex:none;max-width:62%}
 .g3m{border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--leaf) 8%,transparent)}.g3m[hidden]{display:none}.g3m>b{font-size:14px}.g3m ul{list-style:none;margin:4px 0 0;padding:0}.g3m li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.g3m li span{min-width:0}.g3m li small{display:block;color:var(--mute);font-size:12px}.g3m li em{display:block;font-style:normal;font-weight:700;font-size:13px}.g3m li i{font-style:normal;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:1px 7px;margin-left:6px;white-space:nowrap}.g3m .hint{margin:4px 0 0;font-size:12px}
 </style>
 </head>
@@ -590,9 +590,9 @@ document.addEventListener('close',e=>{if(e.target.contains?.(T))document.body.ap
 function toast(msg,canUndo=true){if(canUndo&&suStep()&&!document.querySelector('dialog[open]'))return;/* 案内で菜園を作っている間は、下の帯に「元に戻す」がある */(document.querySelector('dialog[open]')||document.body).appendChild(T);document.getElementById('tmsg').textContent=msg;document.getElementById('undo').style.display=canUndo?'':'none';T.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>T.classList.remove('on'),msg.length>40?11000:5000)}
 // 保存できなかったときは、save の知らせを残す（msg で上書きしない）。保存できたら true
 // ほかの画面での変更を先に読み込んでから書き加える。相手が消した野菜などで書けなかったら、何も変えずに知らせる
-function mutate(msg,fn){const p=pull();undoSnap=JSON.stringify(S);
+function mutate(msg,fn){const p=pull();undoSnap=JSON.stringify(S);gAsk=[];
  try{fn()}catch(e){if(!p)throw e;setS(JSON.parse(undoSnap));undoSnap=null;render();toast('ほかの画面で記録が変わっていたため、できませんでした。もう一度操作してください',false);return false}
- const ok=save();render();if(!S.bedNow)g3Track();if(msg&&ok)toast(msg);return ok}
+ const ok=save();render();if(!S.bedNow)g3Track();if(msg&&ok)toast(msg);if(gAsk.length){const q=gAsk;setTimeout(()=>gearAsk(q),150)}/* 栽培を終えた野菜の設置物を、片付けたか聞く */return ok}
 document.getElementById('undo').onclick=()=>{if(undoSnap&&!pull()){setS(JSON.parse(undoSnap));undoSnap=null;save()}render();T.classList.remove('on')};
 
 // ---- 計算
@@ -625,7 +625,7 @@ const sowDone=r=>doneForm({ref:r.id,type:'sow'},{nm:nameB(r)+'の種まき',plan
 // 配置だけの野菜の種まき・植え付け（保存すると栽培中になる）
 function startDone(p){const k=startKind(p);doneForm({ref:p.id,type:k},{nm:label(p)+'の'+startName(p),plan:p.planted,min:k==='sow'?'':planOf(p)?.sown||'',minNm:'種まき'})}
 // 栽培を終える：畑から外して過去の作付けへ移し、計画も終わりにする。終わり方は、収穫の記録が1回でもあれば「完了」、なければ「中止」。
-// o.done＝記録がなくても完了（本人が「完了」を選んだ時）、o.why＝理由、o.log＝終わりの印を付ける記録（なければ「栽培を完了」「栽培を中止」の記録を足す）
+// o.done＝記録がなくても完了（本人が「完了」を選んだ時）、o.why＝理由、o.gone＝畝ごと撤去した（設置物も片付けたことにする）、o.log＝終わりの印を付ける記録（なければ「栽培を完了」「栽培を中止」の記録を足す）
 const picked=p=>S.logs.some(l=>l.ref===p.id&&l.type==='harvest'&&!l.skip);
 // 終わり方の説明。「AとBは「完了」、Cは、収穫の記録がないので「中止」の記録になります。」 f＝名前の出し方
 const endSay=(ps,f=label)=>{const n=a=>[...new Set(a.map(f))].join('、'),d=ps.filter(picked),q=ps.filter(p=>!picked(p));return[d.length?n(d)+'は「完了」':'',q.length?n(q)+'は、収穫の記録がないので「中止」':''].filter(Boolean).join('、')+'の記録になります。'};
@@ -633,7 +633,7 @@ function endCrop(p,d,o={}){const rid=links().byPlant[p.id],r=S.plans.find(x=>x.i
  if(r){r.done=true;if(quit)r.quit={d,why:o.why||''}}
  pastAdd(p,d,{...(quit?{quit:true,why:o.why||''}:{}),plan:rid});
  if(o.log)o.log.end=end;else S.logs.push({id:uid(),date:d,type:'work',crop:p.crop,bed:p.bed,text:(quit?'栽培を中止':'栽培を完了')+(o.why?'：'+o.why:''),ref:p.id,end});
- taskDrop([p.id,rid]);S.plants=S.plants.filter(q=>q.id!==p.id)}
+ taskDrop([p.id,rid]);S.plants=S.plants.filter(q=>q.id!==p.id);gearEnd(p,d,o.gone)}
 // 終えた作付け h を、畑の元の場所へ戻す。元の畝がない・ほかの野菜がある時は何もせず false（dry＝戻せるかを見るだけ）
 function reopen(h,dry){const b=bedOf(h.bed),a=b&&{x:h.x-b.x,y:h.y-b.y,w:h.w,h:h.h};
  if(!b||!bedOn(b,YEAR())||a.x<0||a.y<0||a.x+a.w>b.w||a.y+a.h>b.h||overlaps(b.id,a,{id:h.id,crop:h.crop,planted:h.from,_r:S.plans.find(r=>r.id===h.plan)||null}).length)return false;if(dry)return true;
@@ -1027,10 +1027,10 @@ function bedFork(b){
  return n}
 // 見ている年から先の畝をなくす（前の年の見取り図には残る）
 // 畝をなくす：栽培中の野菜は今日で終えた記録（endCrop）にし、まだ植えていない配置は取りやめる
-const bedQuit=(id,why='畝の撤去')=>{for(const p of S.plants.filter(p=>p.bed===id&&!p.pend))endCrop(p,todayS(),{why});S.plants=S.plants.filter(p=>p.bed!==id)};
+const bedQuit=(id,why='畝の撤去')=>{for(const p of S.plants.filter(p=>p.bed===id&&!p.pend))endCrop(p,todayS(),{why,gone:true});S.plants=S.plants.filter(p=>p.bed!==id)};
 function bedDrop(b){b=bedFork(b);bedQuit(b.id);S.beds=S.beds.filter(x=>x.id!==b.id);bedSwap(b,null)}
-// なくなった畝 b を指しているもの（トンネルなどの設置物・その他の管理）を、畝 to に付け替える。to がなければ、その畝だけの作業は一覧から外す（前の年の形が残っている畝は、前の年の作業はそちらへ）
-function bedSwap(b,to){const old=S.beds.find(x=>x.id!==b.id&&(x.o||x.id)===(b.o||b.id));if(to)for(const g of S.gear||[])if(g.bed===b.id)g.bed=to.id;
+// なくなった畝 b を指しているもの（その他の管理）を、畝 to に付け替える。to がなければ、その畝だけの作業は一覧から外す（前の年の形が残っている畝は、前の年の作業はそちらへ）
+function bedSwap(b,to){const old=S.beds.find(x=>x.id!==b.id&&(x.o||x.id)===(b.o||b.id));
  S.routines=(S.routines||[]).filter(r=>{if(!r.beds?.includes(b.id))return true;const t=to||(old&&bedOn(old,rtY(r))?old:null);r.beds=[...new Set(r.beds.flatMap(id=>id!==b.id?[id]:t?[t.id]:[]))];return r.beds.length>0})}
 // 今年足した・動かした畝が、もう作ってある先の年の畝とぶつかるときは、先の年の見取り図を優先する（野菜がある畝は残す）
 function bedSettle(){for(const c of S.beds)for(const b of S.beds){const y=bedY0(c);
@@ -1391,11 +1391,11 @@ function vBeds(){
  // はじめての案内で畝を作っている間は、ボタンと図だけにする。図も操作もふだんと同じもの
  if(su)return tools+(mode==='beds'?`<div class="g3rb">${POTB}</div>`:'')+(g3Use()?g3Html():`<div class="map fz${mode?' editing':''}">${fzTop(G,isNow&&GB.length)}<svg id="map" viewBox="${mapVB(G)}" role="img" aria-label="菜園の見取り図">${mode||GB.length?svg:mapInner(G,GB,{edit:true})}</svg>${mode==='beds'&&!GB.length&&!potP?'<svg class="trace" aria-hidden="true"></svg>':''}</div>`);
  return `<div class="hq ghd"><h2>見取図</h2><div class="chips gsw">${S.gardens.map(g=>`<button class="chip" data-gid="${g.id}" aria-pressed="${g.id===S.gid}" aria-label="${esc(g.name)}" title="${esc(g.name)}"><span>${esc(g.name)}</span></button>`).join('')}</div>${past?'':'<button class="chip" id="gadd" aria-label="見取り図を追加">＋</button>'}${helpBtn('map','見取り図の使い方')}</div>
- ${helpBox('map',helpL('ふだんの使い方',['野菜を押すと、栽培日記が開きます。「＋ 記録」「＋ 予定」で追加できます。','「！」は、今日やることがある印です。押すと栽培日記が開きます。','野菜の絵は、収穫できる印です。押すと収穫の記録が開きます。','印が出るのは、今年の畑だけです。','「畝・鉢」「野菜」「連作✓」は、図の外を押すと終わります。'])+'<p><b>くわしい説明</b>（押すと開きます）</p>'+helpD('畑の見方（立体・真上）',['左上のボタンで、立体と真上を切り替えます。立体は今年の畑だけです。','「＋」「−」か二本指で、大きさを変えます。「全体」で元に戻ります。','大きくしている間は、指でなぞると見る場所が動きます。','「畝・鉢」「野菜」の間は、二本指で見る場所を動かします。1本の指は、描く・動かす操作です。','立体は、横になぞると回ります。','大きくしている間は、回るボタンを横になぞると回ります。押すだけなら90度回ります。','野菜の名前は、重なる時は全部隠れます。大きくすると出ます。','下のつまみを動かすと、その日の畑を見られます。先の日は、予定どおり育った場合の姿です。'])+helpD('畝を作る・変える（畝・鉢）',['まず「畝・鉢」を押します。','<b>畝を作る</b>：空いている所を指でなぞります。','<b>プランターを置く</b>：「＋ プランターを置く」を押し、大きさを選びます。','<b>移動</b>：指で動かします。','<b>大きさ</b>：畝は緑の丸を動かします（10cm単位）。プランターは、押して数字で変えます。','<b>名前・寸法・マルチ・設置物</b>：畝を押すと変えられます。','<b>連結・拡張</b>：幅（または長さ）がそろった、作物のない畝の端まで、描くか動かします。','<b>一部だけ撤去</b>：畝を押し、上の「撤去」で範囲を選びます。','作物を配置中の畝は、移動・大きさの変更・連結ができません。','ほかの畝や、畝を作れない場所（灰色）とは重ねられません。','穴あきマルチにすると、野菜は穴の位置に合わせて植わります。'])+helpD('野菜を植える場所を決める（「野菜」）',['「野菜」を押し、畝の上を指でなぞって範囲を選びます。','畝を押すと、空いている部分を全部選べます。','<b>移動</b>：作付けを指で動かします。','<b>変更</b>：作付けを押すと、野菜・範囲の大きさ・株間を変えられます。','畝の幅は「全幅」か「半分」で使います。半分ずつに別の野菜を植えられます。','<b>前の野菜の後に植える</b>：時期が重ならなければ、同じ場所に置けます。図には「次 ハクサイ」のような札が付き、押すとその野菜が開きます。'])+helpD('トンネル・支柱・ネットを付ける（設置物）',['「畝・鉢」を押してから畝を押し、「設置物」で選びます。','必要な資材の目安も出ます。','先の日付にすると、その日の予定に入ります。'])+helpD('連作を確かめる（連作✓）',['「連作✓」を押すと、過去に育てた場所の図に変わります。背景は黒、畝は輪郭だけになります。','野菜か科を選ぶと、同じ科を育ててからまだ間をあけたい場所が赤くなります。','赤が濃いほど、病害虫の心配が大きい所です。最近育てた所や、何年も続けて育てた所ほど濃くなります。','野菜も科も選ばないと、過去5年の作付けが出ます。色が薄いほど古い作付けです。','図の右上の「野菜名と年」にチェックを入れると、名前と年が出ます。','畝の形を変えていても、場所で判定します。'])+helpD('来年の準備・前の年を見る',['一番上の「‹」「›」で年を切り替えると、その年に畑にある野菜が出ます（植えた年から、収穫の目安の年まで）。','先の年でも、植える場所を決められます。植える予定になります。','先の年の畝を変えても、前の年の畝は変わりません。','変えていない畝は、前の年と同じです。','前の年の野菜が残っている畝は、片付くまで次の年にも出ます。','年が明けると、新しい年の見取り図に移ります。','今年より前の年は、見るだけです。'])+helpD('前の畝の形に戻す',['畝を変えるたびに、前の形を自動で控えています。','「畝・鉢」を押し、「前の畝を復元」を押します。','今年か来年の畝を、前の形に戻せます。','野菜がある畝はそのまま残ります。','野菜と重なる畝は、野菜が片付いてから戻せます。'])+helpD('見取り図を増やす・設定する',['<b>「＋」</b>：見取り図を増やします（庭・花壇・ベランダなど）。','<b>歯車</b>：名前・大きさ・畝を作れない場所（灰色）を決めます。']))}
+ ${helpBox('map',helpL('ふだんの使い方',['野菜を押すと、栽培日記が開きます。「＋ 記録」「＋ 予定」で追加できます。','「！」は、今日やることがある印です。押すと栽培日記が開きます。','野菜の絵は、収穫できる印です。押すと収穫の記録が開きます。','印が出るのは、今年の畑だけです。','「畝・鉢」「野菜」「連作✓」は、図の外を押すと終わります。'])+'<p><b>くわしい説明</b>（押すと開きます）</p>'+helpD('畑の見方（立体・真上）',['左上のボタンで、立体と真上を切り替えます。立体は今年の畑だけです。','「＋」「−」か二本指で、大きさを変えます。「全体」で元に戻ります。','大きくしている間は、指でなぞると見る場所が動きます。','「畝・鉢」「野菜」の間は、二本指で見る場所を動かします。1本の指は、描く・動かす操作です。','立体は、横になぞると回ります。','大きくしている間は、回るボタンを横になぞると回ります。押すだけなら90度回ります。','野菜の名前は、重なる時は全部隠れます。大きくすると出ます。','下のつまみを動かすと、その日の畑を見られます。先の日は、予定どおり育った場合の姿です。'])+helpD('畝を作る・変える（畝・鉢）',['まず「畝・鉢」を押します。','<b>畝を作る</b>：空いている所を指でなぞります。','<b>プランターを置く</b>：「＋ プランターを置く」を押し、大きさを選びます。','<b>移動</b>：指で動かします。','<b>大きさ</b>：畝は緑の丸を動かします（10cm単位）。プランターは、押して数字で変えます。','<b>名前・寸法・マルチ</b>：畝を押すと変えられます。','<b>連結・拡張</b>：幅（または長さ）がそろった、作物のない畝の端まで、描くか動かします。','<b>一部だけ撤去</b>：畝を押し、上の「撤去」で範囲を選びます。','作物を配置中の畝は、移動・大きさの変更・連結ができません。','ほかの畝や、畝を作れない場所（灰色）とは重ねられません。','穴あきマルチにすると、野菜は穴の位置に合わせて植わります。'])+helpD('野菜を植える場所を決める（「野菜」）',['「野菜」を押し、畝の上を指でなぞって範囲を選びます。','畝を押すと、空いている部分を全部選べます。','<b>移動</b>：作付けを指で動かします。','<b>変更</b>：作付けを押すと、野菜・範囲の大きさ・株間を変えられます。','畝の幅は「全幅」か「半分」で使います。半分ずつに別の野菜を植えられます。','<b>前の野菜の後に植える</b>：時期が重ならなければ、同じ場所に置けます。図には「次 ハクサイ」のような札が付き、押すとその野菜が開きます。'])+helpD('トンネル・支柱・ネットを付ける（設置物）',['「野菜」を押してから野菜を押し、「設置物」で選びます。栽培日記の「配置」からも開けます。','トンネルと鳥よけネットは、同じ畝の野菜をまとめて覆えます。','必要な資材の目安も出ます。','先の日付にすると、その日の予定に入ります。'])+helpD('連作を確かめる（連作✓）',['「連作✓」を押すと、過去に育てた場所の図に変わります。背景は黒、畝は輪郭だけになります。','野菜か科を選ぶと、同じ科を育ててからまだ間をあけたい場所が赤くなります。','赤が濃いほど、病害虫の心配が大きい所です。最近育てた所や、何年も続けて育てた所ほど濃くなります。','野菜も科も選ばないと、過去5年の作付けが出ます。色が薄いほど古い作付けです。','図の右上の「野菜名と年」にチェックを入れると、名前と年が出ます。','畝の形を変えていても、場所で判定します。'])+helpD('来年の準備・前の年を見る',['一番上の「‹」「›」で年を切り替えると、その年に畑にある野菜が出ます（植えた年から、収穫の目安の年まで）。','先の年でも、植える場所を決められます。植える予定になります。','先の年の畝を変えても、前の年の畝は変わりません。','変えていない畝は、前の年と同じです。','前の年の野菜が残っている畝は、片付くまで次の年にも出ます。','年が明けると、新しい年の見取り図に移ります。','今年より前の年は、見るだけです。'])+helpD('前の畝の形に戻す',['畝を変えるたびに、前の形を自動で控えています。','「畝・鉢」を押し、「前の畝を復元」を押します。','今年か来年の畝を、前の形に戻せます。','野菜がある畝はそのまま残ります。','野菜と重なる畝は、野菜が片付いてから戻せます。'])+helpD('見取り図を増やす・設定する',['<b>「＋」</b>：見取り図を増やします（庭・花壇・ベランダなど）。','<b>歯車</b>：名前・大きさ・畝を作れない場所（灰色）を決めます。']))}
  ${tools}${pr?`<div class="putb"><p><b>${esc(label(pr))}</b>の植え場所を決めます。畝の空いている所を押すか、植える範囲をなぞってください。</p></div>`:S.guide&&mode==='crops'&&gdStep()===4?'<div class="putb"><p>畝やプランターを押すと、そこに野菜を植えられます。</p></div>':''}${mode==='beds'?g3BedTools():''}
  ${g3Use()?g3Html():`<div class="map${mode==='rot'?'':' fz'}${fzEd()?' editing':''}">${mode==='rot'?'':fzTop(G,isNow)}<svg id="map" viewBox="${mapVB(G)}" role="img" aria-label="菜園の見取り図">${svg}${past&&!mode?snapDots(G,ys):''}</svg></div>`}
  ${mode==='rot'?rotBar():mode==='no'?noBar():''}
- ${mode==='beds'?g3GearList():''}
+ ${mode==='crops'?g3GearList():''}
  ${mode==='beds'&&fY>YEAR()?`<p class="hint" style="margin:8px 0 0">${fY}年の畝を作っています。ここで変えても、${fY-1}年の畝は変わりません。変えていない畝は${fY-1}年と同じです。</p>`:''}
   ${!past&&mode!=='rot'&&GB.some(b=>GB.some(o=>o.id!==b.id&&hit(fp(b),fp(o))))?`<p class="warn">${GB.some(b=>fY>(b.y1||9999))?'前の年の野菜が残っている畝が、この年の畝と重なっています（赤い点線）。野菜が片付くと、前の年の畝は消えます。':'法面まで含めて重なっている畝があります（赤い点線）。「畝・鉢」で離すか、幅をそろえて連結してください。'}</p>`:''}
  ${!past&&mode!=='rot'&&GB.some(b=>noHit(fp(b)).length)?`<p class="warn">畝を作れない場所（灰色）に、${GB.filter(b=>noHit(fp(b)).length).map(b=>`「${esc(b.name)}」`).join('')}がかかっています。「畝・鉢」で畝を動かすか、設定（歯車）で場所の形を直してください。</p>`:''}
@@ -1491,15 +1491,22 @@ function snapView(id){const x=(S.snaps||[]).find(s=>s.id===id);if(!x)return;cons
 // Connects the app (index.html) to the 3D garden (garden3d.js). build.py puts it inside the app's own script, so it can see the app's functions.
 // which view was used last is kept on this device, apart from the garden's records
 let g3On = (() => { try { return localStorage.getItem('garden-note-view') !== 'flat'; } catch (e) { return true; } })(), g3Day = null, g3Wx = '', g3Play = 0;
-const GEAR = {tunnelV: ['トンネル（ビニール）', 60, '寒さよけ'], tunnelN: ['トンネル（防虫ネット）', 60, '虫よけ'], tunnelF: ['トンネル（不織布）', 50, '寒さ・霜よけ'], poles: ['まっすぐな支柱', 180, '1株に1本'], gassho: ['合掌の支柱', 180, '2列を上で交差'], trellis: ['きゅうりネット', 180, 'つるものを登らせる'], bird: ['鳥よけネット', 100, '畝をおおう']};
+const GEAR = {tunnelV: ['トンネル（ビニール）', 60, '寒さよけ'], tunnelN: ['トンネル（防虫ネット）', 60, '虫よけ'], tunnelF: ['トンネル（不織布）', 50, '寒さ・霜よけ'], poles: ['まっすぐな支柱', 180, '1株に1本'], gassho: ['合掌の支柱', 180, '2列を上で交差'], trellis: ['きゅうりネット', 180, 'つるものを登らせる'], bird: ['鳥よけネット', 100, '野菜をおおう']};
 const G3WX = {sun: '晴れ', cloud: 'くもり', rain: '雨', snow: '雪'}, G3SEA = ['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'];
 // the drawing parts are separate files; if any did not arrive (offline before they were kept), the app goes on with the plan from above
 const g3Ok = typeof G3 !== 'undefined' && typeof THREE !== 'undefined' && [...new Set(CROPS.map(c => c.b))].every(n => PLANTS[n]);
 const g3Use = () => g3Ok && g3On && !mode && fY === YEAR() && !(suStep() === 'beds' && !gBeds().length);
 const g3D = () => g3Day || todayS();
 const gears = () => S.gear || [];
-// a bed keeps its root when a later year gets its own shape, so what is set up stays with it
-const g3Root = id => bedOf(id)?.o || id, g3On1 = (g, beds) => beds.find(b => b.id === g.bed) || beds.find(b => g3Root(b.id) === g3Root(g.bed));
+// what is set up belongs to crops: g.plants = ids of the crops (some may be finished). Frames for climbing go with one crop, covers can span several on the same bed
+const gCover = k => k === 'bird' || k.startsWith('tunnel');
+const gLive = g => g.plants.map(id => S.plants.find(p => p.id === id)).filter(Boolean);
+// with no crop left growing: the last ones it stood on
+const gWas = g => { const L = (S.past || []).filter(h => g.plants.includes(h.id)), to = L.reduce((m, h) => h.to > m ? h.to : m, ''); return L.filter(h => h.to === to); };
+const gBox = L => { const x = Math.min(...L.map(a => a.x)), y = Math.min(...L.map(a => a.y)); return {x, y, w: Math.max(...L.map(a => a.x + a.w)) - x, h: Math.max(...L.map(a => a.y + a.h)) - y}; };
+const gNames = L => L.map(nameB).join('・');
+// a bed keeps its root when a later year gets its own shape
+const g3Root = id => bedOf(id)?.o || id;
 // planted as a tuber, clove, slip or runner: starts from stage 0 even when "planted"
 const G3SET = new Set(['ジャガイモ', 'サトイモ', 'ショウガ', 'サツマイモ', 'ニンニク', 'ラッキョウ', 'ワケギ', 'イチゴ']);
 
@@ -1528,15 +1535,25 @@ function g3Track() {
 }
 // things to set up or take down on a day still to come: g.wu / g.wd = 1 until marked done. Each keeps one entry in S.tasks, rebuilt at every save
 function g3Sync() {
-  if (!S || !S.tasks || !S.gear) return; const t = todayS(), out = [];
-  for (const g of S.gear) {
+  if (!S || !S.tasks || !S.gear) return; const t = todayS(), out = [], P = new Map(S.plants.map(p => [p.id, p])), H = new Map((S.past || []).map(h => [h.id, h]));
+  // gone with its crops. A crop moved to another bed leaves a shared cover (the bed with more of its crops keeps it)
+  S.gear = S.gear.filter(g => {
+    const n = {}, root = id => g3Root(P.get(id).bed); for (const id of g.plants) if (P.has(id)) n[root(id)] = (n[root(id)] || 0) + 1; const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+    g.plants = g.plants.filter(id => P.has(id) ? root(id) === top : H.has(id)); const L = gLive(g), c = L[0] || gWas(g)[0]; if (!c) return false;
+    const b = bedOf(c.bed), at = b?.name || c.bn || '', nm = GEAR[g.kind][0], more = L.length > 1 ? `（${L.slice(1).map(nameB).join('、')}も）` : ''; g.g = b?.g || c.g || g.g;
     if (g.from > t) g.wu = 1; if (g.to > t) g.wd = 1; else if (!g.to) delete g.wd;
-    const p = g.plant && (S.plants.find(x => x.id === g.plant) || (S.past || []).find(x => x.id === g.plant)), live = !g.plant || S.plants.some(x => x.id === g.plant), n = GEAR[g.kind][0];
-    const add = (k, due, txt) => { const y = Math.max(YEAR(), +due.slice(0, 4)), b = S.beds.find(b => g3Root(b.id) === g3Root(g.bed) && bedOn(b, y)); if (b || (p && k === 'gd')) out.push({id: k + g.id, gear: g.id, type: 'work', title: (b ? b.name : '') + txt, due, ref: p ? g.plant : ''}); };
-    if (g.wu && live) add('gu', g.from, `に${n}を設置`); if (g.wd) add('gd', g.to, `の${n}を片付け`);
-  }
+    const add = (k, due, txt) => out.push({id: k + g.id, gear: g.id, type: 'work', title: at + txt + more, due, ref: c.id});
+    if (g.wu && L.length) add('gu', g.from, `に${nm}を設置`); if (g.wd) add('gd', g.to, `の${nm}を片付け`); return true;
+  });
   if (out.length || S.tasks.some(k => k.gear)) S.tasks = [...S.tasks.filter(k => !k.gear), ...out];
 }
+// when the last crop under it is finished: ask whether it was taken down, stays, or goes on to the next crop on the spot (gone = the bed itself was removed)
+let gAsk = [];
+function gearEnd(p, d, gone) { for (const g of gears()) if (g.plants.includes(p.id) && !g.wu && (!g.to || gone && g.wd) && !gLive(g).length) { if (gone) { g.to = d > g.from ? d : g.from; delete g.wd; } else gAsk.push({id: g.id, d}); } }
+async function gearAsk(Q) { for (const {id, d} of Q) { const g = gears().find(g => g.id === id); if (!g || g.to || gLive(g).length) continue; const W = gWas(g), n = `${gNames(W)}の${GEAR[g.kind][0]}`, nx = S.plants.filter(q => q.area && W.some(h => h.bed === q.bed && hit(absA(bedOf(q.bed), q.area), h))).sort((a, b) => !!a.pend - !!b.pend)[0];
+  const a = await askBox(`${n}は、もう片付けましたか？`, {ok: '片付けた', cancel: 'まだ残す', alt: nx ? nameB(nx) + 'に使う' : '', altSoft: true}); if (!a) continue;
+  // undone together with the finishing of the crop
+  const u = undoSnap; if (mutate(a === 'alt' ? `${nameB(nx)}に使うようにしました` : `${n}を片付けました`, () => { const g = gears().find(g => g.id === id); if (a === 'alt') g.plants.push(nx.id); else g.to = d > g.from ? d : g.from; })) undoSnap = u; } }
 // marked done: the real day takes the place of the planned one
 function g3Done(k, d) { const g = k.gear && gears().find(g => g.id === k.gear); if (!g) return; if (k.id === 'gu' + g.id) { g.from = d; delete g.wu; } else { g.to = d; delete g.wd; } }
 // from the lists of coming work: the entry is changed on the screen of the thing itself
@@ -1564,7 +1581,8 @@ function g3Data() {
   const lost = {}; for (const p of plants) if (!on(p.area)) { const o = lost[p.bed], a = p.area; lost[p.bed] = o ? {...o, x: Math.min(o.x, a.x), y: Math.min(o.y, a.y), w: Math.max(o.x + o.w, a.x + a.w) - Math.min(o.x, a.x), h: Math.max(o.y + o.h, a.y + a.h) - Math.min(o.y, a.y)} : {id: 'was' + p.bed, name: '', kind: 'plot', ...a}; }
   const L = Object.values(lost); if (L.length) beds = [...beds.filter(b => !L.some(o => hit(fp(o), fp(b))) || plants.some(p => on(p.area, [b]))), ...L];
   for (const p of plants) p.y0 = top(on(p.area));
-  const gear = gears().filter(g => g.g === S.gid && g3Up(g, D)).map(g => { const p = g.plant && plants.find(x => x.id === g.plant), b = p ? on(p.area) : g3On1(g, beds); if (!b || (g.plant && !p)) return null; return {...g, area: p ? p.area : {x: b.x, y: b.y, w: b.w, h: b.h}, y0: top(b), pts: (p ? [p] : plants.filter(x => on(x.area, [b]))).flatMap(x => x.pts)}; }).filter(Boolean);
+  // over the crops standing that day; before planting, over the place they will take; after the last one is finished, where it stood
+  const gear = gears().filter(g => g.g === S.gid && g3Up(g, D)).map(g => { const ps = plants.filter(x => g.plants.includes(x.id)), L = gLive(g), as = ps.length ? ps.map(p => p.area) : L.length ? L.filter(p => p.area && (p.pend || D < p.planted)).map(p => absA(lay.find(b => b.id === p.bed) || bedOf(p.bed), p.area)) : gWas(g), b = as.length && on(as[0]); return b ? {...g, area: gBox(as), y0: top(b), pts: ps.flatMap(x => x.pts)} : null; }).filter(Boolean);
   return {garden: {w: G.w, h: G.h}, whole: !!S.guide, date: parse(D), wx: g3WxOf(D).k, names: true, plants, gear, no: noOf(G).map(z => z.p), beds: beds.map(b => ({id: b.id, kind: b.kind, x: b.x, y: b.y, w: b.w, h: b.h, round: !!b.round, mulch: !!b.mulch, foot: fp(b), top: top(b), holes: holed(b) ? holeGrid(b).rows.flatMap(q => q.xs.map(x => holeGrid(b).hz ? [b.x + x, b.y + q.t] : [b.x + q.t, b.y + x])) : []}))};
 }
 
@@ -1651,7 +1669,7 @@ function g3Html() {
   <div class="g3n" id="g3n"></div></div>`;
 }
 const G3PIC = {turn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/></svg>', play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>', stop: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'};
-const g3Where = g => { const b = bedOf(g.bed), p = g.plant && (S.plants.find(x => x.id === g.plant) || (S.past || []).find(x => x.id === g.plant)); return (b?.name || '') + (p ? '・' + nameB(p) : '全体'); };
+const g3Where = (g, bed = true) => { const L = gLive(g), W = L.length ? L : gWas(g); return (bed ? (bedOf(W[0]?.bed)?.name || W[0]?.bn || '') + '・' : '') + gNames(W) + (L.length ? '' : 'の後に残したもの'); };
 
 function g3Draw() { const at = view.querySelector('#g3at'); if (!at) return; if (G3.host.parentNode !== at) at.append(G3.host); if (!G3.set(g3Data())) { g3On = false; render(); toast('この端末では立体を表示できないため、真上からの図にしました。', false); return; }
   const D = g3D(), d = parse(D), w = g3WxOf(D), t = todayS(); g3Shown = g3WxKey(); g3Load(D); view.querySelector('#g3dl').innerHTML = `<b>${d.getFullYear() !== YEAR() ? d.getFullYear() + '年' : ''}${d.getMonth() + 1}月${d.getDate()}日</b> ${D === t ? '今日' : D < t ? 'この日の畑' : '予定どおり育った場合'} ・ ${G3SEA[d.getMonth()]}${w.none ? '' : '・' + G3WX[w.k]}`;
@@ -1693,20 +1711,20 @@ const g3MatHtml = L => `<b>必要な資材</b><ul>${L.map(x => `<li><span>${x.n}
 const g3Close = f => { dlg.addEventListener('close', f, {once: true}); };
 const g3GRow = (g, where) => `<button type="button" data-g3g="${g.id}"><span>${GEAR[g.kind][0]}</span><small>${esc(where)}${g.wu ? md(g.from) + 'に設置する予定' : md(g.from) + 'から'}${g.wd ? '、' + md(g.to) + 'に片付ける予定' : ''}</small></button>`;
 // what stands in the year on show and is not taken down yet
-const g3Live = () => gears().filter(g => g.g === S.gid && (!g.to || g.to > todayS() || g.wd) && (g.wu || g.from <= fY + '-12-31') && g3On1(g, gBeds()));
+const g3Live = () => { const B = new Set(gBeds().map(b => g3Root(b.id))); return gears().filter(g => { if (g.g !== S.gid || g.to && g.to <= todayS() && !g.wd || !g.wu && g.from > fY + '-12-31') return false; const L = gLive(g); return L.length ? B.has(g3Root(L[0].bed)) : !g.wu; }); };
 const g3GearList = () => { if (fY < YEAR() || !gBeds().length) return ''; const gs = g3Live(); return `<div class="g3g"><b>設置しているもの</b>${gs.length ? gs.map(g => g3GRow(g, g3Where(g) + ' ・ ')).join('') : '<p class="hint" style="margin:0">まだありません。</p>'}<button type="button" class="g3ad" id="g3gear">＋ トンネル・支柱・ネットを設置</button></div>`; };
-// the same things on the plan seen from above: on the view, the bed tools and the planting tools. This year = as it stands today; what is only planned is dashed in the bed tools
+// the same things on the plan seen from above: on the view, the bed tools and the planting tools. This year = as it stands today; what is only planned is dashed in the planting tools
 function g3Flat(G, beds, o, fs, sw) {
   if (G !== S.garden || o.dark || o.faint || o.smallLab || o.mode === 'no' || fY < YEAR()) return '';
   const now = fY === YEAR(), t = todayS(), u = sw;
   const seen = new Set(), out = gears().filter(g => g.g === S.gid).map(g => {
-    const up = now ? g3Up(g, t) : g.from <= fY + '-12-31' && (!g.to || g.to >= fY + '-01-01'), plan = now && g.wu; if (!up && !(plan && o.mode === 'beds')) return '';
-    const p = g.plant && S.plants.find(x => x.id === g.plant && x.area && pVis(x)), b = p ? beds.find(b => b.id === p.bed) : g3On1(g, beds); if (!b || !b.id || (g.plant && !p)) return ''; seen.add(b);
-    const a = p ? absA(b, p.area) : b, hz = a.w >= a.h, L = hz ? a.w : a.h, B = hz ? a.h : a.w, x0 = -L / 2, y0 = -B / 2, k = g.kind, P = '#2f7a48';
+    const up = now ? g3Up(g, t) : g.from <= fY + '-12-31' && (!g.to || g.to >= fY + '-01-01'), plan = now && g.wu; if (!up && !(plan && o.mode === 'crops')) return '';
+    const all = gLive(g), L0 = all.filter(x => x.area && pVis(x)), bd = x => beds.find(b => b.id === x.bed), P0 = L0.filter(bd), as = P0.length ? P0.map(x => absA(bd(x), x.area)) : all.length ? [] : gWas(g); if (!as.length) return ''; if (P0.length) seen.add(bd(P0[0]));
+    const a = gBox(as), hz = a.w >= a.h, L = hz ? a.w : a.h, B = hz ? a.h : a.w, x0 = -L / 2, y0 = -B / 2, k = g.kind, P = '#2f7a48';
     const ln = (d, c, w, x = '') => `<path d="${d}" fill="none" stroke="rgb(0 0 0/.35)" stroke-width="${w + u * 1.2}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${x}/>`, dot = (x, y, r = u * 2.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${P}" stroke="#fff" stroke-width="${r * .3}"/>`, across = (n, f) => Array.from({length: n + 1}, (_, i) => f(x0 + L * i / n)).join('');
     let h = '';
     if (k.startsWith('tunnel')) { const c = {tunnelV: '#eaf6ff', tunnelN: '#bfe6d2', tunnelF: '#ffffff'}[k]; h = `<rect x="${x0 - u * 2}" y="${y0 - u * 2}" width="${L + u * 4}" height="${B + u * 4}" rx="${u * 5}" fill="${c}" fill-opacity="${k === 'tunnelF' ? .5 : .32}" stroke="${c}" stroke-width="${u * 1.6}"/>` + ln(across(Math.max(2, Math.round(L / 50)), x => `M${x} ${y0 - u * 2}V${-y0 + u * 2}`), c, u * 1.5); }
-    else if (k === 'poles') { const q = (p ? [p] : S.plants.filter(x => x.bed === b.id && x.area && pVis(x))).flatMap(x => { const A = absA(b, x.area); return g3Row(arrP(x), 3, x.k).map(([m, n]) => [A.x + m, A.y + n]); }), near = q.length > 1 ? Math.min(...q.slice(1, 60).map(([x, y]) => Math.hypot(x - q[0][0], y - q[0][1]))) : 99, R = Math.min(u * 2.6, near * .2); return `<g pointer-events="none" data-flat="${g.id}"${up ? '' : ' opacity=".55"'}>${q.length ? q.map(([x, y]) => dot(x, y, R)).join('') : `<g transform="translate(${a.x + a.w / 2} ${a.y + a.h / 2})${hz ? '' : ' rotate(90)'}">${Array.from({length: Math.max(1, Math.round(L / 50))}, (_, i, n = Math.max(1, Math.round(L / 50))) => dot(x0 + L * (i + .5) / n, 0)).join('')}</g>`}</g>`; }
+    else if (k === 'poles') { const q = P0.flatMap(x => { const A = absA(bd(x), x.area); return g3Row(arrP(x), 3, x.k).map(([m, n]) => [A.x + m, A.y + n]); }), near = q.length > 1 ? Math.min(...q.slice(1, 60).map(([x, y]) => Math.hypot(x - q[0][0], y - q[0][1]))) : 99, R = Math.min(u * 2.6, near * .2); return `<g pointer-events="none" data-flat="${g.id}"${up ? '' : ' opacity=".55"'}>${q.length ? q.map(([x, y]) => dot(x, y, R)).join('') : `<g transform="translate(${a.x + a.w / 2} ${a.y + a.h / 2})${hz ? '' : ' rotate(90)'}">${Array.from({length: Math.max(1, Math.round(L / 50))}, (_, i, n = Math.max(1, Math.round(L / 50))) => dot(x0 + L * (i + .5) / n, 0)).join('')}</g>`}</g>`; }
     else if (k === 'gassho') { const n = Math.max(2, Math.round(L / 50)); const X = Array.from({length: n + 1}, (_, i) => x0 + 5 + (L - 10) * i / n); h = `<path d="${X.map(x => `M${x} ${-B * .4}V${B * .4}`).join('')}M${x0} 0H${-x0}" fill="none" stroke="${P}" stroke-opacity=".55" stroke-width="${u * 1.3}"/>` + X.map(x => dot(x, -B * .4) + dot(x, B * .4)).join(''); }
     else if (k === 'trellis') { const n = Math.max(1, Math.round(L / 120)), z = u * 3, Y = B * .3, m = Math.max(4, Math.round(L / (z * 2))); h = ln('M' + Array.from({length: m + 1}, (_, i) => `${x0 + L * i / m} ${Y + (i % 2 ? z : -z)}`).join('L') + 'M' + Array.from({length: m + 1}, (_, i) => `${x0 + L * i / m} ${Y + (i % 2 ? -z : z)}`).join('L'), '#d7f0dc', u * .9) + across(n, x => dot(x, Y)); }
     else { const X = x0 - u * 3, Y = y0 - u * 3, st = Math.max(14, u * 9); let d = ''; for (let x = X; x <= -X; x += st) d += `M${x} ${Y}V${-Y}`; for (let y = Y; y <= -Y; y += st) d += `M${X} ${y}H${-X}`; h = `<path d="${d}" stroke="#fff" stroke-opacity=".55" stroke-width="${u * .7}"/>` + ln(`M${X} ${Y}H${-X}V${-Y}H${X}z`, '#eef3e6', u * 1.3) + [[X, Y], [-X, Y], [X, -Y], [-X, -Y]].map(q => dot(...q)).join(''); }
@@ -1714,32 +1732,42 @@ function g3Flat(G, beds, o, fs, sw) {
   // the red dots for resizing stay on top
   return out + (o.mode === 'beds' ? [...seen].filter(b => b.kind !== 'pot' && !bedLock(b)).map(b => `<circle data-h="${b.id}" cx="${b.x + b.w}" cy="${b.y + b.h}" r="${fs * .45}" fill="var(--act)" stroke="#fff" stroke-width="${sw * 2}"/>`).join('') : '');
 }
-// inside the bed screen: materials for the mulch, and the things set up on this bed. Unsaved entries are kept while the other screen is open
-function g3BedForm(b) {
-  const el = (id, cls) => { const e = document.createElement('div'); e.id = id; e.className = cls; return e; }, F = n => frm.elements[n], mw = frm.querySelector('#b-mw');
-  if (mw) { const m = el('b-mm', 'g3m'), up = () => { const mu = mulchOf(Object.fromEntries(new FormData(frm))); m.hidden = !mu; if (mu) m.innerHTML = g3MatHtml(g3MulchMats(mu, +F('w').value || 20, +F('h').value || 20)); }; mw.append(m); up(); for (const n of ['kind', 'w', 'h', 'mt', 'mn', 'mk', 'mj', 'mz']) F(n).addEventListener('input', up); }
-  const box = el('b-gear', 'g3g'), at = mw || frm.querySelector('#b-sl'); at.after(box);
-  if (!b) { box.innerHTML = '<p class="hint" style="margin:0">トンネル・支柱・ネットは、置いた後に、見取り図の「畝・鉢」から設置できます。</p>'; return; }
-  const gs = g3Live().filter(g => g3On1(g, gBeds())?.id === b.id);
-  box.innerHTML = `<b>設置物</b>${gs.map(g => g3GRow(g, g.plant ? g3Where({...g, bed: ''}).slice(1) + ' ・ ' : '')).join('')}<button type="button" class="g3ad" id="b-ga">＋ トンネル・支柱・ネットを設置</button>`;
-  const read = () => JSON.stringify([...new FormData(frm)].filter(([k]) => k !== 'at')), first = read();
-  const go = g => { const v = [...new FormData(frm)], mz = F('mz')?.checked, dirty = read() !== first, was = JSON.stringify(gears());
-    g3Close(() => { gearForm(g, b.id); g3Close(() => { const now = () => g3On1({bed: b.id}, gBeds()), B = now(); if (!B) return; bedForm(B); for (const [k, x] of v) if (F(k) && k !== 'mz') F(k).value = x; if (F('mz')) F('mz').checked = mz; F('kind').onchange(); mw && F('mt').dispatchEvent(new Event('input', {bubbles: true})); const here = () => frm.querySelector('#b-gear')?.scrollIntoView({block: 'center'});
-      // the thing was saved: save the bed's own changes (mulch and so on) with it, as one step to undo
-      if (dirty && JSON.stringify(gears()) !== was) { const u = undoSnap, y = scrollY; frm.onsubmit({preventDefault() {}}); if (dlg.open) return; undoSnap = u; scrollTo(0, y); g3Close(() => { bedForm(now()); here(); toast('畝の変更と設置物を保存しました'); }); return; }
-      here(); }); }); dlg.close(); };
-  frm.querySelector('#b-ga').onclick = () => go(); box.querySelectorAll('[data-g3g]').forEach(e => e.onclick = () => go(gears().find(g => g.id === e.dataset.g3g)));
+// inside the bed screen: materials for the mulch
+function g3BedForm() {
+  const F = n => frm.elements[n], mw = frm.querySelector('#b-mw'); if (!mw) return;
+  const m = document.createElement('div'); m.id = 'b-mm'; m.className = 'g3m';
+  const up = () => { const mu = mulchOf(Object.fromEntries(new FormData(frm))); m.hidden = !mu; if (mu) m.innerHTML = g3MatHtml(g3MulchMats(mu, +F('w').value || 20, +F('h').value || 20)); }; mw.append(m); up(); for (const n of ['kind', 'w', 'h', 'mt', 'mn', 'mk', 'mj', 'mz']) F(n).addEventListener('input', up);
 }
-function gearForm(g, bed) {
-  const isNew = !g, beds = gBeds(); if (!beds.length) return toast('先に畝やプランターを追加してください', false); g = g ? {...g, bed: g3On1(g, beds)?.id || g.bed} : {kind: 'tunnelN', bed: bed || beds[0].id, plant: '', h: 60, from: fY > YEAR() ? fY + '-01-01' : todayS(), to: ''};
-  const val = x => x.bed + '|' + (x.plant || ''), ps = b => S.plants.filter(p => p.bed === b.id && p.area && (pVis(p) || p.id === g.plant)), has = beds.some(b => b.id === g.bed && (!g.plant || ps(b).some(p => p.id === g.plant))); // the place it has now always stays among the choices
-  open(`<h3>${isNew ? '設置する' : '設置しているもの'}</h3><label>場所<select name="at">${has ? '' : `<option value="${val(g)}" selected>${esc(g3Where(g) || '今の場所')}</option>`}${beds.map(b => `<optgroup label="${esc(b.name)}"><option value="${b.id}|"${val(g) === b.id + '|' ? ' selected' : ''}>${esc(b.name)}の全体</option>${ps(b).map(p => `<option value="${b.id}|${p.id}"${val(g) === b.id + '|' + p.id ? ' selected' : ''}>${esc(b.name)}の${esc(nameB(p))}の所だけ</option>`).join('')}</optgroup>`).join('')}</select></label>
+// inside the screen of a placed crop: what is set up on it, and what was left on its spot by the crop before. go(g) opens one (nothing = a new one)
+function g3PlantForm(p, go) {
+  const B = bedOf(p.bed), a = B && p.area && absA(B, p.area), gs = gears().filter(g => (!g.to || g.to > todayS() || g.wd) && (g.plants.includes(p.id) || a && !g.wu && !gLive(g).length && gWas(g).some(h => h.bed === p.bed && hit(a, h)))), box = frm.querySelector('#f-gear');
+  box.innerHTML = `<b>設置物</b>${gs.map(g => { const L = gLive(g).filter(x => x.id !== p.id); return g3GRow(g, !g.plants.includes(p.id) ? g3Where(g, false) + ' ・ ' : L.length ? gNames(L) + 'も一緒 ・ ' : ''); }).join('')}<button type="button" class="g3ad" id="f-ga">＋ トンネル・支柱・ネットを設置</button>`;
+  box.querySelector('#f-ga').onclick = () => go(); box.querySelectorAll('[data-g3g]').forEach(e => e.onclick = () => go(gears().find(g => g.id === e.dataset.g3g)));
+}
+// pid = the crop to start with
+function gearForm(g, pid) {
+  let sel;
+  const isNew = !g; g = g ? {...g} : {kind: 'tunnelN', plants: [], h: 60, from: fY > YEAR() ? fY + '-01-01' : todayS(), to: ''};
+  const L0 = gLive(g), beds = gBeds(), mine = L0[0] && bedOf(L0[0].bed); if (mine && !beds.includes(mine)) beds.push(mine); // the bed it has now always stays among the choices
+  const ps = b => S.plants.filter(p => p.bed === b.id && p.area && (pVis(p) || L0.includes(p) || p.id === pid)), one = id => S.plants.find(p => p.id === id), all = beds.flatMap(ps); if (isNew && !all.length) return toast('先に「野菜」で、野菜を畑に配置してください', false);
+  const at0 = L0.length ? (g.plants.includes(pid) ? pid : L0[0].id) : pid || (isNew ? all[0].id : ''), on = new Set(L0.map(p => p.id));
+  open(`<h3>${isNew ? '設置する' : '設置しているもの'}</h3><label>野菜<select name="at">${at0 && (L0.length || isNew) ? '' : `<option value="">${esc(g3Where(g))}</option>`}${beds.filter(b => ps(b).length).map(b => `<optgroup label="${esc(b.name)}">${ps(b).map(p => `<option value="${p.id}"${p.id === at0 ? ' selected' : ''}>${esc(nameB(p))}</option>`).join('')}</optgroup>`).join('')}</select></label>
   <div class="gk">${Object.entries(GEAR).map(([k, [n, , s]]) => `<label><input type="radio" name="kind" value="${k}"${k === g.kind ? ' checked' : ''}><b>${n}</b><small>${s}</small></label>`).join('')}</div>
+  <fieldset class="rt-bs" id="g-with"></fieldset>
   <label>高さ（cm）<input name="h" type="number" inputmode="numeric" min="20" max="300" step="5" value="${g.h}" required></label><div class="g3m" id="gm"></div>
   <div class="two"><label>設置する日<input name="from" type="date" value="${g.from}" required></label><label>片付ける日<input name="to" type="date" value="${g.to || ''}"></label></div><p class="hint" style="margin:0">先の日付にすると、その日の予定に出ます。片付ける日が決まっていなければ空欄にします。</p>${g.wu && g.from <= todayS() || g.wd && g.to <= todayS() ? '<p class="hint" style="margin:0">まだ「済」になっていない予定があります。終わっていれば「今日やること」の「済」を押すか、実際の日付に直してください。</p>' : ''}<div class="warn" id="gw"></div>${isNew ? '' : TB('g3del', 'trash', '削除', ' danger')}`,
-    fd => { const v = Object.fromEntries(fd), [b, p] = v.at.split('|'); if (v.to && v.to < v.from) { frm.querySelector('#gw').textContent = '片付ける日が、設置する日より前になっています。'; return false; } const o = {id: g.id || uid(), g: g.g || S.gid, bed: b, plant: p, ...(g.wu && v.from === g.from ? {wu: 1} : {}), ...(g.wd && v.to === g.to ? {wd: 1} : {}), kind: v.kind, h: Math.min(300, Math.max(20, +v.h || 60)), from: v.from, to: v.to}, y = scrollY; mutate(GEAR[v.kind][0] + (!isNew ? 'を直しました' : v.from > todayS() ? 'の設置を予定に入れました' : 'を設置しました'), () => { S.gear = [...gears().filter(x => x.id !== o.id), o]; }); scrollTo(0, y); },
-    () => { const F = frm.elements, cnt = id => { const p = S.plants.find(x => x.id === id); return p ? g3Row(arrP(p), 5, p.k).length : (g3Data().plants.find(x => x.id === id)?.pts.length || 0); }, mats = () => { const [b, p] = F.at.value.split('|'), B = bedOf(b), q = p && (S.plants.find(x => x.id === p)?.area || (S.past || []).find(x => x.id === p)), ids = p || !B ? [p] : ps(B).map(x => x.id); frm.querySelector('#gm').innerHTML = g3MatHtml(g3Mats(F.kind.value, q || B || {w: 100, h: 60}, Math.min(300, Math.max(20, +F.h.value || 60)), ids.reduce((n, id) => n + (id ? cnt(id) : 0), 0))); };
-      frm.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { F.h.value = GEAR[r.value][1]; mats(); }); F.at.onchange = F.h.oninput = mats; mats();
+    fd => { const v = Object.fromEntries(fd); if (v.to && v.to < v.from) { frm.querySelector('#gw').textContent = '片付ける日が、設置する日より前になっています。'; return false; }
+      const L = sel(), y = scrollY, o = {id: g.id || uid(), g: L.length ? bedOf(L[0].bed).g : g.g, plants: [...g.plants.filter(id => !one(id)), ...L.map(p => p.id)], ...(g.wu && v.from === g.from ? {wu: 1} : {}), ...(g.wd && v.to === g.to ? {wd: 1} : {}), kind: v.kind, h: Math.min(300, Math.max(20, +v.h || 60)), from: v.from, to: v.to};
+      mutate(GEAR[v.kind][0] + (!isNew ? 'を直しました' : v.from > todayS() ? 'の設置を予定に入れました' : 'を設置しました'), () => { S.gear = [...gears().filter(x => x.id !== o.id), o]; }); scrollTo(0, y); },
+    () => { const F = frm.elements, box = frm.querySelector('#g-with'), cnt = p => g3Row(arrP(p), 5, p.k).length;
+      const mates = () => { const p = one(F.at.value); return p && gCover(F.kind.value) ? S.plants.filter(q => q !== p && q.bed === p.bed && q.area && (pVis(q) || L0.includes(q)) && (L0.includes(q) || !hit(p.area, q.area))) : []; };
+      sel = () => { const p = one(F.at.value); return p ? [p, ...mates().filter(q => on.has(q.id))] : []; };
+      // what lies between two chosen crops is under the same cover
+      const fill = () => { let add = false; for (let go = true; go;) { go = false; const L = sel(); if (L.length > 1) for (const q of mates()) if (!on.has(q.id) && hit(gBox(L.map(x => x.area)), q.area) && !L.some(x => hit(x.area, q.area))) { on.add(q.id); go = add = true; break; } } return add; };
+      const mats = () => { const L = sel(), W = L.length ? L.map(p => p.area) : gWas(g); frm.querySelector('#gm').innerHTML = g3MatHtml(g3Mats(F.kind.value, gBox(W), Math.min(300, Math.max(20, +F.h.value || 60)), L.reduce((n, p) => n + cnt(p), 0))); };
+      const draw = () => { const M = mates(); fill(); box.hidden = !M.length; box.innerHTML = M.length ? `<legend>一緒に覆う野菜</legend>${M.map(q => `<label class="rt-b"><input type="checkbox" name="with" value="${q.id}"${on.has(q.id) ? ' checked' : ''}>${esc(nameB(q))}</label>`).join('')}` : ''; mats(); };
+      box.onchange = e => { const id = e.target.value; e.target.checked ? on.add(id) : on.delete(id); if (fill()) toast('間にある野菜も一緒に覆います', false); draw(); };
+      frm.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { F.h.value = GEAR[r.value][1]; draw(); }); F.at.onchange = draw; F.h.oninput = mats; draw();
       if (!isNew) frm.querySelector('#g3del').onclick = () => { const y = scrollY; mutate('設置の記録を削除しました', () => { S.gear = gears().filter(x => x.id !== g.id); }); scrollTo(0, y); dlg.close(); }; });
 }
 
@@ -1759,8 +1787,8 @@ function zooForm(name = 'トマト') {
   });
 }
 // a few things already set up in the sample, so there is something to see
-function g3Sample() { if (S.gear || !S.sample) return; const P = n => S.plants.find(p => CM[p.crop]?.b === n), Y = YEAR(), out = [], put = (n, kind, from) => { const p = P(n); if (p) out.push({id: uid(), g: bedOf(p.bed).g, bed: p.bed, plant: p.id, kind, h: GEAR[kind][1], from, to: ''}); }; put('キャベツ', 'tunnelN', Y + '-11-05'); put('ソラマメ', 'tunnelF', Y + '-12-10'); put('ブロッコリー', 'bird', Y + '-11-20');
-  for (const q of S.past || []) { const b = CM[q.crop]?.b, k = {トマト: 'poles', ミニトマト: 'poles', キュウリ: 'trellis', ゴーヤ: 'trellis', エンドウ: 'trellis', インゲン: 'gassho', ナス: 'poles'}[b]; if (k && q.from >= Y - 1 + '-10-01'&& q.to >= Y + '-01-01') out.push({id: uid(), g: q.g, bed: q.bed, plant: q.id, kind: k, h: GEAR[k][1], from: addD(q.from, 10), to: q.to}); }
+function g3Sample() { if (S.gear || !S.sample) return; const P = n => S.plants.find(p => CM[p.crop]?.b === n), Y = YEAR(), out = [], put = (n, kind, from) => { const p = P(n); if (p) out.push({id: uid(), g: bedOf(p.bed).g, plants: [p.id], kind, h: GEAR[kind][1], from, to: ''}); }; put('キャベツ', 'tunnelN', Y + '-11-05'); put('ソラマメ', 'tunnelF', Y + '-12-10'); put('ブロッコリー', 'bird', Y + '-11-20');
+  for (const q of S.past || []) { const b = CM[q.crop]?.b, k = {トマト: 'poles', ミニトマト: 'poles', キュウリ: 'trellis', ゴーヤ: 'trellis', エンドウ: 'trellis', インゲン: 'gassho', ナス: 'poles'}[b]; if (k && q.from >= Y - 1 + '-10-01'&& q.to >= Y + '-01-01') out.push({id: uid(), g: q.g, plants: [q.id], kind: k, h: GEAR[k][1], from: addD(q.from, 10), to: q.to}); }
   S.gear = out; }
 
 // ---- 画面：記録
@@ -2805,10 +2833,10 @@ document.getElementById('nav').addEventListener('click',e=>{const v=e.target.clo
 
 // ---- 確認の小窓（ブラウザ標準の confirm・prompt の代わり。アプリ内のブラウザなど、標準の確認を出せない環境でも使えるように）
 // 選んだ結果を Promise で返す：入力なしなら true / false、入力あり（input に初期値）なら文字列 / null（キャンセル）。ほかのダイアログの上に重ねて出せる
-function askBox(msg,{ok='OK',cancel='キャンセル',input=null,danger=false,only=false,alt='',warm=false}={}){return new Promise(res=>{
+function askBox(msg,{ok='OK',cancel='キャンセル',input=null,danger=false,only=false,alt='',altSoft=false,warm=false}={}){return new Promise(res=>{
  const d=document.createElement('dialog');d.className='askbox'+(warm?' warm':'');
  // 文字を入れるときはキーボードで下が隠れるので、ボタンを入力欄より上に置く
- const okB=`<button value="ok" class="primary${danger?' dng':''}">${esc(ok)}</button>`,noB=only?'':`<button value="no" class="ghost">${esc(cancel)}</button>`,row=alt?`<div class="row alt">${okB}<button value="alt" class="ghost danger">${esc(alt)}</button>${noB}</div>`:`<div class="row">${noB}${okB}</div>`;
+ const okB=`<button value="ok" class="primary${danger?' dng':''}">${esc(ok)}</button>`,noB=only?'':`<button value="no" class="ghost">${esc(cancel)}</button>`,row=alt?`<div class="row alt">${okB}<button value="alt" class="ghost${altSoft?'':' danger'}">${esc(alt)}</button>${noB}</div>`:`<div class="row">${noB}${okB}</div>`;
  d.innerHTML=`<form method="dialog" autocomplete="off"><p>${esc(msg)}</p>${input!=null?row+'<textarea rows="2"></textarea>':row}</form>`;
  const ta=d.querySelector('textarea');if(ta)ta.value=input;
  d.addEventListener('close',()=>{const yes=d.returnValue==='ok'||(d.returnValue==='alt'&&'alt');d.remove();bgLock();res(ta?(yes?ta.value:null):yes)},{once:true});
@@ -3033,7 +3061,7 @@ function planOpts(crop,sel,self){const L=links(),y0=r=>r.y===fY?0:1;
   return `<option value="${r.id}"${r.id===sel?' selected':''}>${esc(nm)}（${esc(whenText(r).text)}）${u&&u.id!==self?' ※栽培中':r.done?r.quit?' ※中止':' ※完了':''}</option>`}).join('')}
 function plantForm(p,bedId,area,pre={}){
  const isNew=!p,b=bedOf(p?.bed||bedId),c0=CM[p?.crop||pre.crop];// 新しく植えるときは空欄から
- p=p||{crop:c0?.n||'',name:'',planted:fDay(),bed:bedId};let goPlan=false;
+ p=p||{crop:c0?.n||'',name:'',planted:fDay(),bed:bedId};let goPlan=false,goGear=null;
  const L0=links(),firstPlan=c=>{const f=S.plans.filter(r=>r.crop===c&&!r.done&&!L0.byPlan[r.id]);return(f.find(r=>r.y===fY)||f[0])?.id||'-'};// 見ている年の計画を先に
  const plan0=isNew?(pre.plan||firstPlan(p.crop)):(p.plan||L0.byPlant[p.id]||'-');
  // 計画から配置するときは「まだ植えていない（配置だけ）」で始め、日付は計画の種まき・植え付けの時期にする（「畑」の植えた・まいたから来たときは植えたものとする）
@@ -3055,7 +3083,7 @@ function plantForm(p,bedId,area,pre={}){
   <div class="plan"><b id="f-area"></b><div id="f-hole" class="mul"><div><span class="hint">使う条</span><div class="pft pe-st" id="f-hr" role="group" aria-label="使う条"></div></div><div><span class="hint">植える穴</span><div class="pft pe-st" id="f-hs" role="group" aria-label="植える穴"></div></div></div><div class="pft pe-st" id="f-zz" role="group" aria-label="並べ方"><button type="button" class="chip" data-zz="0">まっすぐ</button><button type="button" class="chip" data-zz="1">ジグザグ（千鳥）</button></div><div class="cands" id="f-cands"></div>
    <div class="two" id="f-kj"><label id="f-kl">株間（cm）<input id="f-k" type="number" min="3" step="1"></label><label>条間（cm）<input id="f-j" type="number" min="5" step="1"></label></div>
    <svg id="f-pv" role="img" aria-label="植え付けのイメージ（緑の丸で範囲の大きさ、範囲をなぞって場所を変えられます）"></svg><p class="hint" style="margin:0">図の緑の丸を引くと範囲の大きさが、範囲をなぞると場所が変わります。</p><p class="hint" id="f-sum" style="margin:0"></p><p class="hint" id="f-nx" style="margin:0" hidden></p></div>
-  <div class="warn" id="rw"></div>
+  ${isNew?'':'<div class="g3g" id="f-gear"></div>'}<div class="warn" id="rw"></div>
   ${TB('f-goplan','plan','計画')}${isNew?'':p.pend?TB('f-unplace','reset','配置を取り消す'):TB('f-log','pen','記録')+TB('f-end','end','完了')+(picked(p)?'':TB('f-quit','stop','中止'))}`,
  fd=>{const rw=frm.querySelector('#rw');
   if(!fd.get('crop')){rw.textContent='野菜を選んでください（栽培計画から選ぶこともできます）。';rw.scrollIntoView({block:'center'});return false}
@@ -3067,13 +3095,16 @@ function plantForm(p,bedId,area,pre={}){
   o.noplan=!!o.noplan||undefined;if(o.noplan)o.plan='-';
   if(sp.hole&&!cntP({...sp,bed:o.bed},A)){rw.textContent='この範囲には穴がありません。範囲を広げるか、動かしてください。';rw.scrollIntoView({block:'center'});return false}
   Object.assign(o,{area:A,k:sp.k,j:sp.j,row:sp.row,zz:!sp.row&&!!sp.zz||undefined,hole:sp.hole,count:cntP({...sp,bed:o.bed},A)});
-  let nid=null;mutate(isNew?nameB(o)+(pend?'を配置しました（未着手）':'を植えました'):'更新しました',()=>{if(isNew){const np={id:uid(),...o,...(pend?{pend:true}:{})};nid=np.id;S.plants.push(np);if(!pend)setStart(np,np.planted);if(!pVis(np))fY=parse(np.planted).getFullYear()}/* 見ている年に出ない日付なら、その年の見取り図へ */else{const x=S.plants.find(x=>x.id===p.id);if(x.crop!==o.crop)for(const l of S.logs)if(l.ref===x.id)l.crop=o.crop;Object.assign(x,o);if(!pend){delete x.pend;setStart(x,o.planted)}else if(!x.pend){x.pend=true;S.logs=S.logs.filter(l=>!(l.ref===x.id&&isStart(l)))}/* まだ植えていないに戻したら、植えた記録も消す */}
+  let nid=null;mutate(goGear?'':isNew?nameB(o)+(pend?'を配置しました（未着手）':'を植えました'):'更新しました',()=>{if(isNew){const np={id:uid(),...o,...(pend?{pend:true}:{})};nid=np.id;S.plants.push(np);if(!pend)setStart(np,np.planted);if(!pVis(np))fY=parse(np.planted).getFullYear()}/* 見ている年に出ない日付なら、その年の見取り図へ */else{const x=S.plants.find(x=>x.id===p.id);if(x.crop!==o.crop)for(const l of S.logs)if(l.ref===x.id)l.crop=o.crop;Object.assign(x,o);if(!pend){delete x.pend;setStart(x,o.planted)}else if(!x.pend){x.pend=true;S.logs=S.logs.filter(l=>!(l.ref===x.id&&isStart(l)))}/* まだ植えていないに戻したら、植えた記録も消す */}
    const x=S.plants.find(x=>x.id===(isNew?S.plants[S.plants.length-1].id:p.id)),r=planOf(x);x.name=nameOk(String(x.name||'').trim(),x.crop);if(r)r.name=x.name;nameFill(x.id,isNew&&!r)});
+  // 設置物から：保存したうえで設置の画面を開き、閉じたらこの画面に戻る（「元に戻す」は、まとめて戻す）
+  if(goGear){const g=goGear.g,u=undoSnap,w=()=>JSON.stringify(gears()),was=w();goGear=null;setTimeout(()=>{gearForm(g,p.id);g3Close(()=>{if(w()!==was)undoSnap=u;const x=S.plants.find(q=>q.id===p.id);if(x){plantForm(x);frm.querySelector('#f-gear').scrollIntoView({block:'center'})}})},80);return}
   // 「計画」のアイコンから：保存したうえで、その野菜の栽培計画を開く
   const id=nid||p.id;if(goPlan){goPlan=false;setTimeout(()=>{const x=S.plants.find(q=>q.id===id);if(!x)return;const r=planOf(x);planForm(r?{r}:{crop:x.crop,link:id})},80)}
   // 未計画のまま新しく配置したら、次にすることを案内する（「計画なしで栽培」なら出さない）
   else if(nid&&!o.noplan&&!links().byPlant[nid])setTimeout(async()=>{await askBox('次は栽培計画を立てましょう（カレンダーから設定できます）。',{ok:'確認',only:true,warm:true});toast(nameB(o)+(pend?'を配置しました（未着手）':'を植えました'))},80)},// 品種・呼び名は、結びついた栽培計画と同じにする
  ()=>{frm.querySelector('#f-goplan').onclick=()=>{goPlan=true;frm.requestSubmit(frm.querySelector('.primary[value=ok]'));setTimeout(()=>goPlan=false,60)};
+  if(!isNew)g3PlantForm(p,g=>{goGear={g};frm.requestSubmit(frm.querySelector('.primary[value=ok]'));setTimeout(()=>goGear=null,60)});
   const np=frm.querySelector('#f-noplan');np.onchange=()=>{const s=frm.querySelector('#f-plan');s.disabled=np.checked;if(np.checked&&s.value!=='-'){s.value='-';s.dispatchEvent(new Event('change'))}};
   frm.querySelector('#f-plan').addEventListener('change',e=>{const c=frm.querySelector('#f-crop'),r=S.plans.find(x=>x.id===e.target.value);if(c.value||!r)return;// 野菜が空欄のまま計画を選んだ：野菜を計画に合わせる
    c.value=c.dataset.prev=r.crop;sp={...spOf(r.crop),zz:sp.zz};e.target.innerHTML=planOpts(r.crop,r.id,p.id)});
@@ -3255,7 +3286,7 @@ function removeForm(b){
   <div id="rm-i" class="bk"></div>`,
  ()=>{if(o.err)return false;mutate(b.name+(o.keep.length?'の一部を撤去しました':'を撤去しました'),()=>{
    if(!o.keep.length)return bedDrop(bedOf(b.id));
-   for(const p of o.end)endCrop(p,todayS(),{why:'畝の撤去'});
+   for(const p of o.end)endCrop(p,todayS(),{why:'畝の撤去',gone:true});
    S.plants=S.plants.filter(p=>!o.drop.some(q=>q.id===p.id));splitBed(bedOf(b.id),hz,o.keep,nms())})},
  ()=>{const pr=frm.querySelector('.primary');pr.querySelector('span').textContent='撤去する';
   const up=()=>{o=os[+(frm.elements.rm?.value||0)];pr.hidden=!!o.err;
@@ -3307,7 +3338,7 @@ function bedForm(b){
    pv.setAttribute('viewBox',`0 0 ${L} ${D}`);pv.innerHTML=`<rect width="${L}" height="${D}" fill="var(--mulch)"/>`+holeDots({...T,w:L,h:D});
    frm.querySelector('#b-mi').innerHTML=bad?'<span class="late">この条数と条間では、畝の幅に収まりません。</span>':`マルチの袋に書いてある数字を入れてください。${lk?'植えてある野菜の株数は、穴に合わせて数え直します。':''}`};
   if(mw)mw.oninput=mup;
-  let szT=false;/* 大きさを自分で入れたか */wi.oninput=hi.oninput=()=>{szT=true;upd();mup()};ks.onchange=()=>{if(isNew&&!szT){wi.value=ks.value==='round'?30:65;hi.value=23}if(!lk&&ks.value==='plot')for(const e of[wi,hi])e.value=Math.max(20,sn(+e.value||90));goSet();upd();mup()};goSet();upd();mup();g3BedForm(isNew?null:b);
+  let szT=false;/* 大きさを自分で入れたか */wi.oninput=hi.oninput=()=>{szT=true;upd();mup()};ks.onchange=()=>{if(isNew&&!szT){wi.value=ks.value==='round'?30:65;hi.value=23}if(!lk&&ks.value==='plot')for(const e of[wi,hi])e.value=Math.max(20,sn(+e.value||90));goSet();upd();mup()};goSet();upd();mup();g3BedForm();
   if(isNew||lkm)return;
   frm.querySelector('#b-copy').onclick=()=>{dlg.close();bedCopyForm(bedOf(b.id))};
   frm.querySelector('#b-del').onclick=()=>{dlg.close();const B=bedOf(b.id);if(bedLive(B).length)removeForm(B);else mutate(B.name+'を撤去しました',()=>bedDrop(B))};// 野菜がなければ、すぐ撤去（「元に戻す」で戻せる）
@@ -3840,7 +3871,7 @@ function bkClean(o){const FREE=new Set(['name','text','title','why','use','bn'])
  o=cl(o);const day=d=>/^\d{4}-\d\d-\d\d$/.test(d||''),A=(k,f=()=>true)=>o[k]=(Array.isArray(o[k])?o[k]:[]).filter(x=>x&&typeof x==='object'&&f(x)),num=(x,...k)=>k.every(k=>Number.isFinite(x[k]));
  A('gardens',g=>g.id&&num(g,'w','h'));A('beds',b=>b.id&&num(b,'x','y','w','h'));A('plants',p=>p.id&&p.crop&&day(p.planted)&&o.beds.some(b=>b.id===p.bed));A('past',h=>h.id&&h.crop&&day(h.from)&&day(h.to));A('logs',l=>l.id&&TYPES[l.type]&&day(l.date));A('tasks',k=>k.id&&day(k.due));A('plans',r=>r.id&&r.crop);A('routines',r=>r.id&&day(r.start));
  for(const k of['snaps','gear','bedLog','bedWait','custom','favs','rolled'])if(o[k]&&!Array.isArray(o[k]))delete o[k];
- if(o.gear)o.gear=o.gear.filter(g=>g&&GEAR[g.kind]);
+ if(o.gear)o.gear=o.gear.filter(g=>g&&GEAR[g.kind]&&Array.isArray(g.plants)&&day(g.from));
  if(o.loc&&!num(o.loc,'lat','lon'))delete o.loc;for(const l of o.logs)l.text=String(l.text??'');return o}
 async function backupIn(file){
  let rec,Z=[];
@@ -3945,7 +3976,7 @@ view.addEventListener('click',e=>{
  else if(el=q('[data-myrv]')){const n=el.dataset.myrv;mutate(`${n}を元の目安に戻しました`,()=>{delete S.my[n];stdClear()})}
  else if(el=q('[data-my]'))myForm(el.dataset.my);
 });
-if(!loadedOK)g3Sample();render();g3Track();
+if(S.gear?.some(g=>!g.plants)){delete S.gear;g3Sample();S.gear??=[];g3Sync()}/* 畝に付けていたころの設置物は引き継がない */if(!loadedOK)g3Sample();render();g3Track();
 // 開いたまま日が変わった時と、ほかの画面で記録が変わった時に、描き直す（何か書いている途中なら、閉じた後で）
 let DAY=todayS();
 const dayTick=()=>{if(document.hidden||document.querySelector('dialog[open]'))return;let r=pull();const t=todayS();
