@@ -1284,8 +1284,8 @@ function fzBind(svg,G,ed){FZA?.abort();FZA=new AbortController();
   svg.addEventListener('click',e=>{if(moved){moved=false;e.stopImmediatePropagation()}},true)}
  new ResizeObserver(draw).observe(svg);draw();return{pan}}
 const putPre=()=>{const r=putP&&S.plans.find(r=>r.id===putP.id);return r?{crop:r.crop,plan:r.id,go:putP.go}:{}};
-// 計画から植える日：計画の種まき・植え付けの予定日（今日より前なら今日）
-const plDay=r=>{const k=r?.p.length?'p':'s';if(r?.[k]?.[0]==null)return null;const d=planDay(r,k,todayS());return d<todayS()?fDay():d};
+// 計画から植える日：計画の種まき・植え付けの予定日。過ぎていてもそのまま（配置しただけで予定を動かさない）。先の年の見取り図で前の年の計画を置く時だけ、その年の日にする
+const plDay=r=>{const k=r?.p.length?'p':'s';if(r?.[k]?.[0]==null)return null;const d=planDay(r,k);return fY>YEAR()&&d<todayS()?fDay():d};
 // 場所を決めている計画を、作付けの形で（なければ null）
 const putMe=()=>{const r=putP&&S.plans.find(r=>r.id===putP.id);return r?{crop:r.crop,planted:putP.go?todayS():plDay(r)||fDay(),pend:!putP.go,_r:r}:null};
 function bindMap(){
@@ -1543,7 +1543,7 @@ function g3Data() {
   const D = g3D(), now = D === todayS(), G = S.garden, news = now ? mapNews() : {}, plants = [], lay = g3Beds(D), top = b => b?.kind === 'pot' ? 22 : 16; let beds = lay;
   const on = (a, L = beds) => { const x = a.x + a.w / 2, y = a.y + a.h / 2; return L.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); };
   const add = (q, ar, a, x = {}) => { const g = {...g3Grow(q, D), ...x}; plants.push({id: q.id, name: nameB(q), full: q.crop, nm: q.name || '', bed: q.bed, area: a, pts: g3Row(ar, g.stage, q.k).map(([u, v]) => [a.x + u, a.y + v]), ...g}); };
-  for (const p of S.plants) { const b = lay.find(b => b.id === p.bed) || bedOf(p.bed), g = bedOf(p.bed)?.g; if (!b || g !== S.gid || !p.area) continue; const same = S.plants.filter(q => q !== p && q.bed === p.bed && q.area && hit(p.area, q.area)), pend = now && p.pend && pVis(p, YEAR()) && !same.some(q => q.planted < p.planted); /* a crop that follows another on the same spot shows from its own day, and the one before it is gone by then */ if (D < p.planted && !pend) continue; if (now && p.pend && !pend || !now && D > todayS() && same.some(q => q.planted > p.planted && q.planted <= D)) continue; if (D > todayS() && g3Gone(p, D)) continue; const n = news[p.id], q = {id: p.id, crop: p.crop, name: p.name, bed: p.bed, from: p.planted, k: p.k, kind: startKind(p)}; add(q, arrP(p), absA(b, p.area), pend ? {pend: true, stage: 2, scale: 1} : {marks: n && [n.job && {k: 'job', label: label(p) + '：やることがあります', html: '<b>！</b>'}, n.hv && {k: 'hv', label: label(p) + '：収穫できます', html: vegPic(p.crop)}].filter(Boolean)}); }
+  for (const p of S.plants) { const b = lay.find(b => b.id === p.bed) || bedOf(p.bed), g = bedOf(p.bed)?.g; if (!b || g !== S.gid || !p.area) continue; if (p.pend && D < todayS()) continue; /* not planted yet: never shown on past days, even when its planned day has gone by */ const same = S.plants.filter(q => q !== p && q.bed === p.bed && q.area && hit(p.area, q.area)), pend = now && p.pend && pVis(p, YEAR()) && !same.some(q => q.planted < p.planted); /* a crop that follows another on the same spot shows from its own day, and the one before it is gone by then */ if (D < p.planted && !pend) continue; if (now && p.pend && !pend || !now && D > todayS() && same.some(q => q.planted > p.planted && q.planted <= D)) continue; if (D > todayS() && g3Gone(p, D)) continue; const n = news[p.id], q = {id: p.id, crop: p.crop, name: p.name, bed: p.bed, from: p.planted, k: p.k, kind: startKind(p)}; add(q, arrP(p), absA(b, p.area), pend ? {pend: true, stage: 2, scale: 1} : {marks: n && [n.job && {k: 'job', label: label(p) + '：やることがあります', html: '<b>！</b>'}, n.hv && {k: 'hv', label: label(p) + '：収穫できます', html: vegPic(p.crop)}].filter(Boolean)}); }
   for (const q of S.past || []) if (q.g === S.gid && q.from <= D && D < q.to) { const sp = spOf(q.crop) || {k: 40, j: 40}; add({id: q.id, crop: q.crop, name: q.name, bed: q.bed, from: q.from, to: q.to, k: sp.k, kind: defStyle(CM[q.crop] || CROPS[0]) === 'direct' ? 'sow' : 'plant'}, arrange(q.w, q.h, sp.k, sp.j, sp.row), {x: q.x, y: q.y, w: q.w, h: q.h}); }
   // a crop from before the noting began, on a bed that is gone: draw soil where it grew, in place of empty beds that came later
   const lost = {}; for (const p of plants) if (!on(p.area)) { const o = lost[p.bed], a = p.area; lost[p.bed] = o ? {...o, x: Math.min(o.x, a.x), y: Math.min(o.y, a.y), w: Math.max(o.x + o.w, a.x + a.w) - Math.min(o.x, a.x), h: Math.max(o.y + o.h, a.y + a.h) - Math.min(o.y, a.y)} : {id: 'was' + p.bed, name: '', kind: 'plot', ...a}; }
@@ -3021,7 +3021,7 @@ function plantForm(p,bedId,area,pre={}){
  // 計画から配置するときは「まだ植えていない（配置だけ）」で始め、日付は計画の種まき・植え付けの時期にする（「畑」の植えた・まいたから来たときは植えたものとする）
  // 新しく配置するときは、いつも「まだ植えていない（配置だけ）」で始める（本当に植えたら「今日やること」の済、またはチェックを外す）。「畑」の植えた・まいたから来たときだけ植えたものとする
  const pend0=isNew?!pre.go:!!p.pend;
- // 予定日：計画があれば計画の種まき・植え付けの時期、なければ見ている年の目安の時期。今日より前なら今日
+ // 予定日：計画があれば計画の種まき・植え付けの日（過ぎていてもそのまま）。計画がなければ見ている年の目安の時期で、今日より前なら今日
  const planDate=id=>plDay(S.plans.find(x=>x.id===id));
  const stdDate=crop=>{const c=CM[crop];if(!c)return fDay();const r=stdPick(c,undefined,fY),k=r.p.length?'p':'s',a=r[k][0];if(a==null)return fDay();const dd=planDay(r,k,todayS());return dd<todayS()?fDay():dd};
  if(isNew&&pend0)p.planted=(plan0!=='-'&&planDate(plan0))||stdDate(p.crop);
