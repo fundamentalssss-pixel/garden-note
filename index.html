@@ -143,6 +143,12 @@ button.task{width:100%;color:inherit;font:inherit;text-align:left;cursor:pointer
 .pft .chip[aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--on);font-weight:700}
 .pe-ib.fav[aria-pressed=true]{color:#b88a00;background:#fff6d6}.pe-ib.fav[aria-pressed=true] svg{fill:#f2c200}
 .pe-top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}.pe-top>label{flex:1 1 150px}
+.pe-top>label{min-width:0}.pe-top .cp-in{text-overflow:ellipsis}
+/* 野菜の欄と育て方のボタンを1行に収める：ボタンは3つをつなげ、「苗植え付け」は中で2段にする */
+.pe-top:has(#pl-st){flex-wrap:nowrap;gap:8px}.pe-top #pl-st{flex:none;gap:0;height:48px;border:1px solid var(--line);border-radius:12px;overflow:hidden}#pl-st .chip{width:48px;min-height:0;height:100%;padding:0 2px;border:0;border-radius:0;font-size:13px;line-height:1.25;word-break:keep-all}#pl-st .chip+.chip{border-left:1px solid var(--line)}.pe-top:has(#pl-st) .cp-in{padding-left:10px;padding-right:6px}
+/* 1行に入らない野菜の名前は、欄に触れていない間だけ、名前と作型の2段で重ねて見せる（欄の字は16px未満にできないため） */
+.cp-2{position:absolute;inset:0;padding:0 4px 0 11px;display:flex;flex-direction:column;justify-content:center;font-size:14px;line-height:1.3;white-space:nowrap;color:var(--ink);pointer-events:none}.cp-in:focus~.cp-2,.cp:not(.cut) .cp-2{display:none}.cp-in:disabled~.cp-2{opacity:.6}.cut>.cp-in:not(:focus){color:transparent;-webkit-text-fill-color:transparent}
+#frm:has(.pe-co[data-g="2"]) #pl-st{flex:1}#frm:has(.pe-co[data-g="2"]) #pl-st .chip{flex:1;font-size:15px}
 .pe-st{flex:none;flex-wrap:nowrap}.pe-st .chip{--c:var(--leaf);padding:0 12px}.pe-st .chip:disabled{opacity:.35;cursor:not-allowed}
 .pe-off{color:var(--mute)}
 .cp{position:relative;display:block}.cp-in{width:100%}
@@ -2463,7 +2469,10 @@ function planFormMain(o={}){
    if(gs===2&&gHand&&on.length>1){const a=pl[on[0][0]][0],g=ed.querySelectorAll('.pe-g')[a>=36?1:0];ed.insertAdjacentHTML('beforeend',`<svg class="pe-hand" viewBox="0 0 24 24" aria-hidden="true" style="left:${((a%36)+.5)/.36}%;top:${g.offsetTop-ed.offsetTop*(ed.offsetParent===g.offsetParent)}px"><path d="${HAND}" fill="#fff" stroke="#33291c" stroke-width="1.2" stroke-linejoin="round"/></svg>`)}};
   const gGo=n=>{gs=n;draw();dlg.scrollTop=0;if(n===3)dlg.scrollTop=dt.getBoundingClientRect().top-frm.querySelector('.pe-hd').getBoundingClientRect().bottom-10};
   if(gs)frm.querySelector('#pl-co').onclick=e=>{const b=e.target.closest('[data-pg]');if(!b)return;if(b.dataset.pg==='3'){if(planBad())return;if(!pl.s.length&&!pl.p.length)return toast('種まきか植え付けの時期を、「＋」のボタンで置いてください。',false)}gGo(+b.dataset.pg)};
-  const draw=()=>{const et=!!CM[crop].etc;fb.hidden=et;frm.querySelector('#pl-nl').textContent=et?'野菜の名前':'品種・呼び名（任意）';ni.placeholder=et?'例：ルバーブ':nmHint();favShow();const og=ed.querySelector('#pl-hg');if(og)helpG=!og.hidden;// 時期の決め方の説明は、描き直しても開いたまま（外をタップすると閉じる）
+  // 長い名前は「ダイコン」「（夏・秋まき）」の2段に
+  const nm2=()=>{const cp=cs.closest('.cp'),[a,b]=cs.value.split(/(?=（)/);let e=cp.querySelector('.cp-2');if(!e){e=document.createElement('span');e.className='cp-2';e.setAttribute('aria-hidden','true');cp.append(e)}
+   e.innerHTML=b?`<span>${esc(a)}</span><span>${esc(b)}</span>`:'';cp.classList.toggle('cut',!!b)};
+  const draw=()=>{nm2();const et=!!CM[crop].etc;fb.hidden=et;frm.querySelector('#pl-nl').textContent=et?'野菜の名前':'品種・呼び名（任意）';ni.placeholder=et?'例：ルバーブ':nmHint();favShow();const og=ed.querySelector('#pl-hg');if(og)helpG=!og.hidden;// 時期の決め方の説明は、描き直しても開いたまま（外をタップすると閉じる）
 const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k=>cj[k].includes(j));return ks.length?`<span class="bd bdc">${ks.map(k=>`<u class="${k}"></u>`).join("")}</span>`:""},nA=nowAbs(pl),oth=S.plans.filter(r=>r.crop===crop&&r.id!==o.r?.id),oj=new Set(oth.flatMap(r=>planJs(r).map(j=>j+36*(r.y-pl.y))));
    const hp=hRun(CM[crop],pl.h[0]);
    const row=yi=>`<div class="pe-g${yi&&!two?' off':''}" data-yr="${yi}"${yi&&!two?' title="冬越しのない野菜は次の年に計画を置けません"':''}><em class="pe-yl">${pl.y+yi}</em>${Array.from({length:36},(_,j)=>{const a=j+36*yi,mk=ACT.filter(([k])=>pl[k][0]===a);
@@ -2476,7 +2485,7 @@ const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k
    // 目安の間隔は、いまの種まき（植え付け）の位置での値（時期で変わる）。印がなければ目安の真ん中で
    const at=k=>pl[k].length?pl[k][0]:(pick(stdJ(c)[k])[0]??0),gP=g.P(at('s')),gG=g.G(pl.st==='nursery'&&gP!=null&&!pl.p.length?at('s')+gP:at('p')),gH=g.H(at('s')),vr=varies(c,pl.st),hk=hKey(c,pl.st);
    const noStd=hk==='s'?gH==null||pl.st==='nursery'&&gP==null:pl.st==='nursery'?gP==null||gG==null:gG==null;
-   frm.querySelector('#pl-st').innerHTML=STYLES.map(([k,n])=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${pl.st===k}"${pl.st===k||okStyle(c,k)&&!lock&&!sown&&!(pin&&(pin.k==='s'||k==='direct'))?'':' disabled'}>${n}</button>`).join('');
+   frm.querySelector('#pl-st').innerHTML=STYLES.map(([k,n])=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${pl.st===k}"${pl.st===k||okStyle(c,k)&&!lock&&!sown&&!(pin&&(pin.k==='s'||k==='direct'))?'':' disabled'}>${n.replace('植え付け','植え<wbr>付け')}</button>`).join('');
    const dd=[pl.st==='nursery'?(gP!=null?`育苗 約${jDays(gP)}日`:'育苗の目安の日数はありません'):'',
     hk==='s'?(gH!=null?`栽培${c.mh?'（収穫の始めまで）':''} 約${jDays(gH)}日`:'栽培の目安の日数はありません'):(gG!=null?`栽培${c.mh?'（収穫の始めまで）':''} 約${jDays(gG)}日`:'栽培の目安の日数はありません')].filter(Boolean);
    const stdD=`目安の期間（この時期の場合）：${dd.join('・')}（時期の目安から割り出した値です。${vr?`この野菜は${hk==='s'?'種まき':'植え付け'}が遅いほど長くかかります。`:''}品種や年の天候で前後します）`;
