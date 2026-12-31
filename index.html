@@ -2244,6 +2244,16 @@ function bands(sd){const has=(k,j)=>sd[k].includes((j+36)%36),set=j=>ACT.map(a=>
   // 重なりの中だけにある作業は、ほかが細くなるなら太く、ほかが太くなるなら細く、どちらでもなければ真ん中で太く
   return C.map((k,i)=>{const d=D[i]||(D.includes(-1)?1:D.includes(1)?-1:3);
    return[k,d===-1?n-b:d===1?b+1:d===2?Math.max(n-b,b+1):Math.min(n-b,b+1)]})})}
+// 冬越しする野菜の計画画面（2年分の段）で、この計画の1回の栽培で使う帯だけを選ぶ。返り値は {作業:見せる通しの旬の集まり}
+// 始めの作業（種まき。苗植え付けなら植え付け）は1年目に始まる帯だけ、後の作業は前の作業の後に来る最初の帯だけ。印のある帯は必ず見せる（1月に植える計画など）
+function cycJ(c,pl){const sd=stdJ(c),cj=condJ(c),run={},on={s:new Set(),p:new Set(),h:new Set()};
+ for(const k of KS){const J=new Set([...sd[k],...cj[k]]),R=run[k]=[];if(!J.size)continue;const has=a=>J.has(((a%36)+36)%36);if(J.size===36){R.push([0,71]);continue}
+  for(let a=-36;a<72;a++)if(has(a)&&!has(a-1)){let e=a;while(has(e+1))e++;R.push([a,e])}}
+ const mk=k=>run[k].filter(([a,e])=>pl[k][0]>=a&&pl[k][0]<=e),uniq=L=>[...new Set(L)],next=(k,P)=>uniq([...P.map(q=>run[k].find(x=>x[0]>=q[0])).filter(Boolean),...mk(k)]);
+ const F=run.p.length&&(pl.st==='seedling'||!run.s.length)?'p':'s',A=uniq([...run[F].filter(x=>x[0]>=0&&x[0]<36),...mk(F)]),P=F==='p'?A:next('p',A),
+  H=next('h',pl.st==='direct'||!P.length?A:P),B=F==='s'?A:run.s.filter(x=>x[0]>=0&&A.some(q=>x[0]<=q[0]&&!run.s.some(y=>y[0]>x[0]&&y[0]<=q[0]))),lo=Math.min(...[...A,...B].map(x=>x[0]),...KS.filter(k=>pl[k].length).map(k=>pl[k][0]));
+ for(const[k,L]of[['s',B],['p',P],['h',H]])for(const[a,e]of L)for(let i=Math.max(a,lo,0);i<=Math.min(e,71);i++)on[k].add(i);
+ return on}
 const bandHtml=bs=>bs.length?`<span class="bd">${bs.map(([k,w])=>`<u class="${k}" style="flex:${w}"></u>`).join('')}</span>`:'';
 // 栽培計画は「行」の並び：S.plans=[{id,crop,st,name,y,s,p,h,ack,d,done}]。d＝自分で選んだ種まき・植え付けの予定日（なければ planDay が決める）。同じ野菜でも時期をずらして何行でも持てる
 // s・p・h はそれぞれ通しの旬1つ（[j]、0〜71）か未設定（[]）。y は始まりの年（上の normPl を参照）
@@ -2473,10 +2483,10 @@ function planFormMain(o={}){
   const nm2=()=>{const cp=cs.closest('.cp'),[a,b]=cs.value.split(/(?=（)/);let e=cp.querySelector('.cp-2');if(!e){e=document.createElement('span');e.className='cp-2';e.setAttribute('aria-hidden','true');cp.append(e)}
    e.innerHTML=b?`<span>${esc(a)}</span><span>${esc(b)}</span>`:'';cp.classList.toggle('cut',!!b)};
   const draw=()=>{nm2();const et=!!CM[crop].etc;fb.hidden=et;frm.querySelector('#pl-nl').textContent=et?'野菜の名前':'品種・呼び名（任意）';ni.placeholder=et?'例：ルバーブ':nmHint();favShow();const og=ed.querySelector('#pl-hg');if(og)helpG=!og.hidden;// 時期の決め方の説明は、描き直しても開いたまま（外をタップすると閉じる）
-const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k=>cj[k].includes(j));return ks.length?`<span class="bd bdc">${ks.map(k=>`<u class="${k}"></u>`).join("")}</span>`:""},nA=nowAbs(pl),oth=S.plans.filter(r=>r.crop===crop&&r.id!==o.r?.id),oj=new Set(oth.flatMap(r=>planJs(r).map(j=>j+36*(r.y-pl.y))));
+const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cy=two&&!et?cycJ(CM[crop],pl):null,cHtml=(j,a)=>{const ks=KS.filter(k=>cj[k].includes(j)&&(!cy||cy[k].has(a)));return ks.length?`<span class="bd bdc">${ks.map(k=>`<u class="${k}"></u>`).join("")}</span>`:""},nA=nowAbs(pl),oth=S.plans.filter(r=>r.crop===crop&&r.id!==o.r?.id),oj=new Set(oth.flatMap(r=>planJs(r).map(j=>j+36*(r.y-pl.y))));
    const hp=hRun(CM[crop],pl.h[0]);
    const row=yi=>`<div class="pe-g${yi&&!two?' off':''}" data-yr="${yi}"${yi&&!two?' title="冬越しのない野菜は次の年に計画を置けません"':''}><em class="pe-yl">${pl.y+yi}</em>${Array.from({length:36},(_,j)=>{const a=j+36*yi,mk=ACT.filter(([k])=>pl[k][0]===a);
-    return `<div class="pc${j%3===0?' j0':''}${a===nA?' now':''}">${bandHtml(bd[j])}${cHtml(j)}${hp.length>1?hpdHtml(a,hp[0],hp[hp.length-1]):''}${mk.length?`<span class="mk">${mk.map(([k,nm])=>`<s class="${k}${drag?.k===k?' grab':fix.includes(k)?' fx':''}">${nm[0]}</s>`).join('')}</span>`:''}${oth.length?`<i class="oth${oj.has(a)?' on':''}"></i>`:''}</div>`}).join('')}</div>`;
+    return `<div class="pc${j%3===0?' j0':''}${a===nA?' now':''}">${bandHtml(cy?bd[j].filter(([k])=>cy[k].has(a)):bd[j])}${cHtml(j,a)}${hp.length>1?hpdHtml(a,hp[0],hp[hp.length-1]):''}${mk.length?`<span class="mk">${mk.map(([k,nm])=>`<s class="${k}${drag?.k===k?' grab':fix.includes(k)?' fx':''}">${nm[0]}</s>`).join('')}</span>`:''}${oth.length?`<i class="oth${oj.has(a)?' on':''}"></i>`:''}</div>`}).join('')}</div>`;
    const lk=lock?(o.r.done?'栽培を終えた計画なので、時期と野菜は変えられません。':`栽培が始まっているので、時期と野菜は変えられません。${startKind(pt)==='sow'?'まいた':'植えた'}日のまちがいは、栽培日記の記録から直せます。`):sown?'種をまいたので、種まきの時期と野菜は変えられません。植え付けと収穫は動かせます。':pin?`${pin.k==='s'?'種まき':'植え付け'}は、記録の日（${md(pin.d)}）に合わせてあります。${o.past?'':'収穫の時期は、保存すると動かせなくなります。'}`:'',yb=(n,t,l)=>fix.length?'':`<button type="button" data-ys="${n}" aria-label="${l}">${t}</button>`;
    ed.classList.toggle('lk',lock);ed.innerHTML=`${lk?`<p class="pe-lk">${PIC.lock}<span>${lk}</span></p>`:''}<div class="pe-yr">${yb(-1,'‹','計画を1年前へ')}<b>${pl.y}年〜${pl.y+1}年</b>${yb(1,'›','計画を1年後へ')}<button type="button" class="pe-q" id="pl-hgb" data-hq="pl-hg" aria-pressed="${helpG}" aria-label="時期の決め方の説明">${PIC.help}</button></div><div class="pe-help" id="pl-hg"${helpG?"":" hidden"}></div><div class="pe-m">${Array.from({length:12},(_,i)=>`<b class="${nA>=0&&nA<72&&i===Math.floor(nA%36/3)?'now':''}">${i+1}</b>`).join('')}</div>
    ${row(0)}${row(1)}`;
@@ -2555,7 +2565,7 @@ const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cHtml=j=>{const ks=KS.filter(k
    else{const a=e.target.closest('[data-add]')?.dataset.add;if(a){ask=null;addTask(CM[crop],pl,a);draw()}}};
   // 畑で栽培中の計画は、別の野菜には変えない（区分の違い＝同じ野菜の中生・晩生などは変えられる）
   cs.onchange=()=>{if(pt&&CM[cs.value]?.b!==CM[pt.crop]?.b){cs.value=crop;return toast('畑で栽培中の計画なので、別の野菜には変えられません。区分（中生・晩生など）は選べます。',false)}crop=cs.value;ni.value=nameOk(ni.value.trim(),crop);pl=stdPl(undefined,pl.y);delete dd.s;delete dd.p;twoSet();ask=null;chg=null;if(gs===1)gGo(2);else draw()};
-  frm.querySelector('#pl-st').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||b.disabled||b.dataset.st===pl.st)return;if(pin)pl=stdPl(b.dataset.st);else setStyle(CM[crop],pl,b.dataset.st);ask=null;chg=null;draw()};
+  frm.querySelector('#pl-st').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||b.disabled||b.dataset.st===pl.st)return;if(pin)pl=stdPl(b.dataset.st);else{setStyle(CM[crop],pl,b.dataset.st);normPl(pl)}ask=null;chg=null;draw()};
   frm.querySelector('#pl-std').onclick=()=>{pl=stdPl(pl.st,pl.y);delete dd.s;delete dd.p;ask=null;chg=null;draw()};
   // 保存：新しい計画は行を足し、元にした作付けがあれば結びつける
   // 「その他」は、名前と、種まきか植え付けの時期を入れてもらう
