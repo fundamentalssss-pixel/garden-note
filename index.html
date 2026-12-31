@@ -197,7 +197,7 @@ button.task{width:100%;color:inherit;font:inherit;text-align:left;cursor:pointer
 .pe-tr.pe-on{background:color-mix(in srgb,var(--c) 11%,var(--card));border-radius:8px;border-top-color:transparent;padding:6px;margin:0 -6px}
 .pe-tr{display:grid;grid-template-columns:5.4em 1fr;align-items:start;gap:6px;border-top:1px solid var(--line);padding-top:6px}.pe-tn b{font-size:12px;line-height:1.3;color:var(--c)}
 .pe-tv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px}.pe-tv select{min-height:32px;padding:0 4px;width:auto}.pe-tv label{display:flex;align-items:center;gap:2px;margin:0;font-size:13px}.pe-tv input{width:2.6em;min-height:32px;padding:0 3px;text-align:right}.pe-tv .mute{color:var(--mute)}
-.pe-tn{display:grid;gap:4px}.pe-t0{align-items:center;padding-top:2px}.pe-t0 .pe-tn b{padding:0}.pe-tz{min-height:28px;padding:0 10px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--mute);font-size:12px}.pe-tb{display:flex;gap:14px}.pe-tb button{width:30px;min-height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px;line-height:1}.pe-tb button:disabled{opacity:.35}.pe-tw{flex-basis:100%;color:var(--mute);font-size:11px}
+.pe-tn{display:grid;gap:4px}.pe-t0{align-items:center;padding-top:2px}.pe-t0 .pe-tn b{padding:0}.pe-tz{min-height:28px;padding:0 10px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--mute);font-size:12px}.pe-tb{display:flex;gap:14px}.pe-tb button{width:30px;min-height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px;line-height:1}.pe-tb button:disabled{opacity:.35}.pe-tv input:disabled{opacity:.5}.pe-tf{display:flex;align-items:center;gap:4px;color:var(--ink)}.pe-tf svg{width:14px;height:14px}.pe-tw{flex-basis:100%;color:var(--mute);font-size:11px}
 .pe-win{border-color:var(--soil)!important;background:color-mix(in srgb,var(--soil) 10%,transparent)!important}
 .mul,#b-mh{display:grid;gap:10px}:is(.mul,#b-mh,#f-cands,#f-kj)[hidden]{display:none}#f-hr,#f-hs{flex-wrap:wrap;overflow:visible}.mul3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .yrnav{display:flex;align-items:center;gap:2px}.yrnav b{font-size:20px;font-weight:900;min-width:78px;text-align:center;white-space:nowrap}.yrnav button{background:none;border:0;color:inherit;min-width:44px;min-height:44px;font-size:24px;line-height:1;padding:0}.yrnav #ynow{font-size:14px;font-weight:700;border:1px solid #cfe0c6;border-radius:99px;min-height:32px;min-width:0;padding:0 10px;white-space:nowrap;flex:none}@media(max-width:359px){#top p i{display:none}.yrnav button{min-width:36px}.mhead .ghost{white-space:nowrap;padding:0 10px}nav a{font-size:11px;white-space:nowrap}}#top p i{font-style:normal}#f-pv[hidden]{display:none}
@@ -687,14 +687,16 @@ function harvDate(p){const c=CM[p.crop],r=planOf(p),k=p.kind||startKind(p,r),a=r
 function cultBase(c){const C=CM[c.crop],r=c.r,p=c.p,fst=k=>c.logs.find(l=>l.type===k&&!l.skip)?.date,dj=k=>r?.[k]?.length?(k==='h'?junDate(r,r[k][0]):planDay(r,k)):null,k0=p&&startKind(p);
  const sD=fst('sow'),pD=fst('plant'),base={s:sD||(p&&k0==='sow'?p.planted:dj('s')),p:pD||(p&&k0==='plant'?p.planted:dj('p'))};
  return{base,k0,sD,fst,dj,t:r?.t||tDefault(C,{s:k0==='sow'?[junOf(p.planted)]:[],p:k0==='plant'?[junOf(p.planted)]:[],h:[]})}}
+// 作業 k の予定の回ごとの日。on＝記録（見送りも）で済んだ回：記録ごとにいちばん近い回と、最後の記録より前の回
+function jobSlots(c,k,ds,b,at){const ls=c.logs.filter(l=>l.type===k),last=ls.filter(l=>!l.skip).map(l=>l.date).pop()||'',sl=ds.map((n,i)=>({k,d:at(k,b,n),b,dn:n,n:i+1,of:ds.length}));
+ for(const l of ls){let best=null;for(const s of sl)if(!s.on&&(!best||Math.abs(diff(s.d,l.date))<Math.abs(diff(best.d,l.date))))best=s;if(best)best.on=1}
+ for(const s of sl)if(s.d<=last)s.on=1;return sl}
 function cultPlan(c){if(c.st==='done')return[];const out=[],r=c.r,p=c.p,grow=c.st==='grow',{base,k0,sD,fst,dj,t}=cultBase(c),at=jobDays(r||p,t,base);
  if(!grow){if(p){if(k0==='plant'&&r?.st==='nursery'&&!sD&&dj('s'))out.push({k:'sow',d:dj('s'),nur:1});out.push({k:k0,d:p.planted,start:1})}
   else{if(!sD&&dj('s'))out.push({k:'sow',d:dj('s'),nur:r.st==='nursery'?1:0});if(dj('p'))out.push({k:'plant',d:dj('p')})}}
  const hd=grow||p?harvDate(p):dj('h');
  for(const[k,v]of Object.entries(t)){const b=base[v.b]||base[v.b==='s'?'p':'s'];if(!b||!v.d?.length)continue;
-  const ls=c.logs.filter(l=>l.type===k),last=ls.filter(l=>!l.skip).map(l=>l.date).pop()||'',sl=v.d.map((n,i)=>({k,d:at(k,b,n),b,dn:n,n:i+1,of:v.d.length}));
-  for(const l of ls){let best=null;for(const s of sl)if(!s.on&&(!best||Math.abs(diff(s.d,l.date))<Math.abs(diff(best.d,l.date))))best=s;if(best)best.on=1}
-  out.push(...sl.filter(s=>!s.on&&s.d>last&&diff(todayS(),s.d)<=LAPSE&&(r||!hd||s.d<hd)))}
+  out.push(...jobSlots(c,k,v.d,b,at).filter(s=>!s.on&&diff(todayS(),s.d)<=LAPSE&&(r||!hd||s.d<hd)))}
  if(hd&&!fst('harvest'))out.push({k:'harvest',d:hd});
  for(const k of S.tasks)if(c.ids.includes(k.ref))out.push({k:k.type||'work',d:k.due,task:k});
  return out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
@@ -2042,7 +2044,7 @@ const TK={t:'thin',f:'fert',h:'hill',k:'stake',r:'prune',x:'pest'};
 const tGaps=d=>d.map((x,i)=>i?x-d[i-1]:x);
 // i 回目の間隔を g にする。あとの回は間隔を保ったまま一緒にずれる（1回目は0日から、2回目からは1日から。合計は400日まで）
 function tSetGap(d,i,g){g=clamp(Math.round(+g||0),i?1:0,400);const dl=g-(i?d[i]-d[i-1]:d[0]);for(let j=i;j<d.length;j++)d[j]=clamp(d[j]+dl,0,400)}
-const tInputs=(k,n,d,bn)=>tGaps(d).map((x,i)=>`<label>${i?'前回から':''}<input type="number" inputmode="numeric" min="${i?1:0}" max="400" value="${x}" data-td="${k}" data-i="${i}" aria-label="${n} ${i+1}回目（${i?'前回':bn}から何日後）">日後</label>`).join('');
+const tInputs=(k,n,d,bn,fx=0)=>tGaps(d).map((x,i)=>`<label>${i?'前回から':''}<input type="number" inputmode="numeric" min="${i?1:0}" max="400" value="${x}" data-td="${k}" data-i="${i}"${i<fx?' disabled':''} aria-label="${n} ${i+1}回目（${i?'前回':bn}から何日後）">日後</label>`).join('');
 function tDefault(c,pl){const t={},raw=S.my?.[c.n]?.t??tRaw(c);
  for(const part of raw.split(';').filter(Boolean)){const [k,b,ds]=part.split(':');let base=b;if(pl&&!pl[base]?.length)base=base==='s'?'p':'s';const a=pl?.[base]?.[0],H=pl&&!c.mh&&a!=null&&pl.h?.[0]!=null?jDays(pl.h[0]-a):Infinity,d=ds.split(',').map(Number).filter(n=>n<H);if(d.length)t[TK[k]]={b:base,d}}
  return t}
@@ -2411,15 +2413,18 @@ function planFormMain(o={}){
    draw()};
   dt.onclick=e=>{const k=e.target.dataset.da;if(k){delete dd[k];draw()}};
   const tk=frm.querySelector('#pl-tk'),tOpen=new Set();// 行わない作業は1行にたたみ、「行わない」をタップした作業だけ回数の設定を出す
-  const tkDraw=()=>{if(!tValid(pl.t))pl.t=tDefault(CM[crop],pl);
+  // tFix＝作業ごとの、記録済みの回の数。その回までは日数も回数も変えられない（まだ記録していない回は変えられる）
+  let tFix=null;const tFixSet=()=>{tFix={};if(!nMe||nMe.st==='done')return;const{base}=cultBase(nMe),at=jobDays(nMe.r||nMe.p,pl.t,base);
+   for(const[k,v]of Object.entries(pl.t)){const b=base[v.b]||base[v.b==='s'?'p':'s'];if(b&&v.d.length)tFix[k]=Math.max(0,...jobSlots(nMe,k,v.d,b,at).filter(s=>s.on).map(s=>s.n))}};
+  const tkDraw=()=>{if(!tValid(pl.t))pl.t=tDefault(CM[crop],pl);if(!tFix)tFixSet();
    const has=b=>pl[b]?.length>0;for(const v of Object.values(pl.t))if(!has(v.b)&&has(v.b==='s'?'p':'s'))v.b=v.b==='s'?'p':'s';// 栽培方法を変えて基準の作業がなくなったら、もう一方から数える
    const tj=tDays({...pl,id:o.r?.id,d:rd(),td:o.r?.crop===crop?o.r.td:null}),bs=['s','p'].filter(has);
-   tk.innerHTML=`<div class="pe-tkh"><b>作業の予定</b><button type="button" class="ghost kq" data-hq="pl-ht" aria-pressed="false" aria-label="作業の予定の説明">${PIC.help}</button><small>${S.my?.[crop]?.t!=null?"あなたの目安の日数":CM[crop].etc||TCHK.has(CM[crop].b)?"":"この野菜の目安の日数は資料で未確認"}</small><button type="button" class="ghost" id="pl-tstd">目安の日数</button></div><div class="pe-help" id="pl-ht" hidden>${helpL("",["色の付いた作業が、予定に入ります。","「行わない」を押すと、回数を設定できます。","日数は目安です。成長に合わせて前後します。"])}</div>`+TASKS.map(([k,n,col])=>{const v=pl.t[k]||{b:bs.includes('p')?'p':bs[0]||'s',d:[]};
-    const base=bs.length>1?`<select data-tb="${k}" aria-label="${n}の基準">${bs.map(b=>`<option value="${b}"${v.b===b?' selected':''}>${b==='s'?'種まき':'植え付け'}</option>`).join('')}</select>`:`<span>${v.b==='s'?'種まき':'植え付け'}</span>`;
+   tk.innerHTML=`<div class="pe-tkh"><b>作業の予定</b><button type="button" class="ghost kq" data-hq="pl-ht" aria-pressed="false" aria-label="作業の予定の説明">${PIC.help}</button><small>${S.my?.[crop]?.t!=null?"あなたの目安の日数":CM[crop].etc||TCHK.has(CM[crop].b)?"":"この野菜の目安の日数は資料で未確認"}</small><button type="button" class="ghost" id="pl-tstd">目安の日数</button></div><div class="pe-help" id="pl-ht" hidden>${helpL("",["色の付いた作業が、予定に入ります。","「行わない」を押すと、回数を設定できます。","記録した回は変えられません。まだ記録していない回は変えられます。","日数は目安です。成長に合わせて前後します。"])}</div>`+TASKS.map(([k,n,col])=>{const v=pl.t[k]||{b:bs.includes('p')?'p':bs[0]||'s',d:[]};
+    const fx=tFix[k]||0,base=bs.length>1&&!fx?`<select data-tb="${k}" aria-label="${n}の基準">${bs.map(b=>`<option value="${b}"${v.b===b?' selected':''}>${b==='s'?'種まき':'植え付け'}</option>`).join('')}</select>`:`<span>${v.b==='s'?'種まき':'植え付け'}</span>`;
     if(!v.d.length&&!tOpen.has(k))return `<div class="pe-tr pe-t0" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv"><button type="button" class="pe-tz" data-tz="${k}" aria-label="${n}の予定を入れる">行わない</button></div></div>`;
-    return `<div class="pe-tr${v.d.length?' pe-on':''}" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす（0回で「行わない」に戻す）">−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`${base}から${tInputs(k,n,v.d,v.b==='s'?'種まき':'植え付け')}`:'<span class="mute">行わない</span>'}
-     ${tj[k]?.length?`<small class="pe-tw">→ ${tj[k].map(d=>`${+d.slice(0,4)===pl.y?'':d.slice(0,4)+'/'}${md(d)}（${wkD(d)}）`).join('・')} ごろ</small>`:''}</div></div>`}).join('')};
-  tk.onclick=e=>{const z=e.target.closest('[data-tz]');if(z){tOpen.add(z.dataset.tz);tkDraw();return}const b=e.target.closest('[data-tn]');if(e.target.id==='pl-tstd'){pl.t=tDefault(CM[crop],pl);tkDraw();return}if(!b)return;
+    return `<div class="pe-tr${v.d.length?' pe-on':''}" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす（0回で「行わない」に戻す）"${fx&&v.d.length<=fx?' disabled':''}>−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`${base}から${tInputs(k,n,v.d,v.b==='s'?'種まき':'植え付け',fx)}`:'<span class="mute">行わない</span>'}
+     ${fx?`<small class="pe-tw pe-tf">${PIC.lock}${fx>1?'1〜':''}${fx}回目は記録済みです</small>`:''}${tj[k]?.length?`<small class="pe-tw">→ ${tj[k].map(d=>`${+d.slice(0,4)===pl.y?'':d.slice(0,4)+'/'}${md(d)}（${wkD(d)}）`).join('・')} ごろ</small>`:''}</div></div>`}).join('')};
+  tk.onclick=e=>{const z=e.target.closest('[data-tz]');if(z){tOpen.add(z.dataset.tz);tkDraw();return}const b=e.target.closest('[data-tn]');if(e.target.id==='pl-tstd'){const t=tDefault(CM[crop],pl);/* 記録済みの回は残し、その後の回だけを目安の間隔で置き直す */for(const k in tFix)if(tFix[k]){const n=tFix[k],d=pl.t[k].d.slice(0,n),q=t[k]?.d||[];for(let i=n;i<q.length;i++)d.push(clamp(d[i-1]+q[i]-q[i-1],0,400));t[k]={...pl.t[k],d}}pl.t=t;tkDraw();return}if(!b)return;
    const k=b.dataset.tn,v=pl.t[k]||(pl.t[k]={b:pl.p.length?'p':'s',d:[]});
    if(+b.dataset.v>0){const last=v.d[v.d.length-1];v.d.push(last==null?14:last+14)}else{v.d.pop();if(!v.d.length)tOpen.delete(k)}tkDraw()};// 増やした回は前の回の2週間後。0回になったら「行わない」の1行にたたむ
   tk.onchange=e=>{const s=e.target.closest('[data-tb]'),i=e.target.closest('[data-td]');
