@@ -205,7 +205,7 @@ button.task{width:100%;color:inherit;font:inherit;text-align:left;cursor:pointer
 .pe-tv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px}.pe-tv select{min-height:32px;padding:0 4px;width:auto}.pe-tv label{display:flex;align-items:center;gap:2px;margin:0;font-size:13px}.pe-tv input{width:2.6em;min-height:32px;padding:0 3px;text-align:right}.pe-tv .mute{color:var(--mute)}
 .pe-tn{display:grid;gap:4px}.pe-t0{align-items:center;padding-top:2px}.pe-t0 .pe-tn b{padding:0}.pe-tz{min-height:28px;padding:0 10px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--mute);font-size:12px}.pe-tb{display:flex;gap:14px}.pe-tb button{width:30px;min-height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px;line-height:1}.pe-tb button:disabled{opacity:.35}.pe-tv input:disabled{opacity:.5}.pe-tf{display:flex;align-items:center;gap:4px;color:var(--ink)}.pe-tf svg{width:14px;height:14px}.pe-tw{flex-basis:100%;color:var(--mute);font-size:11px}
 .pe-win{border-color:var(--soil)!important;background:color-mix(in srgb,var(--soil) 10%,transparent)!important}
-.mul,#b-mh{display:grid;gap:10px}:is(.mul,#b-mh,#f-cands,#f-kj)[hidden]{display:none}#f-hr,#f-hs{flex-wrap:wrap;overflow:visible}.mul3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mul,#b-mh{display:grid;gap:10px}:is(.mul,#b-mh,#f-cands,#f-kj)[hidden]{display:none}#f-hr,#f-hs{flex-wrap:wrap;overflow:visible}.mul3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mul3>:first-child{grid-column:1/-1}.two:has(.nst){align-items:end}.mul3>:first-child .nst{width:calc(50% - 5px)}
 .yrnav{display:flex;align-items:center;gap:2px}.yrnav b{font-size:20px;font-weight:900;min-width:78px;text-align:center;white-space:nowrap}.yrnav button{background:none;border:0;color:inherit;min-width:44px;min-height:44px;font-size:24px;line-height:1;padding:0}.yrnav #ynow{font-size:14px;font-weight:700;border:1px solid #cfe0c6;border-radius:99px;min-height:32px;min-width:0;padding:0 10px;white-space:nowrap;flex:none}@media(max-width:359px){#top p i{display:none}.yrnav button{min-width:36px}.mhead .ghost{white-space:nowrap;padding:0 10px}nav a{font-size:11px;white-space:nowrap}}#top p i{font-style:normal}#f-pv[hidden]{display:none}
 .cal td:first-child,.cal th:first-child{width:6.2em;max-width:6.2em;overflow:hidden}
 .cal td:first-child b,.cal td:first-child small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -339,7 +339,7 @@ textarea{min-height:90px;resize:vertical}
 .gd-a{display:block;width:96px;height:64px;border-radius:8px;background:var(--card)}
 /* はじめての案内：画面の下に置く帯（#coach）。図を隠さないよう、高さ（--ch）の分だけ図を縮め、ページの下にも余白を足す */
 /* 数字の両側に「−」「＋」（数字は打ってもよい） */
-.nst{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;margin-top:4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}.nst input{width:100%;min-width:0;min-height:46px;padding:0;border:0;border-radius:0;background:none;text-align:center;font-weight:700;appearance:textfield;-moz-appearance:textfield}.nst input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.nst button{min-height:46px;padding:0;border:0;background:none;color:var(--act);font-size:24px;font-weight:700;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.nst button:disabled{opacity:.3}.nst:focus-within{border-color:var(--act)}
+.nst{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;margin-top:4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}.nst input{width:100%;min-width:0;min-height:46px;padding:0;border:0;border-radius:0;background:none;text-align:center;font-weight:700;appearance:textfield;-moz-appearance:textfield}.nst input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.nst button{min-height:46px;padding:0;border:0;background:none;color:var(--act);font-size:24px;font-weight:700;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.nst:focus-within{border-color:var(--act)}
 #coach{position:fixed;left:0;right:0;bottom:var(--nh,62px);z-index:6;background:var(--warm);color:var(--warmink);border-top:1px solid var(--warmline);padding:8px max(16px,calc(50% - 344px)) 10px;display:grid;gap:8px}#coach[hidden]{display:none}
 #coach p{margin:0;font-size:15px;line-height:1.5}#coach .co-h{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;line-height:1.3}.co-h small{font-size:13px;font-weight:700}.co-h button{margin:-6px -4px -6px auto;background:none;border:0;padding:0 4px;min-height:44px;color:inherit;font-size:14px;font-weight:500;text-decoration:underline;white-space:nowrap}
 .co-s{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.co-s i{height:4px;border-radius:4px;background:var(--warmline)}.co-s .ok{background:var(--leaf)}.co-s .on{background:var(--ink)}
@@ -2947,6 +2947,16 @@ for(const ev of['mousedown','mouseup','click'])window.addEventListener(ev,e=>{if
 window.addEventListener('pointerdown',e=>{if(HUSH&&!(HUSH.two&&hushAt(e,500)))HUSH=null},{capture:true});// 次に押し始めたら、本当の操作
 document.addEventListener('close',()=>HUSH=null,true);// 画面を閉じた後に同じ所を押すのも、本当の操作
 let cpClose=()=>{};
+// 数字の欄の両側の「−」「＋」（株間・条間・マルチ）：1ずつ増減する。at＝input の属性（min・max は必ず入れる）。変えた後は、打って入れた時と同じ change を出す
+// 押し続けると続けて進む（0.45秒から。20回を過ぎると速くなる）。画面を動かそうとして触れただけでは変えない（1つ進めるのは、離した時の click）
+const nst=(n,at)=>`<div class="nst"><button type="button" data-ns="-1" aria-label="${n}を減らす">−</button><input type="number" inputmode="numeric" step="1" ${at}><button type="button" data-ns="1" aria-label="${n}を増やす">＋</button></div>`;
+{let t=0,held=false;const end=()=>{clearTimeout(t);t=0},go=b=>{const i=b.parentNode.querySelector('input'),v=clamp((Math.round(+i.value)||+i.min)+ +b.dataset.ns,+i.min,+i.max);if(+i.value===v)return end();i.value=v;for(const e of['input','change'])i.dispatchEvent(new Event(e,{bubbles:true}))};
+ frm.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-ns]');end();held=false;if(!b||e.button)return;let n=0;const f=()=>{if(!b.isConnected||!dlg.open)return;held=true;t=setTimeout(f,++n>20?40:90);go(b)};t=setTimeout(f,450)});
+ for(const ev of['pointerup','pointercancel'])document.addEventListener(ev,end);frm.addEventListener('pointerout',e=>{if(e.target.closest('[data-ns]'))end()});
+ frm.addEventListener('contextmenu',e=>{if(e.target.closest('[data-ns]'))e.preventDefault()});
+ // 押し続けている間に画面が動いて（キーボードが閉じた時など）、指の下が別のボタンになっていても、離した時にそれを押したことにしない
+ frm.addEventListener('click',e=>{if(held){held=false;end();e.stopPropagation();e.preventDefault()}},true);
+ frm.addEventListener('click',e=>{const b=e.target.closest('[data-ns]');if(b){end();go(b)}})}
 function open(html,onSave,bind,top=''){cpClose();
 // 画面が自分で閉じる・保存ボタン（id="cancel"）を持っていなければ、最初の見出しの横に「閉じる」「保存」と top のアイコンを並べる
 // （スマホでは文字入力中にキーボードが画面の下を隠すので、ボタンは上にまとめる）
@@ -2990,7 +3000,7 @@ function myForm(name){let crop=CM[name]?name:'',w,t,lim,cw,sp;
  const jOpts=sel=>Array.from({length:36},(_,j)=>`<option value="${j}"${j===sel?' selected':''}>${junName(j)}</option>`).join('');
  const body=()=>{const c=CM[crop];if(!c)return '<p class="hint">編集する野菜を選んでください。</p>';
   return `<h4 class="my-h hq">作業適期<small>${S.my?.[crop]?.w?'あなたの設定':REGIONS[region()][0]+'の目安'}から変えます</small>${helpBtn('cond','条件つきの時期の説明')}</h4>${helpBox('cond',helpL('',['<b>条件つき</b>は、マルチやトンネルなどを使えばできる時期です。適期の少し前や後になります。','計画の画面では、斜線で出ます。','その時期に置くと、必要な条件を案内します。']))}<div class="my-lim"><button type="button" class="chip" data-lim="p" aria-pressed="${lim==='direct'}">直播き限定</button><button type="button" class="chip" data-lim="s" aria-pressed="${lim==='seedling'}">苗植え限定</button><small>押すと、栽培計画でもその育て方だけを選べるようになります（直播き限定は植え付けの適期、苗植え限定は種まきの適期を無しにします）。もう一度押すと戻ります。</small></div>`+ACT.map(([k,n,col])=>`<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv">${w[k].map(([a,b],i)=>`<span class="my-r"><select data-wk="${k}" data-i="${i}" data-e="0" aria-label="${n}の始め">${jOpts(a)}</select>〜<select data-wk="${k}" data-i="${i}" data-e="1" aria-label="${n}の終わり">${jOpts(b)}</select><button type="button" class="my-x" data-wdel="${k}" data-i="${i}" aria-label="${n}のこの期間を消す">×</button></span>`).join('')}<button type="button" class="pe-tz" data-wadd="${k}">${w[k].length?'＋ 期間':'無し（＋ 期間）'}</button>${condRow(k,n)}</div></div>`).join('')
-  +`<h4 class="my-h">株間・条間<small>植えるときに最初に入る間隔</small></h4><div class="pe-tr"><div class="pe-tn"><b>間隔</b></div><div class="pe-tv"><label>${sp.row?'間引き後の株間':'株間'}<input type="number" inputmode="numeric" min="3" max="500" value="${sp.k}" data-sp="k" aria-label="株間（cm）">cm</label><label>条間<input type="number" inputmode="numeric" min="5" max="500" value="${sp.j}" data-sp="j" aria-label="条間（cm）">cm</label></div></div>`
+  +`<h4 class="my-h">株間・条間<small>植えるときに最初に入る間隔</small></h4><div class="two"><div><label for="my-k">${sp.row?'間引き後の株間':'株間'}（cm）</label>${nst('株間',`id="my-k" min="3" max="500" value="${sp.k}" data-sp="k"`)}</div><div><label for="my-j">条間（cm）</label>${nst('条間',`id="my-j" min="5" max="500" value="${sp.j}" data-sp="j"`)}</div></div>`
   +`<h4 class="my-h">目安の日数<small>上の作業適期から割り出した日数です（設定はできません）</small></h4>${ddHtml(c)}`
   +`<h4 class="my-h">作業の予定<small>計画に最初に入る回数と日数</small></h4>`+TASKS.map(([k,n,col])=>{const v=t[k]||{b:'p',d:[]};
    return `<div class="pe-tr${v.d.length?' pe-on':''}" style="--c:${col}"><div class="pe-tn"><b>${n}</b><span class="pe-tb"><button type="button" data-tn="${k}" data-v="-1" aria-label="${n}を1回減らす"${v.d.length?'':' disabled'}>−</button><button type="button" data-tn="${k}" data-v="1" aria-label="${n}を1回増やす">＋</button></span></div><div class="pe-tv">${v.d.length?`<select data-tb="${k}" aria-label="${n}の基準"><option value="s"${v.b==='s'?' selected':''}>種まき</option><option value="p"${v.b==='p'?' selected':''}>植え付け</option></select>から${tInputs(k,n,v.d,v.b==='s'?'種まき':'植え付け')}`:'<span class="mute">行わない</span>'}</div></div>`}).join('')
@@ -3156,7 +3166,7 @@ function plantForm(p,bedId,area,pre={}){
   <div class="two"><label>場所<select id="f-bed" name="bed">${bedOpts(p.bed,parse(p.planted).getFullYear())}</select></label><label><span id="f-pl-l">${pend0?'植える予定日':'植えた日'}</span><input id="f-planted" type="date" name="planted" value="${p.planted}" required></label></div>
   <label class="rt-b"><input type="checkbox" id="f-pend" name="pend"${pend0?' checked':''}>まだ植えていない（配置だけ。「今日やること」の済で栽培中になります）</label>
   <div class="plan"><b id="f-area"></b><div id="f-hole" class="mul"><div><span class="hint">使う条</span><div class="pft pe-st" id="f-hr" role="group" aria-label="使う条"></div></div><div><span class="hint">植える穴</span><div class="pft pe-st" id="f-hs" role="group" aria-label="植える穴"></div></div></div><div class="pft pe-st" id="f-zz" role="group" aria-label="並べ方"><button type="button" class="chip" data-zz="0">まっすぐ</button><button type="button" class="chip" data-zz="1">ジグザグ（千鳥）</button></div><div class="cands" id="f-cands"></div>
-   <div class="two" id="f-kj">${[['k','株間',3],['j','条間',5]].map(([k,n,m])=>`<div><label for="f-${k}" id="f-${k}l">${n}（cm）</label><div class="nst"><button type="button" data-kj="${k}" data-d="-1" aria-label="${n}を狭くする">−</button><input id="f-${k}" type="number" inputmode="numeric" min="${m}" max="500" step="1"><button type="button" data-kj="${k}" data-d="1" aria-label="${n}を広くする">＋</button></div></div>`).join('')}</div>
+   <div class="two" id="f-kj"><div><label for="f-k" id="f-kl">株間（cm）</label>${nst('株間','id="f-k" min="3" max="500"')}</div><div><label for="f-j">条間（cm）</label>${nst('条間','id="f-j" min="5" max="500"')}</div></div>
    <svg id="f-pv" role="img" aria-label="植え付けのイメージ（緑の丸で範囲の大きさ、範囲をなぞって場所を変えられます）"></svg><p class="hint" style="margin:0">図の緑の丸を引くと範囲の大きさが、範囲をなぞると場所が変わります。</p><p class="hint" id="f-sum" style="margin:0"></p><p class="hint" id="f-nx" style="margin:0" hidden></p></div>
   ${isNew?'':'<div class="g3g" id="f-gear"></div>'}<div class="warn" id="rw"></div>
   ${TB('f-goplan','plan','計画')}${isNew?'':p.pend?TB('f-unplace','reset','配置を取り消す'):TB('f-log','pen','記録')+TB('f-end','end','完了')+(picked(p)?'':TB('f-quit','stop','中止'))}`,
@@ -3224,7 +3234,7 @@ function plantForm(p,bedId,area,pre={}){
    const cd=candidates(cs.value,bd,A,sp.zz),ar=arrP({...sp,bed:bd.id},A);
    for(const i of['#f-cands','#f-kj'])frm.querySelector(i).hidden=hm;frm.querySelector('#f-hole').hidden=!hm;
    frm.querySelector('#f-area').textContent=`植える範囲：${bd?.name||''}の ${A.w}×${A.h}cm`;
-   frm.querySelector('#f-kl').firstChild.textContent=sp.row?'間引き後の株間（cm）':'株間（cm）';ki.value=sp.k;ji.value=sp.j;frm.querySelectorAll('[data-kj]').forEach(b=>{const v=sp[b.dataset.kj];b.disabled=b.dataset.d<0?v<=(b.dataset.kj==='k'?3:5):v>=500});
+   frm.querySelector('#f-kl').firstChild.textContent=sp.row?'間引き後の株間（cm）':'株間（cm）';ki.value=sp.k;ji.value=sp.j;
    frm.querySelector('#f-cands').innerHTML=cd.map((c,i)=>`<button type="button" class="ghost cand" data-c="${i}" aria-pressed="${c.k===sp.k&&c.j===sp.j}"><b>${c.n}</b><span>${c.row?`条間${c.j}cm`:`株間${c.k}×条間${c.j}cm`}</span><strong>${c.row?c.rows+'条':c.total+'株'}</strong></button>`).join('');
    frm.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{const c=cd[+x.dataset.c];sp={k:c.k,j:c.j,row:c.row,zz:sp.zz};plan()});
    pvDraw();
@@ -3243,11 +3253,6 @@ function plantForm(p,bedId,area,pre={}){
    if(d.hd)delete sp.hole;else if(d.hs)h.s=+d.hs;else{const on=arrP({...sp,bed:bs.value},A).use.map(x=>x.r),i=+d.hr;if(!on.includes(i))h.r=[...on,i].sort((a,b)=>a-b);else if(on.length>1)h.r=on.filter(x=>x!==i)}plan()};
   syncBeds();plan();
   ki.onchange=()=>{sp.k=clamp(+ki.value||sp.k,3,500);plan()};ji.onchange=()=>{sp.j=clamp(+ji.value||sp.j,5,500);plan()};
-  // 「−」「＋」：20cm未満は1cmずつ、20cmからは5cmずつ（5の倍数にそろえる）。押し続けると進む。画面を動かそうとして触れただけでは変えない（離した時の click で1つ、長押しは0.45秒から）
-  for(const b of frm.querySelectorAll('[data-kj]')){const k=b.dataset.kj,up=b.dataset.d>0,inp=k==='k'?ki:ji;let t=0,held=false;
-   const go=()=>{const v=+inp.value||sp[k];sp[k]=clamp(up?(v<20?v+1:Math.floor(v/5)*5+5):v<=20?v-1:Math.ceil(v/5)*5-5,k==='k'?3:5,500);plan();if(b.disabled)end()},end=()=>{clearTimeout(t);t=0};
-   b.onpointerdown=e=>{if(e.button)return;end();held=false;const f=()=>{if(!b.isConnected||!dlg.open)return;held=true;t=setTimeout(f,130);go()};t=setTimeout(f,450)};
-   b.onpointerup=b.onpointercancel=b.onpointerleave=end;b.oncontextmenu=e=>e.preventDefault();b.onclick=()=>{end();if(held)held=false;else go()}}
   // 新しく植えるとき、野菜や栽培計画を選び直したら「配置だけ」に戻し、日付も合わせ直す（計画あり＝計画の時期、計画なし＝目安の時期）
   const ps=frm.querySelector('#f-plan'),ni=frm.querySelector('#f-name');let pn=S.plans.find(r=>r.id===ps.value)?.name||'';
   ps.addEventListener('change',()=>{const n=S.plans.find(r=>r.id===ps.value)?.name||'';if(!ni.value.trim()||ni.value.trim()===pn||isAutoN(ni.value.trim(),CM[cs.value]?.b))ni.value=n;pn=n});
@@ -3395,7 +3400,7 @@ function bedForm(b){
   ${lk?`<p class="hint" style="margin:-6px 0 0">${esc(lkm||bedLockMsg(b))}</p>`:''}
   <p class="hint" id="b-sl" style="margin:-6px 0 0"></p>
   ${lkm?'':`<div id="b-mw" class="mul"><label>マルチ<select id="b-mt" name="mt"><option value="">なし</option><option value="plain"${b.mulch?.t==='plain'?' selected':''}>あり（穴なし）</option><option value="hole"${b.mulch?.t==='hole'?' selected':''}>あり（穴あき）</option></select></label>
-   <div id="b-mh"><div class="mul3"><label>条数<input id="b-mn" type="number" min="1" max="20" name="mn" value="${M0.n}"></label><label>株間（cm）<input id="b-mk" type="number" min="5" max="200" name="mk" value="${M0.k}"></label><label>条間（cm）<input id="b-mj" type="number" min="5" max="200" name="mj" value="${M0.j}"></label></div>
+   <div id="b-mh"><div class="mul3"><div><label for="b-mn">条数</label>${nst('条数',`id="b-mn" min="1" max="20" name="mn" value="${M0.n}"`)}</div><div><label for="b-mk">株間（cm）</label>${nst('株間',`id="b-mk" min="5" max="200" name="mk" value="${M0.k}"`)}</div><div><label for="b-mj">条間（cm）</label>${nst('条間',`id="b-mj" min="5" max="200" name="mj" value="${M0.j}"`)}</div></div>
    <label class="rt-b"><input id="b-mz" type="checkbox" name="mz"${M0.zz?' checked':''}>穴が千鳥（となりの条と互い違い）に並んでいる</label>
    <svg id="b-mv" class="cutpv" role="img" aria-label="穴の並び"></svg><p class="hint" id="b-mi" style="margin:0"></p></div></div>`}
   ${isNew||lkm?'':TB('b-copy','copy','コピー')+TB('b-del','trash','撤去',' danger')}`,
