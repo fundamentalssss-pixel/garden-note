@@ -245,7 +245,8 @@ PLANTS['ソラマメ'] = {names: ['種まき', '発芽', '生長1', '枝がふ�
 // fat pod pointing at the sky
 function broad(k, p, d, l) { const e = pod(k, p, d, l, 2.3, {beans: 3, c: '#6fb944', c2: '#9ada62', flat: .75, sag: -.18, n: 5, lump: .1, tip: '#3f4a2a'}); k.tube([e, [e[0], e[1] + 1.4, e[2]]], .3, .1, '#4a4a2a', '#2a2a1c', 3); }
 
-PLANTS['エンドウ'] = {names: ['種まき', '発芽', '生長1', 'つるが伸びる', '花が咲く', '収穫期'], make(k, s) {
+// fl(i) = flower colours [standard, wing] of the i-th flower, hang(k, point, yaw, i) draws one ripe pod
+const peaVine = (fl, hang) => ({names: ['種まき', '発芽', '生長1', 'つるが伸びる', '花が咲く', '収穫期'], make(k, s) {
   if (s === 0) return k.sown({c: '#a5c46c', size: .72, n: 4});
   const c = '#6cae86', four = (l, w, n) => Array.from({length: n}, (_, i) => [[.9 - i * .4, 68, l, w], [.9 - i * .4, -68, l, w]]).flat(), T = '#b9dfae';
   const pea = (p, yaw, l, n, cc, tend = 1) => { leaflets(k, p, {yaw, len: l * 1.5, pitch: 28, L: four(l, l * .66, n), c: cc, rib: l * .035, lp: -22, bend: 25}); for (const u of [-1, 1]) k.leaf({x: p[0], y: p[1], z: p[2], yaw: yaw + u * 50, len: l * .75, w: l * .6, pitch: 35, bend: 30, c: k.mix(cc, '#ffffff', .1), shape: 'heart', seg: 2}); if (tend) curl(k, [p[0] + sin(yaw) * l * 1.32, p[1] + l * .7, p[2] + cos(yaw) * l * 1.32], yaw, l * .8, l * .24, T); };
@@ -253,9 +254,13 @@ PLANTS['エンドウ'] = {names: ['種まき', '発芽', '生長1', 'つるが�
   if (s === 2) { for (const [j, h] of [[0, 24], [1, 17]]) { const P = t => [(j ? -5 : 3) * t + Math.sin(t * 6), h * t, (j ? 4 : -2) * t]; k.tube([0, .33, .66, 1].map(P), .45, .3, '#94c48a', T, 4); for (let i = 0; i < 4 - j; i++) pea(P(.3 + i * .23), i * 180 + 30 + j * 80, 4.6 - i * .35, 1, k.j(c, .06), i > 1); } return; }
   const H = [0, 0, 0, 90, 140, 150][s], n = [0, 0, 0, 12, 17, 16][s], P = twine(k, H, 7, .55, '#8fc08c', T, 3);
   for (let i = 0; i < n; i++) { const t = .06 + .94 * i / (n - 1); pea(P(t, i % 3), i * G, 11.5 * (1.1 - t * .35), t > .9 ? 1 : 2, k.j(k.mix(c, '#94cf96', t * .7), .05), i % 3 === 0); }
-  if (s >= 4) for (let i = 0; i < (s === 4 ? 13 : 3); i++) { const t = s === 4 ? .16 + i * .066 : .8 + i * .06, a = i * G + 70, p = P(t, i % 3), e = [p[0] + sin(a) * 14, p[1] + 5, p[2] + cos(a) * 14]; k.tube([p, e], .28, .22, T, T, 3); butterfly(k, ...e, 4.8, {yaw: a, c: i % 3 ? '#f3a6d0' : '#ffffff', wing: i % 3 ? '#c2387f' : '#fff0f6'}); }
-  if (s === 5) for (let i = 0; i < 10; i++) { const t = .22 + i * .068, a = i * 100 + 45, p = P(t, i % 3), e = [p[0] * .4 + sin(a) * 17, p[1] + 3, p[2] * .4 + cos(a) * 17]; k.tube([p, e], .28, .25, T, T, 3); snow(k, e, a, k.r(17, 20)); }
-}};
+  if (s >= 4) for (let i = 0; i < (s === 4 ? 13 : 3); i++) { const t = s === 4 ? .16 + i * .066 : .8 + i * .06, a = i * G + 70, p = P(t, i % 3), e = [p[0] + sin(a) * 14, p[1] + 5, p[2] + cos(a) * 14]; k.tube([p, e], .28, .22, T, T, 3); const [c1, c2] = fl(i); butterfly(k, ...e, 4.8, {yaw: a, c: c1, wing: c2}); }
+  if (s === 5) for (let i = 0; i < 10; i++) { const t = .22 + i * .068, a = i * 100 + 45, p = P(t, i % 3), e = [p[0] * .4 + sin(a) * 17, p[1] + 3, p[2] * .4 + cos(a) * 17]; k.tube([p, e], .28, .25, T, T, 3); hang(k, e, a, i); }
+}});
+PLANTS['エンドウ'] = peaVine(i => i % 3 ? ['#f3a6d0', '#c2387f'] : ['#ffffff', '#fff0f6'], (k, e, a) => snow(k, e, a, k.r(17, 20)));
+PLANTS['スナップエンドウ'] = peaVine(() => ['#ffffff', '#f4f8e6'], (k, e, a) => snap(k, e, a, k.r(15, 17)));
+// sugar snap pod: round and plump, the peas bulge through the closed pod
+function snap(k, [x, y, z], a, l) { const c = k.j('#86cc50', .04); pod(k, [x, y, z], [sin(a) * .16, -.98, cos(a) * .16], l, 2.3, {beans: 4, c, c2: k.mix(c, '#e4f7b0', .5), flat: .82, n: 4, lump: .2, tip: '#5f9040'}); k.at({x, y, z, yaw: a}, () => { for (const u of [0, 180]) k.leaf({yaw: u, len: 2.4, w: 2, pitch: -25, bend: 40, c: '#8fcf9a', seg: 2, shape: 'lance'}); }); }
 // flat pea pod: a thin blade hanging edge-on to the stem, with pea bumps and a little cap
 function snow(k, [x, y, z], a, l) { k.at({x, y, z, yaw: a + 20}, () => { const w = l * .17, y0 = [0, .1, .28, .5, .72, .9, 1], ww = [.15, .75, 1, 1.05, 1, .65, .05]; const v = [], C = [], f = []; y0.forEach((t, i) => { const q = w * ww[i], o = Math.sin(t * 3.1) * l * .05, b = [.1, .3, .75, .5, .85, .35, .05][i]; v.push([-q + o, -t * l, 0], [o, -t * l, b], [q + o, -t * l, 0], [o, -t * l, -b]); C.push('#8fd45a', i % 2 ? '#a9dc68' : '#c9ef8c', '#8fd45a', i % 2 ? '#a9dc68' : '#c9ef8c'); if (i) for (let u = 0; u < 4; u++) { const g = i * 4, h = (u + 1) % 4; f.push([g - 4 + u, g + u, g + h], [g - 4 + u, g + h, g - 4 + h]); } }); k.mesh(v, f, C); for (const u of [0, 180]) k.leaf({yaw: u + 90, len: 2.6, w: 1.8, pitch: -20, bend: 40, c: '#8fcf9a', seg: 2, shape: 'lance'}); }); }
 }
