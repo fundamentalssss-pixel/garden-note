@@ -2395,7 +2395,7 @@ function planFormMain(o={}){
   <div class="pe-top"><label>野菜の種類・作型${cropPick('pl-crop',gs?o.crop||'':crop)}</label><div class="pft pe-st" id="pl-st" role="group" aria-label="育て方"></div></div>
   <label class="pe-nm"><span id="pl-nl">品種・呼び名（任意）</span><input id="pl-name" value="${esc(o.r?.name||pt?.name||'')}" placeholder="例：桃太郎"></label>
   <div class="pe" id="pl-ed"></div>
-  <div class="pe-gl"><b>仮の予定</b><div id="pl-gl"></div></div>
+  <div class="pe-gl"><b>作業予定一覧</b><div id="pl-gl"></div></div>
   <div class="pe-dt" id="pl-dt"><div class="pe-tkh"><b>予定日（仮）</b><button type="button" class="ghost kq" data-hq="pl-hd" aria-pressed="false" aria-label="予定日の説明">${PIC.help}</button><small id="pl-dn"></small></div><div class="pe-help" id="pl-hd" hidden>${helpL('',['上の印の旬（上旬・中旬・下旬）の中から、仮の日を自動で決めています。','日付は自由に変えられます。別の旬の日を選ぶと、上の印も動きます。','設定タブの「畑に出られる日」が「主に週末」なら土日、「平日の朝や夕方」なら月〜金に合わせます。','この日は、カレンダーと栽培日記の予定に出ます。'])}</div>
    <div class="pe-dr">${[['s','種まき'],['p','植え付け']].map(([k,n])=>`<div class="${k}" data-dr="${k}"><span><label for="pl-d-${k}">${n}</label><em></em><button type="button" class="pe-tz" data-da="${k}" aria-label="${n}の日を自動に戻す">自動に戻す</button></span><input type="date" id="pl-d-${k}" data-dd="${k}"></div>`).join('')}</div></div>
   <div class="pe-msg" id="pl-msg"></div>
@@ -3133,7 +3133,7 @@ function plantForm(p,bedId,area,pre={}){
  // いま画面で選んでいる内容を、作付けの形で（重なりを見るため）
  const me=()=>{const v=q=>frm.querySelector(q);return{id:p.id,crop:v('#f-crop').value,bed:v('#f-bed').value,planted:v('#f-planted').value||todayS(),pend:v('#f-pend').checked,_r:S.plans.find(r=>r.id===v('#f-plan').value)||null}};
  open(`<h3>${isNew?'野菜を植える':esc(label(p))}</h3>
-  <div class="two"><label>野菜${cropPick('f-crop',p.crop,isNew?{name:'crop',empty:'（選ばない）',ph:'例：トマト'}:{name:'crop'})}</label><label><span id="f-nl">品種・呼び名</span><input id="f-name" name="name" value="${esc(p.name||S.plans.find(r=>r.id===plan0)?.name||'')}" placeholder="例：桃太郎"></label></div>
+  <div class="two"><label>野菜${cropPick('f-crop',p.crop,isNew?{name:'crop',empty:'（選ばない）',ph:'例：トマト'}:{name:'crop'})}</label><label><span id="f-nl">品種・呼び名（任意）</span><input id="f-name" name="name" value="${esc(p.name||S.plans.find(r=>r.id===plan0)?.name||'')}" placeholder="例：桃太郎"></label></div>
   <div class="planrow"><label>栽培計画<select id="f-plan" name="plan"${p.noplan?' disabled':''}>${planOpts(p.crop,plan0,p.id)}</select></label><label class="rt-b"><input type="checkbox" id="f-noplan" name="noplan"${p.noplan?' checked':''}>計画なしで栽培</label></div>
   <div class="two"><label>場所<select id="f-bed" name="bed">${bedOpts(p.bed,parse(p.planted).getFullYear())}</select></label><label><span id="f-pl-l">${pend0?'植える予定日':'植えた日'}</span><input id="f-planted" type="date" name="planted" value="${p.planted}" required></label></div>
   <label class="rt-b"><input type="checkbox" id="f-pend" name="pend"${pend0?' checked':''}>まだ植えていない（配置だけ。「今日やること」の済で栽培中になります）</label>
@@ -3230,7 +3230,7 @@ function plantForm(p,bedId,area,pre={}){
   ps.addEventListener('change',()=>{const n=S.plans.find(r=>r.id===ps.value)?.name||'';if(!ni.value.trim()||ni.value.trim()===pn||isAutoN(ni.value.trim(),CM[cs.value]?.b))ni.value=n;pn=n});
   const syncPlan=()=>{if(!isNew||pre.go)return;const id=ps.value,on=id!=='-';pc.checked=true;dt0='';dt.value=(on&&planDate(id))||stdDate(cs.value);pc.onchange();syncBeds();plan()};
   ps.addEventListener('change',syncPlan);
-  const etcN=()=>{const e=cs.value===ETC;frm.querySelector('#f-nl').textContent=e?'野菜の名前':'品種・呼び名';ni.placeholder=e?'例：ルバーブ':'例：桃太郎'};etcN();ps.addEventListener('change',etcN);
+  const etcN=()=>{const e=cs.value===ETC;frm.querySelector('#f-nl').textContent=e?'野菜の名前':'品種・呼び名（任意）';ni.placeholder=e?'例：ルバーブ':'例：桃太郎'};etcN();ps.addEventListener('change',etcN);
   cs.onchange=()=>{etcN();sp={...(cs.value?spOf(cs.value):{k:30,j:30}),zz:sp.zz};rw.textContent='';ps.innerHTML=planOpts(cs.value,np.checked?'-':firstPlan(cs.value),p.id);syncPlan();plan()};
   bs.onchange=()=>{const nb=bedOf(bs.value);A=nb?freeArea(nb,me()):null;areaMoved=true;delete sp.hole;plan()};
   if(area)dlg.addEventListener('close',()=>{if(cur()==='beds')render()},{once:true});
