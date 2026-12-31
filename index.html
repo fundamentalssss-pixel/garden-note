@@ -391,7 +391,7 @@ body:has(#view input:focus) #coach{display:none}
 .g3n:empty{display:none!important}.g3n{min-height:36px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.g3n em{font-style:normal;color:#b0601a}.g3n small{font-weight:400;color:var(--mute)}.g3n .ghost{min-height:36px;padding:0 10px;font-size:13px;margin-left:auto}
 @media(prefers-color-scheme:dark){.g3n em{color:#f0a860}}
 .g3tp{position:absolute;z-index:3;left:8px;right:8px;top:7px;display:flex;justify-content:space-between;pointer-events:none}.g3tp>*{pointer-events:auto}.g3tp .g3-c{position:static;margin-left:auto}
-.fz{position:relative;overflow:hidden;border-radius:14px;background:var(--grass);max-height:max(273px,calc(var(--vh,1dvh)*100 - 174px))}.fzs{display:block}.fz>#map{position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0}
+.fz{position:relative;overflow:hidden;border-radius:14px;background:var(--grass);max-height:max(273px,calc(var(--vh,1dvh)*100 - 174px))}.fz.rot{background:#efe9d8}.rotck{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 12px 0 10px;border:0;border-radius:12px;background:rgb(255 255 255/.92);color:#1d221b;font-size:14px;font-weight:700;cursor:pointer}.rotck i{width:18px;height:18px;border:2px solid #1d221b;border-radius:5px;display:grid;place-items:center}.rotck[aria-checked=true] i{background:#2f6b3a;border-color:#2f6b3a}.rotck[aria-checked=true] i::after{content:"";width:9px;height:5px;margin-top:-3px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg)}.fzs{display:block}.fz>#map{position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0}
 .g3sg{display:flex;padding:3px;border-radius:12px;background:rgb(255 255 255/.92)}.g3sg button{border:0;background:none;color:#1d221b;border-radius:9px;min-height:34px;padding:0 11px;font-size:14px;font-weight:700;cursor:pointer}.g3sg button[aria-pressed=true]{background:#1d221b;color:#fff}
 .g3rb{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}.g3rb .ghost{flex:1 0 auto;white-space:nowrap;min-height:42px;padding:0 4px;font-size:13px;margin:0}#g3turn.on{background:#1d221b;color:#fff}#g3turn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.g3wt{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:13px}.g3wt .ghost{flex:none;min-height:38px;padding:0 10px;font-size:13px}
 .g3ls{display:grid;gap:8px}.g3ls h4{margin:4px 0 0;font-size:14px;color:var(--leaf)}.g3ls details{display:grid;gap:8px}.g3ls details>*+*{margin-top:8px}.g3ls summary{min-height:40px;display:flex;align-items:center;font-size:14px;cursor:pointer;color:var(--mute)}
@@ -1158,7 +1158,7 @@ function nextSvg(ps,fs,sw){const L0=[...ps].sort((a,b)=>a.planted<b.planted?-1:1
  return L0.map((p,i)=>{const a=p.area,vert=a.h>a.w*1.3,L=vert?a.h:a.w,T=vert?a.w:a.h,t='次 '+mapName(p),em=[...t].reduce((s,ch)=>s+(/[　-鿿＀-￯]/.test(ch)?1:.6),0),f=Math.min(fs*.72,T*.24,L*.86/em),w=(em+.8)*f,h=f*1.45,n=L0.slice(0,i).filter(q=>hit(q.area,a)).length,x=L-w-f*.3,y=T-(h+f*.3)*(n+1);
   return `<g data-pid="${p.id}"${vert?` transform="translate(${a.x+a.w} ${a.y}) rotate(90)"`:` transform="translate(${a.x} ${a.y})"`}><rect x="${x-f*.6}" y="${y-f*.5}" width="${w+f}" height="${h+f}" fill="transparent"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="#fff8ee" stroke="${CM[p.crop]?.c||'#888'}" stroke-width="${sw*2.5}"/><text x="${x+w/2}" y="${y+h/2+f*.35}" font-size="${f}" text-anchor="middle" fill="#33291c" font-weight="700">${esc(t)}</text></g>`}).join('')}
 // 連作チェック用：畝の輪郭（天面）だけを細く薄い線で。作付けの上に重ねて、場所の目安にする（塗ると、色の濃さが畝のせいか危険度か分からなくなる）
-const bedLines=(G,beds)=>{const u=Math.max(G.w,G.h);return `<g style="pointer-events:none" fill="none" stroke="${ROTC.ink}" stroke-opacity=".4" stroke-width="${u/400}">${beds.map(b=>`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${rxB(b,u/150)}"/>`).join('')}</g>`};
+const bedLines=beds=>{const u=FZ.u;return `<g style="pointer-events:none" fill="none" stroke="${ROTC.ink}" stroke-opacity=".4" stroke-width="${u/400}">${beds.map(b=>`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${rxB(b,u/150)}"/>`).join('')}</g>`};
 // 見取り図の外側の余白（上に横幅・左に奥行き・下に1mの目盛りを書く。菜園の図と文字が重ならないように）。単位は図と同じcm
 // sy＝1m の目盛りの高さ、dy＝途中経過の◯の高さ（図の下端から）。幅が足りない細長い見取り図は、◯を目盛りの下の段へ
 const mapM=G=>{const f=Math.max(G.w,G.h)/24,low=G.w+f*.3-(100+f*1.4)<(SNAP_MAX+1)*f*1.8;return{l:f*1.1,t:f*1.3,r:f*.3,b:low?f*3.4:f*1.8,sy:f,dy:low?f*2.5:f,low}};
@@ -1204,12 +1204,10 @@ function mapInner(G,beds,o={}){
  if(o.draft&&o.bad==='draft'){const r=o.draft;s+=red(o.fpr||r,'')+`<text x="${r.x+r.w/2}" y="${r.y+r.h/2+fs*.35}" font-size="${fs*.9}" text-anchor="middle" fill="#fff" font-weight="900" stroke="var(--tomato)" stroke-width="${fs*.15}" paint-order="stroke">${r.w}×${r.h}cm</text>`}
  // 描いている畝の幅（短い方の辺）が一般的なマルチシートの規格（畝幅80cm・120cm）に合うときは、枠を黄色の点線にする（野菜を植える範囲では色を変えない）
  else if(o.draft)s+=draftSvg(o.draft,o.mode==='beds',fs,sw);
- // 余白に：下に1mの目盛り、上に横幅、左に奥行き（o.lw＝右上に連作チェックの表示切り替えがあるときの、その幅。横幅の文字とぶつかるなら左に寄せる）
- // 細長い見取り図で切り替えとぶつかるときは、短い書き方（横 3.0m）にし、それでも入らなければ書かない
- const t=fd*.8,m=v=>(v/100).toFixed(1)+'m',room=W-(o.lw||0)-fd*.5,tw=x=>t*.62*[...x].length;let wt=`← 横幅 ${m(W)} →`;const left=o.lw&&W/2+tw(wt)/2>room;
- if(left&&tw(wt)>room)wt=tw(`横 ${m(W)}`)<=room?`横 ${m(W)}`:'';
+ // 余白に：下に1mの目盛り、上に横幅、左に奥行き
+ const t=fd*.8,m=v=>(v/100).toFixed(1)+'m';
  if(!o.bare)s+=`<g style="pointer-events:none" fill="${ink}" fill-opacity=".85"><path d="M0 ${H+M.sy/(o.z||1)}h100" stroke="${ink}" stroke-opacity=".85" stroke-width="${fd*.18}"/><text x="${100+fd*.3}" y="${H+M.sy/(o.z||1)+fd*.22}" font-size="${fd*.7}">1m</text>
- ${o.noDim?'':`<g font-size="${t}" font-weight="700"><text x="${left?0:W/2}" y="${-fd*.4}" text-anchor="${left?'start':'middle'}">${wt}</text><text transform="translate(${-fd*.3} ${H/2}) rotate(-90)" text-anchor="middle">← 奥行き ${m(H)} →</text></g>`}</g>`;
+ ${o.noDim?'':`<g font-size="${t}" font-weight="700"><text x="${W/2}" y="${-fd*.4}" text-anchor="middle">← 横幅 ${m(W)} →</text><text transform="translate(${-fd*.3} ${H/2}) rotate(-90)" text-anchor="middle">← 奥行き ${m(H)} →</text></g>`}</g>`;
  return s;
 }
 // 穴あきマルチの穴
@@ -1276,8 +1274,8 @@ function bindNo(svg,pt){const G=S.garden,u=FZ.u,cl=(p,f)=>[clamp(f(p.x),0,G.w),c
 // ---- 真上の図の拡大：＋−・二本指で大きさ。見るだけの時は、大きくしている間はなぞって動かす（立体と同じ操作）。畝・鉢／野菜／畝を作れない場所 の時は、1本指は描く・動かす、二本指で大きさと見る場所
 // FZ＝今の大きさ z と、見ている真ん中 x・y（図と同じ cm）、m＝前に描いた時の mode。描き直しても保ち、見取り図を変えたら全体に戻す。上の FZT（px）は切り替えのボタンの段で、全体の時はそこに図をかけない
 const FZT=48;let FZ={g:'',z:1,x:0,y:0,m:'',u:600};const fzEd=()=>mode==='beds'||mode==='crops'||mode==='no';
-const fzTop=(G,now)=>{const[,,w,h]=mapVB(G).split(' ');return `<i class="fzs" style="padding-top:calc(${FZT}px + ${h/w*100}%)"></i><div class="g3tp">${fzEd()?'<p class="fz-h">二本指で拡大・移動</p>':now?g3Top():''}<div class="g3-c"><button type="button" data-fz="1.5" aria-label="大きくする">＋</button><button type="button" data-fz=".667" aria-label="小さくする">−</button><button type="button" data-fz="0" aria-label="全体を見る">全体</button></div></div>`};
-// ed＝描いたり動かしたりする時だけ渡す：stop（1本指の操作を取りやめる）・draw（文字や線の太さを今の大きさに合わせて描き直す）・end（大きさを変え終えた時）
+const fzTop=(G,now)=>{const[,,w,h]=mapVB(G).split(' ');return `<i class="fzs" style="padding-top:calc(${FZT}px + ${h/w*100}%)"></i><div class="g3tp">${fzEd()?'<p class="fz-h">二本指で拡大・移動</p>':mode==='rot'?rotChk():now?g3Top():''}<div class="g3-c"><button type="button" data-fz="1.5" aria-label="大きくする">＋</button><button type="button" data-fz=".667" aria-label="小さくする">−</button><button type="button" data-fz="0" aria-label="全体を見る">全体</button></div></div>`};
+// ed：stop（1本指の操作を取りやめる。描いたり動かしたりする時だけ渡す。なければ1本指でなぞって見る場所を動かす）・draw（文字や線の太さを今の大きさに合わせて描き直す）・end（大きさを変え終えた時）
 let FZA=null;// 前の図のために window に付けた受け口を外す
 function fzBind(svg,G,ed){FZA?.abort();FZA=new AbortController();
  const[X,Y,GW,GH]=mapVB(G).split(' ').map(Number),mid=(v,a,b)=>a>b?(a+b)/2:clamp(v,a,b),key=[S.gid,G.w,G.h].join(),tr=view.querySelector('.trace');
@@ -1286,7 +1284,7 @@ function fzBind(svg,G,ed){FZA?.abort();FZA=new AbortController();
  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const u=unit(),k=u/FZ.z,w=W*k,h=H*k;FZ.u=w;
   // 描いたり動かしたりする時は文字が画面の上で同じ大きさなので、外側の余白もその分だけにする
   const q=ed?FZ.z:1,a=X/q,b=Y/q,c=G.w+(X+GW-G.w)/q,e=G.h+(Y+GH-G.h)/q;FZ.x=mid(FZ.x,a+w/2,c-w/2);FZ.y=mid(FZ.y,b-FZT*k+h/2,e-h/2);
-  for(const n of[svg,tr])n?.setAttribute('viewBox',`${FZ.x-w/2} ${FZ.y-h/2} ${w} ${h}`);svg.style.touchAction=ed||FZ.z>1?'none':'pan-y';
+  for(const n of[svg,tr])n?.setAttribute('viewBox',`${FZ.x-w/2} ${FZ.y-h/2} ${w} ${h}`);svg.style.touchAction=ed?.stop||FZ.z>1?'none':'pan-y';
   // お知らせの印は、大きくしても同じ大きさのまま、同じ所を指す
   for(const n of svg.querySelectorAll('[data-at]')){const[x,y]=n.dataset.at.split(' ');n.setAttribute('transform',`translate(${x} ${y}) scale(${1/FZ.z}) translate(${-x} ${-y})`)}};
  // 画面の px,py（図の左上から）の所を動かさずに、大きさを z にする。広い菜園でも畝を1本ずつ見られる所まで大きくできる
@@ -1294,15 +1292,15 @@ function fzBind(svg,G,ed){FZA?.abort();FZA=new AbortController();
  // 動いたかどうかを返す（端まで来たら動かない）
  const pan=(dx,dy)=>{const k=unit()/FZ.z,x=FZ.x,y=FZ.y;FZ.x-=dx*k;FZ.y-=dy*k;draw();return Math.abs(FZ.x-x)+Math.abs(FZ.y-y)>k/10};
  for(const b of view.querySelectorAll('[data-fz]'))b.onclick=()=>{const f=+b.dataset.fz;zoom(f?FZ.z*f:1,svg.clientWidth/2,(svg.clientHeight+FZT)/2);draw();ed?.draw?.();ed?.end?.()};
- // 広い菜園で畝・鉢や野菜の配置を始めた時：全体のままでは畝が細かすぎるので、畝のある所（まだなければ左上）を大きくして始める
- const aim=()=>{const u=unit();if(!svg.clientWidth||u<=2.5)return;const B=gBeds().map(b=>fp(b));let z=u/1.6,x=X,y=Y;
+ // 広い菜園で畝・鉢や野菜の配置、連作チェックを始めた時（連作は、今は畝のない所の作付けも入るように）：全体のままでは畝が細かすぎるので、畝のある所（まだなければ左上）を大きくして始める
+ const aim=()=>{const u=unit();if(!svg.clientWidth||u<=2.5)return;const B=[...gBeds().map(b=>fp(b)),...(mode==='rot'?[...rotBeds,...allRot()]:[])];let z=u/1.6,x=X,y=Y;
   if(B.length){const l=Math.min(...B.map(b=>b.x)),t=Math.min(...B.map(b=>b.y)),R=Math.max(...B.map(b=>b.x+b.w)),b=Math.max(...B.map(b=>b.y+b.h));z=Math.min(z,u/Math.max((R-l+200)/svg.clientWidth,(b-t+200)/(svg.clientHeight-FZT)));if(z<1.2)return;x=(l+R)/2;y=(t+b)/2-FZT/2*u/z}
   FZ.z=z;FZ.x=x;FZ.y=y};
- if(FZ.m!==mode){FZ.m=mode;if((mode==='beds'||mode==='crops')&&FZ.z===1)aim()}
+ if(FZ.m!==mode){FZ.m=mode;if((mode==='beds'||mode==='crops'||mode==='rot')&&FZ.z===1)aim()}
  const P=new Map();let st=null,moved=false,two=false,rf=0;
  const pinch=(id,o,n)=>{const q=[...P].find(([i])=>i!==id)[1],r=svg.getBoundingClientRect(),d=p=>Math.hypot(p[0]-q[0],p[1]-q[1]);zoom(FZ.z*d(n)/(d(o)||1),(o[0]+q[0])/2-r.left,(o[1]+q[1])/2-r.top);pan((n[0]-o[0])/2,(n[1]-o[1])/2)};
- if(ed){// 2本目の指が触れたら、1本目で描きかけていたものは取りやめて、拡大に切り替える。両方の指が離れるまで何も描かない
-  const re=()=>{if(ed.draw&&!rf)rf=requestAnimationFrame(()=>{rf=0;if(svg.isConnected)ed.draw()})};
+ const re=()=>{if(ed?.draw&&!rf)rf=requestAnimationFrame(()=>{rf=0;if(svg.isConnected)ed.draw()})};
+ if(ed?.stop){// 2本目の指が触れたら、1本目で描きかけていたものは取りやめて、拡大に切り替える。両方の指が離れるまで何も描かない
   // 片方の指が図の外にかかっていても、もう片方が図の中なら菜園の拡大にする（図の外の指も見るので window で受ける）
   const o={capture:true,signal:FZA.signal},inn=new Set();
   window.addEventListener('pointerdown',e=>{if(!svg.isConnected)return;if(e.isPrimary){P.clear();inn.clear();two=false}P.set(e.pointerId,[e.clientX,e.clientY]);if(svg.contains(e.target))inn.add(e.pointerId);if(P.size<2||!inn.size)return;if(!two){two=true;ed.stop()}svg.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation()},o);
@@ -1315,7 +1313,7 @@ function fzBind(svg,G,ed){FZA?.abort();FZA=new AbortController();
   svg.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];
    if(!moved){if(Math.hypot(n[0]-st[0],n[1]-st[1])<=7)return;moved=true}
    svg.setPointerCapture(e.pointerId);
-   if(P.size===2)pinch(e.pointerId,o,n);else if(P.size===1&&FZ.z>1)pan(n[0]-o[0],n[1]-o[1]);
+   if(P.size===2){pinch(e.pointerId,o,n);re()}else if(P.size===1&&FZ.z>1)pan(n[0]-o[0],n[1]-o[1]);
    P.set(e.pointerId,n)});
   for(const k of['pointerup','pointercancel'])svg.addEventListener(k,e=>P.delete(e.pointerId));
   // なぞった後の指離しは、野菜を押したことにしない
@@ -1333,9 +1331,10 @@ function bindMap(){
  const rf=view.querySelector('#rot-fam');if(rf)rf.addEventListener('change',()=>{rotFam=rf.value;if(CM[rotCrop]?.f!==rotFam)rotCrop='';rr()});
  g3Bind();const svg=view.querySelector('#map');if(!svg){FZ.m=mode;return}
  const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return{x:q.x,y:q.y}};
- if(!fzEd())FZ.m=mode;
+ if(!fzEd()&&mode!=='rot')FZ.m=mode;
  if(mode==='no'){fzBind(svg,S.garden,{stop:()=>svg.onpointercancel(),end:noRr});return bindNo(svg,pt)}
  if(!mode&&svg.closest('.fz'))fzBind(svg,S.garden);
+ if(mode==='rot'){const dr=()=>{svg.innerHTML=rotMap(S.garden)};fzBind(svg,S.garden,{draw:dr});new ResizeObserver(dr).observe(svg);dr();return}
  // x.bad＝重なって置けない畝（動かしている畝の id、または描いている範囲なら 'draft'）、x.hit＝ぶつかる相手の畝
  const draw=(r,x={})=>svg.innerHTML=mapInner(S.garden,gBeds(),{mode,z:FZ.z,u:FZ.u,draft:r,rz:potN,...x});
  const near=(a,b)=>Math.hypot(a,b)<FZ.u/80;
@@ -1405,7 +1404,7 @@ function vBeds(){
  const ys=snapsOf(fY),lastSnap=ys[ys.length-1],pastBeds=!exact&&lastSnap?lastSnap.beds:GB.map(({id,...b})=>b);
  const nid=bs=>bs.map(({id,...b})=>b);
  let svg;
- if(mode==='rot')svg=mapInner(G,[],{rot:true,lw:rotChkW(G)})+rotSvg(G)+bedLines(G,past?pastBeds:GB)+rotChk(G);
+ if(mode==='rot'){rotBeds=past?pastBeds:GB;svg=''}/* bindMap が rotMap で描く */
  else if(past)svg=mapInner(G,pastBeds,{faint:!exact&&!lastSnap,smallLab:true})+itemsSvg(yearItems(fY).map(it=>({...it,lab:shortOf(it)})),G)+yearItems(fY).map(it=>`<rect data-pid="${it.id}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="transparent"/>`).join('');
  else svg=mapInner(G,GB,{mode,z:mode?FZ.z:1,rz:potN})+(!mode&&isNow?newsSvg(G,GB):'');
  const tools=past?`<div class="tools mt"><button class="ghost${mode==='rot'?' on':''}" data-mode="rot"${su?' disabled':''}>${mode==='rot'?'連作✓を<wbr>終える':'連作✓'}</button></div>`
@@ -1416,7 +1415,7 @@ function vBeds(){
  return `<div class="hq ghd"><h2>見取図</h2><div class="chips gsw">${S.gardens.map(g=>`<button class="chip" data-gid="${g.id}" aria-pressed="${g.id===S.gid}" aria-label="${esc(g.name)}" title="${esc(g.name)}"><span>${esc(g.name)}</span></button>`).join('')}</div>${past?'':'<button class="chip" id="gadd" aria-label="見取り図を追加">＋</button>'}${helpBtn('map','見取り図の使い方')}</div>
  ${helpBox('map',helpL('ふだんの使い方',['野菜を押すと、栽培日記が開きます。「＋ 記録」「＋ 予定」で追加できます。','「！」は、今日やることがある印です。押すと栽培日記が開きます。','野菜の絵は、収穫できる印です。押すと収穫の記録が開きます。','印が出るのは、今年の畑だけです。','「畝・鉢」「野菜」「連作✓」は、図の外を押すと終わります。'])+'<p><b>くわしい説明</b>（押すと開きます）</p>'+helpD('畑の見方（立体・真上）',['左上のボタンで、立体と真上を切り替えます。立体は今年の畑だけです。','「＋」「−」か二本指で、大きさを変えます。「全体」で元に戻ります。','大きくしている間は、指でなぞると見る場所が動きます。','「畝・鉢」「野菜」の間は、二本指で見る場所を動かします。1本の指は、描く・動かす操作です。','立体は、横になぞると回ります。','大きくしている間は、回るボタンを横になぞると回ります。押すだけなら90度回ります。','野菜の名前は、重なる時は全部隠れます。大きくすると出ます。','下のつまみを動かすと、その日の畑を見られます。先の日は、予定どおり育った場合の姿です。'])+helpD('畝を作る・変える（畝・鉢）',['まず「畝・鉢」を押します。','<b>畝を作る</b>：空いている所を指でなぞります。','<b>プランターを置く</b>：「＋ プランターを置く」を押し、大きさを選びます。','<b>移動</b>：指で動かします。','<b>大きさ</b>：畝は緑の丸を動かします（10cm単位）。プランターは、押して数字で変えます。','<b>名前・寸法・マルチ</b>：畝を押すと変えられます。','<b>連結・拡張</b>：幅（または長さ）がそろった、作物のない畝の端まで、描くか動かします。','<b>一部だけ撤去</b>：畝を押し、上の「撤去」で範囲を選びます。','作物を配置中の畝は、移動・大きさの変更・連結ができません。','ほかの畝や、畝を作れない場所（灰色）とは重ねられません。','穴あきマルチにすると、野菜は穴の位置に合わせて植わります。'])+helpD('野菜を植える場所を決める（「野菜」）',['「野菜」を押し、畝の上を指でなぞって範囲を選びます。','畝を押すと、空いている部分を全部選べます。','<b>移動</b>：作付けを指で動かします。','<b>変更</b>：作付けを押すと、野菜・範囲の大きさ・株間を変えられます。','畝の幅は「全幅」か「半分」で使います。半分ずつに別の野菜を植えられます。','<b>前の野菜の後に植える</b>：時期が重ならなければ、同じ場所に置けます。図には「次 ハクサイ」のような札が付き、押すとその野菜が開きます。'])+helpD('トンネル・支柱・ネットを付ける（設置物）',['「野菜」を押してから野菜を押し、「設置物」で選びます。栽培日記の「配置」からも開けます。','トンネルと鳥よけネットは、同じ畝の野菜をまとめて覆えます。','必要な資材の目安も出ます。','先の日付にすると、その日の予定に入ります。'])+helpD('連作を確かめる（連作✓）',['「連作✓」を押すと、過去に育てた場所の図に変わります。背景は黒、畝は輪郭だけになります。','野菜か科を選ぶと、同じ科を育ててからまだ間をあけたい場所が赤くなります。','赤が濃いほど、病害虫の心配が大きい所です。最近育てた所や、何年も続けて育てた所ほど濃くなります。','野菜も科も選ばないと、過去5年の作付けが出ます。色が薄いほど古い作付けです。','図の右上の「野菜名と年」にチェックを入れると、名前と年が出ます。','畝の形を変えていても、場所で判定します。'])+helpD('来年の準備・前の年を見る',['一番上の「‹」「›」で年を切り替えると、その年に畑にある野菜が出ます（植えた年から、収穫の目安の年まで）。','先の年でも、植える場所を決められます。植える予定になります。','先の年の畝を変えても、前の年の畝は変わりません。','変えていない畝は、前の年と同じです。','前の年の野菜が残っている畝は、片付くまで次の年にも出ます。','年が明けると、新しい年の見取り図に移ります。','今年より前の年は、見るだけです。'])+helpD('前の畝の形に戻す',['畝を変えるたびに、前の形を自動で控えています。','「畝・鉢」を押し、「前の畝を復元」を押します。','今年か来年の畝を、前の形に戻せます。','野菜がある畝はそのまま残ります。','野菜と重なる畝は、野菜が片付いてから戻せます。'])+helpD('見取り図を増やす・設定する',['<b>「＋」</b>：見取り図を増やします（庭・花壇・ベランダなど）。','<b>歯車</b>：名前・大きさ・畝を作れない場所（灰色）を決めます。']))}
  ${tools}${pr?`<div class="putb"><p><b>${esc(label(pr))}</b>の植え場所を決めます。畝の空いている所を押すか、植える範囲をなぞってください。</p></div>`:S.guide&&mode==='crops'&&gdStep()===4?'<div class="putb"><p>畝やプランターを押すと、そこに野菜を植えられます。</p></div>':''}${mode==='beds'?g3BedTools():''}
- ${g3Use()?g3Html():`<div class="map${mode==='rot'?'':' fz'}${fzEd()?' editing':''}">${mode==='rot'?'':fzTop(G,isNow)}<svg id="map" viewBox="${mapVB(G)}" role="img" aria-label="菜園の見取り図">${svg}${past&&!mode?snapDots(G,ys):''}</svg></div>`}
+ ${g3Use()?g3Html():`<div class="map fz${mode==='rot'?' rot':''}${fzEd()?' editing':''}">${fzTop(G,isNow)}<svg id="map" viewBox="${mapVB(G)}" role="img" aria-label="菜園の見取り図">${svg}${past&&!mode?snapDots(G,ys):''}</svg></div>`}
  ${mode==='rot'?rotBar():mode==='no'?noBar():''}
  ${mode==='crops'?g3GearList():''}
  ${mode==='beds'&&fY>YEAR()?`<p class="hint" style="margin:8px 0 0">${fY}年の畝を作っています。ここで変えても、${fY-1}年の畝は変わりません。変えていない畝は${fY-1}年と同じです。</p>`:''}
@@ -1443,7 +1442,7 @@ function pastList(){const its=yearItems(fY).sort((a,b)=>a.from<b.from?-1:1);
  return `<h2>${fY}年の作付け<small>${its.length}件</small></h2>${its.length?`<div class="list">${its.map(it=>`<div class="task">${vegIc(it.crop)}<button class="t tlk" data-cult="${it.id}"><b>${esc(label(it))}</b><span>${esc(it.bn||'')} · ${parse(it.from).getFullYear()===fY?md(it.from):parse(it.from).getFullYear()+'/'+md(it.from)}〜${it.to?(parse(it.to).getFullYear()===fY?md(it.to):parse(it.to).getFullYear()+'/'+md(it.to))+(it.quit?'（中止）':''):'（栽培中）'}</span></button></div>`).join('')}</div>`:`<div class="empty">${fY}年の作付けの記録はありません。</div>`}`}
 // 見取り図の上に、畑の中の位置で作付けを重ねて描く（it.lab＝文字、it.col＝色、it.op＝濃さ、it.red＝連作で赤く）
 // o.noStroke：作付けの範囲を縁取らない、o.labOnly：文字だけを、明るい背景用の濃い字で描く（どちらも連作チェック用）
-function itemsSvg(items,G,o={}){const u=Math.max(G.w,G.h),fs=u/24,sw=u/400;
+function itemsSvg(items,G,o={}){const u=o.labOnly?FZ.u*1.5:Math.max(G.w,G.h),fs=u/24,sw=u/400;
  // 重なる作付けの文字は、重なる数だけ縦に並べ、範囲に収まるよう小さくする
  const labd=items.filter(it=>it.lab!==''),grp=it=>labd.filter(o=>hit(o,it));
  // 連作の赤：濃さ it.lv（1＝今年、0に近いほど間があいた）。まとめて半透明にするので、重なっても色が足し合わさらない
@@ -1462,27 +1461,26 @@ function rotTarget(){
 function famList(){const m=new Map();for(const c of CROPS){if(c.etc)continue;if(!m.has(c.f))m.set(c.f,[]);const l=m.get(c.f);if(!l.includes(c.b))l.push(c.b)}return[...m]}
 // 連作マップ（rotLab＝野菜名と年を出すか。ふだんは出さず、危険度を赤の濃さだけで見せる）
 let rotLab=false;
-// 野菜名と年の表示切り替え：見取り図の右上の余白に小さなチェックボックスで
-const rotChkW=G=>Math.max(G.w,G.h)/24*5.7;
-function rotChk(G){const M=mapM(G),f=Math.max(G.w,G.h)/24,fz=f*.8,bx=f*.75,y0=-M.t/2,x0=G.w-rotChkW(G),sw=f/12;
- return `<g id="rotlab" role="checkbox" aria-checked="${rotLab}" aria-label="野菜名と年を表示" tabindex="0" style="cursor:pointer"><rect x="${x0-f*.3}" y="${-M.t}" width="${G.w+M.r-x0+f*.3}" height="${M.t}" fill="transparent"/>
- <rect x="${x0}" y="${y0-bx/2}" width="${bx}" height="${bx}" rx="${bx*.18}" fill="${rotLab?'#2f6b3a':'none'}" stroke="${ROTC.ink}" stroke-width="${sw}"/>${rotLab?`<path d="M${x0+bx*.2} ${y0}l${bx*.22} ${bx*.24}l${bx*.4} ${-bx*.46}" fill="none" stroke="#fff" stroke-width="${sw*1.6}" stroke-linecap="round" stroke-linejoin="round"/>`:''}
- <text x="${G.w-f*.5}" y="${y0+fz*.36}" font-size="${fz}" text-anchor="end" fill="${ROTC.ink}" font-weight="700">野菜名と年</text></g>`}
+// 野菜名と年の表示切り替え：図の上のボタンの段の左端
+const rotChk=()=>`<button type="button" id="rotlab" class="rotck" role="checkbox" aria-checked="${rotLab}"><i></i>野菜名と年</button>`;
+// 連作チェックの図。拡大しても文字と線が画面の上で同じ大きさになるよう、FZ に合わせて描く。rotBeds＝輪郭を出す畝
+let rotBeds=[];
+const rotMap=G=>mapInner(G,[],{rot:true,z:FZ.z,u:FZ.u})+rotSvg(G)+bedLines(rotBeds);
 // 危険度 v の色。一番大きい値（間をあける年数が5年の野菜を続けて育てた時の3.5）まで、続けた分だけ濃くなる
 const RAMP=[[0,255,240,234],[1,244,150,126],[2,208,48,30],[3,110,12,12],[3.5,72,4,8]];
 const riskC=v=>{v=Math.min(v,3.5);const i=Math.max(1,RAMP.findIndex(p=>p[0]>=v)),a=RAMP[i-1],b=RAMP[i],t=(v-a[0])/(b[0]-a[0]);return `rgb(${[1,2,3].map(k=>Math.round(a[k]+(b[k]-a[k])*t)).join()})`};
 // 同じ場所に重なる作付けのうち、新しい2つだけ
 const newest2=hs=>{const o=hs.map((h,i)=>({h,k:(h.now?1e4:h.yr)+i/1e3}));return o.filter(a=>o.filter(b=>b.k>a.k&&hit(a.h,b.h)).length<2).map(a=>a.h)};
 // 野菜名と年の文字。同じ野菜を、ほぼ同じ場所（どちらの広さの6割以上が重なる）で1年もあけずに続けた分は「トマト 2023〜2026」と1行にまとめ、重なる所に書く（y0＝始めの年）
-// 細長くて、1行にすると年ごとに分けるより字が1割以上小さくなる所は、まとめない
+// 細長くて、1行にすると年ごとに分けるより字が4分の3より小さくなる所は、まとめない
 const rotTxt=h=>shortOf(h)+' '+(h.y0!=null&&h.y0<h.yr?h.y0+'〜':'')+(h.now?'栽培中':h.yr);
-function rotRuns(hs,G){const top=Math.max(G.w,G.h)/24*.62,out=[],ar=h=>h.w*h.h;
+function rotRuns(hs){const out=[],ar=h=>h.w*h.h;
  for(const h of [...hs].sort((a,b)=>a.yr-b.yr||!!a.now-!!b.now)){let x=null;const q=out.find(q=>{if(shortOf(q)!==shortOf(h)||h.yr-q.yr>1)return false;const X=Math.max(q.x,h.x),Y=Math.max(q.y,h.y),w=Math.min(q.x+q.w,h.x+h.w)-X,H=Math.min(q.y+q.h,h.y+h.h)-Y;if(w<=0||H<=0||w*H<.6*Math.max(ar(q),ar(h)))return false;x={x:X,y:Y,w,h:H};return true});
   if(q)out[out.indexOf(q)]={...h,...x,y0:q.y0,all:[...q.all,h]};else out.push({...h,y0:h.yr,all:[h]})}
- return out.flatMap(q=>{const L=Math.max(q.w,q.h),t=Math.min(q.w,q.h),n=q.all.length,f=(e,k)=>Math.min(top,t*.3,L*.92/e,t*.9/(k*1.25));/* itemsSvg の字の大きさと同じ */return n>1&&f(emOf(rotTxt(q)),1)<.9*f(Math.max(...q.all.map(h=>emOf(rotTxt(h)))),n)?q.all:[q]})}
-function rotSvg(G){const T=rotTarget(),u=Math.max(G.w,G.h);
+ return out.flatMap(q=>{const L=Math.max(q.w,q.h),t=Math.min(q.w,q.h),n=q.all.length,f=(e,k)=>Math.min(t*.3,L*.92/e,t*.9/(k*1.25));/* itemsSvg の字の大きさと同じ。画面の上での上限は、拡大でまとめ方が変わらないよう数えない */return n>1&&f(emOf(rotTxt(q)),1)<.75*f(Math.max(...q.all.map(h=>emOf(rotTxt(h)))),n)?q.all:[q]})}
+function rotSvg(G){const T=rotTarget();
  // 選ぶ前はいろいろな野菜が重なるので、名前は新しい2つだけ。選んだ時は、濃さの理由が分かるように、続けた年はまとめて、全部の年を出す
- if(!T||T.r<1){const A=allRot().sort((a,b)=>a.yr-b.yr);return itemsSvg(A.map(h=>({...h,op:Math.max(.3,1-(fY-h.yr)*.15),lab:''})),G,{noStroke:true})+(rotLab?itemsSvg(newest2(rotRuns(A,G)).map(h=>({...h,lab:rotTxt(h)})),G,{labOnly:true}):'')}
+ if(!T||T.r<1){const A=allRot().sort((a,b)=>a.yr-b.yr);return itemsSvg(A.map(h=>({...h,op:Math.max(.3,1-(fY-h.yr)*.15),lab:''})),G,{noStroke:true})+(rotLab?itemsSvg(newest2(rotRuns(A)).map(h=>({...h,lab:rotTxt(h)})),G,{labOnly:true}):'')}
  const hs=famHits(T.f,T.r,S.gid,null,fY,null),key=h=>[h.x,h.y,h.w,h.h,h.crop,h.yr].join(),red=new Set(hs.map(key));
  // 危険度：場所ごとに、同じ科を育てた年それぞれの重み（目安の年数のうち残っている割合。今年・栽培中が1、間があくほど小さい）を足す。
  // 同じ年に重なった作付けは1回と数える（その年の重みの大きい方）。続けて植えた所ほど合計が大きく、赤が濃い
@@ -1495,7 +1493,7 @@ function rotSvg(G){const T=rotTarget(),u=Math.max(G.w,G.h);
    const v=+Object.values(by).reduce((s2,x)=>s2+x,0).toFixed(3);
    if(run&&run.v===v&&run.x2===xs[b])run.x2=xs[b+1];else{flush();run={x:xs[b],x2:xs[b+1],v}}}
   flush()}
- return `<g style="pointer-events:none" shape-rendering="crispEdges">${cells}</g>`+(rotLab?itemsSvg(rotRuns(hs,G).sort((a,b)=>a.yr-b.yr).map(h=>({...h,lab:rotTxt(h)})),G,{labOnly:true}):'')}
+ return `<g style="pointer-events:none" shape-rendering="crispEdges">${cells}</g>`+(rotLab?itemsSvg(rotRuns(hs).sort((a,b)=>a.yr-b.yr).map(h=>({...h,lab:rotTxt(h)})),G,{labOnly:true}):'')}
 // 「植え場所が決まっていない野菜」の行が何年のものか：計画は種まき（なければ植え付け・収穫）の年
 function todoYr(x){const r=x.r,a=r.s.length?r.s:r.p.length?r.p:r.h;return r.y+(a.length?Math.floor(a[0]/36):0)}
 // 過去5年の作付け（終えたものと、見ている年までに植えた・配置したもの）
