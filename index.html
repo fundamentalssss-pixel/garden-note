@@ -2883,7 +2883,7 @@ async function guideGo(k){
   if(!w){mode='';mutate('案内を閉じました。手順の説明は、設定で読めます',()=>{delete S.guide});return goTop()}
   if(S.beds.length&&!await askBox(`作りかけの菜園は消えて、${t}に戻ります。案内を閉じますか？`,{ok:'閉じる',cancel:'続ける',danger:true}))return;
   T.classList.remove('on');mode='';noReset();mutate('',()=>setS(S.was));undoSnap=null;toast(`案内を閉じました。${t}に戻りました`,false);return goTop()}
- if(k==='end'){mutate('',()=>{delete S.guide});return void askBox('これで準備は終わりです。\n\nやることの日が来ると、畑の画面の「今日やること」に出ます。終わったら「済」を押して保存すると、日記に記録されます。\n\n案内は、設定の「はじめての案内を見る」でまた見られます。',{ok:'わかりました',only:true,warm:true})}
+ if(k==='end'){mutate('',()=>{delete S.guide});return void askBox('これで準備は終わりです。\n\nやることの日が来ると、畑の画面の「今日やること」に出ます。終わったら「済」を押して保存すると、日記に記録されます。\n\n2つ目からの野菜の計画は、カレンダーの「＋ 計画を追加」で立てます。\n\n案内は、設定の「はじめての案内を見る」でまた見られます。',{ok:'わかりました',only:true,warm:true})}
  if(k==='next')return n===2?swapForm():to(SU[n+2]);
  if(k==='see'){mode='';return render()}
  if(k==='undo')return document.getElementById('undo').click();
@@ -3233,6 +3233,7 @@ function plantForm(p,bedId,area,pre={}){
   <div class="two"><label>野菜${cropPick('f-crop',p.crop,isNew?{name:'crop',empty:'（選ばない）',ph:'例：トマト'}:{name:'crop'})}</label><label><span id="f-nl">品種・呼び名（任意）</span><input id="f-name" name="name" value="${esc(p.name||S.plans.find(r=>r.id===plan0)?.name||'')}" placeholder="例：桃太郎"></label></div>
   <div class="planrow"><label>栽培計画<select id="f-plan" name="plan"${p.noplan?' disabled':''}>${planOpts(p.crop,plan0,p.id)}</select></label><label class="rt-b"><input type="checkbox" id="f-noplan" name="noplan"${p.noplan?' checked':''}>計画なしで栽培</label></div>
   <div class="two"><label>場所<select id="f-bed" name="bed">${bedOpts(p.bed,parse(p.planted).getFullYear())}</select></label><label><span id="f-pl-l">${pend0?'植える予定日':'植えた日'}</span><input id="f-planted" type="date" name="planted" value="${p.planted}" required></label></div>
+  <div class="warn" id="f-rot"></div>
   <label class="rt-b"><input type="checkbox" id="f-pend" name="pend"${pend0?' checked':''}>まだ植えていない（配置だけ。「今日やること」の済で栽培中になります）</label>
   <div class="plan"><b id="f-area"></b><div id="f-hole" class="mul"><div><span class="hint">使う条</span><div class="pft pe-st" id="f-hr" role="group" aria-label="使う条"></div></div><div><span class="hint">植える穴</span><div class="pft pe-st" id="f-hs" role="group" aria-label="植える穴"></div></div></div><div class="pft pe-st" id="f-zz" role="group" aria-label="並べ方"><button type="button" class="chip" data-zz="0">まっすぐ</button><button type="button" class="chip" data-zz="1">ジグザグ（千鳥）</button></div><div class="cands" id="f-cands"></div>
    <div class="two" id="f-kj"><div><label for="f-k" id="f-kl">株間（cm）</label>${nst('株間','id="f-k" min="3" max="500"')}</div><div><label for="f-j">条間（cm）</label>${nst('条間','id="f-j" min="5" max="500"')}</div></div>
@@ -3257,7 +3258,7 @@ function plantForm(p,bedId,area,pre={}){
   // 「計画」のアイコンから：保存したうえで、その野菜の栽培計画を開く
   const id=nid||p.id;if(goPlan){goPlan=false;setTimeout(()=>{const x=S.plants.find(q=>q.id===id);if(!x)return;const r=planOf(x);planForm(r?{r}:{crop:x.crop,link:id})},80)}
   // 未計画のまま新しく配置したら、次にすることを案内する（「計画なしで栽培」なら出さない）
-  else if(nid&&!o.noplan&&!links().byPlant[nid])setTimeout(async()=>{await askBox('次は栽培計画を立てましょう（カレンダーから設定できます）。',{ok:'確認',only:true,warm:true});toast(nameB(o)+(pend?'を配置しました（未着手）':'を植えました'))},80)},// 品種・呼び名は、結びついた栽培計画と同じにする
+  else if(nid&&!o.noplan&&!links().byPlant[nid])setTimeout(async()=>{if(await askBox('次は栽培計画を立てましょう。\n\nあとで立てる時は、カレンダーの栽培計画の表で、この野菜の行を押します。',{ok:'計画を立てる',cancel:'あとで',warm:true}))planForm({crop:o.crop,link:nid});else toast(nameB(o)+(pend?'を配置しました（未着手）':'を植えました'))},80)},// 品種・呼び名は、結びついた栽培計画と同じにする
  ()=>{frm.querySelector('#f-goplan').onclick=()=>{goPlan=true;frm.requestSubmit(frm.querySelector('.primary[value=ok]'));setTimeout(()=>goPlan=false,60)};
   if(!isNew)g3PlantForm(p,g=>{goGear={g};frm.requestSubmit(frm.querySelector('.primary[value=ok]'));setTimeout(()=>goGear=null,60)});
   const np=frm.querySelector('#f-noplan');np.onchange=()=>{const s=frm.querySelector('#f-plan');s.disabled=np.checked;if(np.checked&&s.value!=='-'){s.value='-';s.dispatchEvent(new Event('change'))}};
@@ -3293,13 +3294,15 @@ function plantForm(p,bedId,area,pre={}){
    const c=pd.m==='m'?{...a,x:clamp(sn(pd.o.x+dx),0,bd.w-a.w),y:clamp(sn(pd.o.y+dy),0,bd.h-a.h)}:{...a,w:clamp(sn(pd.o.w+dx),10,bd.w-a.x),h:clamp(sn(pd.o.h+dy),10,bd.h-a.y)};laneFit(bd,c);
    // ほかの作付けと重なる位置には動かさない（すでに重なっているときは、重なりが減る方向だけ）
    if(['x','y','w','h'].some(k=>c[k]!==a[k])&&ovArea(bd.id,c,me())<=ovArea(bd.id,a,me())){A=c;areaMoved=true;plan()}};
-  pv.onpointerup=pv.onpointercancel=e=>{if(e.pointerId===pd?.id)pd=null};
+  pv.onpointerup=pv.onpointercancel=e=>{if(e.pointerId!==pd?.id)return;pd=null;const y=pv.getBoundingClientRect().top;rotNote();dlg.scrollTop+=pv.getBoundingClientRect().top-y};
   // 範囲・候補・プレビューを描き直す
   const pz=frm.querySelector('.plan');
-  const plan=()=>{const bd=bedOf(bs.value);if(!A&&bd)A=freeArea(bd,me());$nx.hidden=true;
+  // 連作の注意は「場所」のすぐ下に出す（植える前に目に入るように）。図より上にあるので、図をなぞっている間は変えない（図が指の下で動くため）
+  const rotNote=()=>{if(!pd)frm.querySelector('#f-rot').textContent=cs.value?rotationWarn(bs.value,cs.value,A,pYr(),p.id):''};
+  const plan=()=>{const bd=bedOf(bs.value);if(!A&&bd)A=freeArea(bd,me());$nx.hidden=true;rotNote();
    pz.querySelectorAll(':scope>:not(#f-area)').forEach(e=>e.toggleAttribute('hidden',!A||!cs.value));
    if(A&&!cs.value){frm.querySelector('#f-area').textContent=`植える範囲：${bd?.name||''}の ${A.w}×${A.h}cm（野菜か計画を選ぶと、並べ方が出ます）`;rw.textContent='';return}
-   if(!A){frm.querySelector('#f-area').textContent=`植える範囲：${bd?.name||''}には空きがありません`;rw.textContent=[rotationWarn(bs.value,cs.value,null,pYr(),p.id),NOSPACE].filter(Boolean).join(' ');return}
+   if(!A){frm.querySelector('#f-area').textContent=`植える範囲：${bd?.name||''}には空きがありません`;rw.textContent=NOSPACE;return}
    const hm=holed(bd);{const q={crop:cs.value,hole:sp.hole};holeFix(q,bd,A);if(q.hole)sp.hole=q.hole;else delete sp.hole}
    const cd=candidates(cs.value,bd,A,sp.zz),ar=arrP({...sp,bed:bd.id},A);
    for(const i of['#f-cands','#f-kj'])frm.querySelector(i).hidden=hm;frm.querySelector('#f-hole').hidden=!hm;
@@ -3316,7 +3319,7 @@ function plantForm(p,bedId,area,pre={}){
    else frm.querySelector('#f-sum').textContent=sp.row?`すじまき ${ar.rows}条（条間${sp.j}cm）。間引き後は1条あたり約${ar.per}株（株間${sp.k}cm）。`:ar.zz?`ジグザグ ${ar.rows}条で ${ar.total}株（株間${sp.k}cm・条の間${ar.jz}cm。どの株の間も${ar.c}cm以上）。`:`${ar.rows}条 × ${ar.per}株 ＝ ${ar.total}株（株間${sp.k}cm・条間${sp.j}cm）。◎の輪は株どうしが最低限あける${ar.c}cmの目安。`;
    if(!hm){const zb=frm.querySelector('#f-zz');zb.hidden=sp.row||(spOf(cs.value).nz&&!sp.zz);zb.querySelectorAll('[data-zz]').forEach(x=>x.setAttribute('aria-pressed',String(!!sp.zz===(x.dataset.zz==='1'))))}
    const m=me(),ov=overlaps(bs.value,A,m);nxNote(m);
-   rw.textContent=[rotationWarn(bs.value,cs.value,A,pYr(),p.id),ov.length?ovMsg(ov,m):''].filter(Boolean).join(' ')};
+   rw.textContent=ov.length?ovMsg(ov,m):''};
   frm.querySelector('#f-zz').onclick=e=>{const b=e.target.closest('[data-zz]');if(!b)return;if(sp.hole)sp.hole.zz=b.dataset.zz==='1';else sp.zz=b.dataset.zz==='1';plan()};
   // 穴あきマルチ：使う条を押して選ぶ（最後の1条は外せない）・何穴ごとに植えるか・目安に合わせる
   frm.querySelector('#f-hole').onclick=e=>{const q=e.target.closest('button'),h=sp.hole;if(!q||!h)return;const d=q.dataset;
