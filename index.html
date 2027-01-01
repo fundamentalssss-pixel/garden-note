@@ -521,6 +521,16 @@ const TYPES={sow:['種まき','var(--soil)'],plant:['植え付け','var(--leaf)'
 // 初めて収穫を記録する野菜の単位（個数や株で数える方が自然なもの。ここにない野菜は kg）
 const HU0={};for(const x of '個:トマト ミニトマト ピーマン カボチャ ブロッコリー カリフラワー カブ イチゴ 本:ナス シシトウ トウガラシ キュウリ ゴーヤ ズッキーニ トウモロコシ オクラ ダイコン ニンジン ゴボウ ネギ アスパラガス 玉:スイカ メロン キャベツ ハクサイ レタス タマネギ ニンニク 株:リーフレタス コマツナ ミズナ チンゲンサイ ホウレンソウ シュンギク セロリ 束:ニラ ワケギ 枚:シソ バジル g:エダマメ インゲン ソラマメ エンドウ スナップエンドウ モロヘイヤ ルッコラ パセリ'.match(/\S+:[^:]+(?= \S+:|$)/g)){const[u,l]=x.split(':');for(const b of l.split(' '))HU0[b]=u}
 const HU=['kg','g','本','個','玉','株','枚','房','束','袋','カゴ'],qtyT=(v,u)=>u!=='kg'?+(+v).toFixed(1)+u:v>0&&v<.095?Math.round(v*1000)+'g':(+v).toFixed(1)+'kg';
+// 収穫量の目標：前の年の記録がない野菜に使う、低めの目安（根拠はメモの docs/YIELD_SOURCES.md。数字が見つからない野菜は入れない＝目標なし。無理に作らない）
+// GY＝[10a の標準収量 t, 10a の株数]（福岡県の一覧表 令和7年。露地のいちばん低い作型）。区分の名前→元の野菜の順に探し、0 はその区分だけ目標なし
+const GY={"トマト":[6,2700],"ミニトマト":[4,1600],"ナス":[8,750],"ピーマン":[4.5,1100],"シシトウ":[2.2,1100],"ジャガイモ（春植え）":[2,6600],"キュウリ":[7,900],"カボチャ（春まき）":[2.2,360],"カボチャ（夏まき・抑制）":[1,830],"ゴーヤ":[2.5,250],"スイカ":[6,300],"メロン":[2.5,2400],"ズッキーニ":[3,610],"エダマメ":[1.3,11000],"インゲン（つるあり）":[1.5,1800],"ソラマメ（秋まき）":[.8,1600],"スナップエンドウ（秋まき）":[1.2,2800],"トウモロコシ":[1.5,5100],"オクラ":[2,3700],"サツマイモ":[3,5500],"サトイモ":[3,2800],"ショウガ":[4,5100],"キャベツ":[5,4600],"ハクサイ":[4,3700],"ブロッコリー":[1,4600],"カリフラワー":[2.5,3800],"ダイコン":[5,7200],"カブ":[2,37500],"コマツナ":[2,104000],"ミズナ":[.8,125000],"チンゲンサイ":[2,29000],"ニンジン":[3,36000],"タマネギ（秋まき）":[5,29000],"ネギ":[1.3,31500],"ネギ（葉ネギ）":[3,15500],"ニンニク":[.8,18000],"ラッキョウ":[2,40000],"ワケギ":[2,13000],"レタス":[2.5,8900],"リーフレタス":[1.8,9400],"ホウレンソウ":[1.2,80000],"シュンギク":[1.5,120000],"モロヘイヤ":[2,4400],"セロリ":[6,4200],"パセリ":[2,8800]};
+// GW＝1つの重さ g。GN＝1株でとれる数（1株が1つになる野菜は 1）
+const GW={"トマト":220,"ミニトマト":20,"ナス":100,"ピーマン":40,"シシトウ":10,"キュウリ":100,"ゴーヤ":300,"オクラ":10},GN={"ズッキーニ":10,"カボチャ（春まき）":2,"カボチャ（夏まき・抑制）":1};
+for(const n of 'スイカ メロン トウモロコシ キャベツ ハクサイ ブロッコリー カリフラワー ダイコン カブ ニンジン ゴボウ ネギ タマネギ ニンニク コマツナ ミズナ チンゲンサイ ルッコラ ホウレンソウ シュンギク レタス リーフレタス セロリ'.split(' '))GN[n]=1;
+// 栽培 c の、単位 u での目標（なければ 0）。標準の6割（2027-01-01 利用者）。1株の量は、県の株より狭く植える分だけ減らす
+function goalOf(c,u){const m=CM[c.crop],f=T=>T[c.crop]??T[m?.from]??T[m?.b],h=c.h,q=c.p||(h?.w&&{...spOf(h.crop),...h.sp,bed:h.bed,area:{x:h.x-(bedOf(h.bed)?.x??h.x),y:h.y-(bedOf(h.bed)?.y??h.y),w:h.w,h:h.h}});if(!q||c.quit)return 0;
+ const r=arrP(q),n=r.lines.length?r.lines.reduce((a,[x,y,X,Y])=>a+Math.max(1,Math.round((X-x+Y-y)/q.k)),0):r.total,y=f(GY),g=y?Math.min(y[0]*1e6/y[1],y[0]*q.k*q.j/10):0,cn='個本玉'.includes(u),one=f(GN);
+ return .6*n*(u==='kg'?g/1000:one&&(cn||u==='株'&&one===1)?one:cn&&f(GW)?g/f(GW):0)}
 const KEY='kitchen-garden-v1';
 
 // ---- 日付（ローカル日付で扱う）
@@ -2050,17 +2060,20 @@ function vLog(){
  const tot={};let kg=0;for(const l of S.logs){const k=l.type==='harvest'&&+l.qty?[String(y),String(y-1)].indexOf(l.date.slice(0,4)):-1;if(k<0)continue;const g=l.u==='g',u=g?'kg':l.u||'kg',q=g?l.qty/1000:+l.qty;((tot[hvName(l,by[l.ref])]??={})[u]??=[0,0])[k]+=q;if(!k&&u==='kg')kg+=q}
  // 出すのは、この年に収穫したか、この年に畑にあった野菜だけ（前の年だけ育てた野菜は出さない）。並びは野菜の一覧の順
  const here=new Set(C.filter(c=>{if(c.p&&!pVis(c.p,y))return false;const a=c.p&&!c.p.pend?c.p.planted:c.h?.from,z=c.h?.to;return a&&+a.slice(0,4)<=y&&a<=todayS()&&(!z||+z.slice(0,4)>=y)}).map(c=>hvName({crop:c.crop,ref:c.id},c)));
- const at=n=>{const i=CROPS.findIndex(c=>c.n===n);return i<0?1e4:i},hvR=Object.entries(tot).filter(([n,t])=>here.has(n)||Object.values(t).some(x=>x[0])).sort((a,b)=>at(a[0])-at(b[0])||(a[0]<b[0]?-1:1)).flatMap(([n,t])=>Object.entries(t).sort((a,b)=>!!b[1][0]-!!a[1][0]).map(([u,[a,b]])=>({n,u,a,b}))),pv=hvR.some(r=>r.b);
+ // 目標：前の年の量がない時だけ、その代わりに使う。とり終わる年（収穫の記録があれば、その年）の分だけ。まだとっていない野菜も、目標があれば出す
+ const goal=(n,u)=>{const v=C.filter(c=>hvName({crop:c.crop,ref:c.id},c)===n&&(h=>h.length?h.some(l=>l.date.startsWith(y)):c.p?!c.p.pend&&c.p.planted<=todayS()&&pYrs(c.p)[1]===y:+c.h?.to.slice(0,4)===y)(c.logs.filter(l=>l.type==='harvest'&&+l.qty))).reduce((a,c)=>a+goalOf(c,u),0);return v?u==='kg'?Math.max(.05,Math.round(v*(v<.095?100:10))/(v<.095?100:10)):Math.max(1,Math.round(v)):0};
+ for(const n of here)if(!tot[n]){const l=S.logs.filter(l=>l.type==='harvest'&&+l.qty&&l.crop===n).at(-1),k=l?l.u||'kg':HU0[CM[n]?.b]||'kg',u=k==='g'?'kg':k;if(goal(n,u))tot[n]={[u]:[0,0]}}
+ const at=n=>{const i=CROPS.findIndex(c=>c.n===n);return i<0?1e4:i},hvR=Object.entries(tot).filter(([n,t])=>here.has(n)||Object.values(t).some(x=>x[0])).sort((a,b)=>at(a[0])-at(b[0])||(a[0]<b[0]?-1:1)).flatMap(([n,t])=>Object.entries(t).sort((a,b)=>!!b[1][0]-!!a[1][0]).map(([u,[a,b]])=>({n,u,a,b,g:b?0:goal(n,u)}))),pv=hvR.some(r=>r.b),gl=hvR.some(r=>r.g);
  // 前の年の棒：細かい点線の囲み。左の辺は枠の外に出して見せない
  const pvBar=w=>`<svg class="pv"${w?` style="width:${w}"`:''} aria-hidden="true"><rect x="-4" y=".5" width="100%" height="15" rx="4"/></svg>`;
- // 棒は前の年の量がある時だけ。前の年をいつも幅の7割にして、今年の棒がそこへ近づき、追い越して伸びるようにする。幅いっぱい（約1.4倍）を超えたら先をとがらせる（.mx）
- const PV=70,hvL=()=>hvR.map(({n,u,a,b})=>{const w=b?a/b*PV:0;return `<div><b>${esc(n).replace(/（[^（]*）$/,'<small>$&</small>')}</b><span class="hb2">${w?`<i${w>100?' class="mx"':''} style="width:${Math.min(100,w)}%"></i>`:''}${b?pvBar(`calc(${PV}% + 3.5px)`):''}</span><span>${a?qtyT(a,u):'—'}${b?`<small>${qtyT(b,u)}</small>`:''}</span></div>`}).join('');
+ // 棒は前の年の量か目標がある時だけ。それをいつも幅の7割にして、今年の棒がそこへ近づき、追い越して伸びるようにする。幅いっぱい（約1.4倍）を超えたら先をとがらせる（.mx）
+ const PV=70,hvL=()=>hvR.map(({n,u,a,b,g})=>{const z=b||g,w=z?a/z*PV:0;return `<div><b>${esc(n).replace(/（[^（]*）$/,'<small>$&</small>')}</b><span class="hb2">${w?`<i${w>100?' class="mx"':''} style="width:${Math.min(100,w)}%"></i>`:''}${z?pvBar(`calc(${PV}% + 3.5px)`):''}</span><span>${a?qtyT(a,u):'—'}${z?`<small>${g?'目標 ':''}${qtyT(z,u)}</small>`:''}</span></div>`}).join('');
  return `<h2 class="hq">栽培日記${sel?'':'<button type="button" class="ghost hb" id="newlog">＋ 記録</button><button type="button" class="ghost hb" id="newtask">＋ 予定</button>'}${helpBtn('log','栽培日記の説明')}</h2>
- ${helpBox('log',helpL('記録と予定を入れる',['野菜を開き、「＋ 記録」「＋ 予定」を押します。','畑の見取り図で野菜を押しても、その野菜の日記が開きます。','場所だけの記録や、野菜を決めない予定は、題の横の「＋ 記録」「＋ 予定」から入れます。'])+helpL('見る・直す',['記録と予定が、日付順に並びます。','塗りつぶした丸は記録、白抜きの丸は予定です。','記録も予定も、押すと日付や内容を直せます。','種まき・植え付け・収穫の日付を直すと、カレンダーの▲も動きます。','予定の「済」を押すと、記録の画面が開きます。日付を確かめて保存すると、記録になります。写真やメモも残せます。','行わない予定は、「見送る」で消せます。','種まき・植え付けの予定を直すと、栽培計画の時期も一緒に動きます。','収穫の始めは目安なので、直せません。'])+helpL('収穫量',['収穫を記録する時に、量と単位を入れます。単位は kg・本・個・カゴなどから選べます。','次からは、その野菜で最後に使った単位が最初に選ばれます。','記録の下の「収穫量」に、野菜ごとの1年分の合計が出ます。途中で単位を変えた野菜は、単位ごとに分けて集計します。','点線の棒と小さい数字は、同じ野菜の前の年の量です。前の年に収穫がない野菜は、数字だけが出ます。','今年の棒が点線より長ければ、前の年より多くとれています。大きく超えると、棒の先がとがります。','棒の長さは、同じ野菜の前の年と比べたものです。ほかの野菜とは比べられません。'])+helpL('カメラが真っ黒な時',['iPhone の「設定」→「プライバシーとセキュリティ」→「カメラ」を開きます。','お使いのブラウザ（Chrome など）をオンにしてください。']))}
+ ${helpBox('log',helpL('記録と予定を入れる',['野菜を開き、「＋ 記録」「＋ 予定」を押します。','畑の見取り図で野菜を押しても、その野菜の日記が開きます。','場所だけの記録や、野菜を決めない予定は、題の横の「＋ 記録」「＋ 予定」から入れます。'])+helpL('見る・直す',['記録と予定が、日付順に並びます。','塗りつぶした丸は記録、白抜きの丸は予定です。','記録も予定も、押すと日付や内容を直せます。','種まき・植え付け・収穫の日付を直すと、カレンダーの▲も動きます。','予定の「済」を押すと、記録の画面が開きます。日付を確かめて保存すると、記録になります。写真やメモも残せます。','行わない予定は、「見送る」で消せます。','種まき・植え付けの予定を直すと、栽培計画の時期も一緒に動きます。','収穫の始めは目安なので、直せません。'])+helpL('収穫量',['収穫を記録する時に、量と単位を入れます。単位は kg・本・個・カゴなどから選べます。','次からは、その野菜で最後に使った単位が最初に選ばれます。','記録の下の「収穫量」に、野菜ごとの1年分の合計が出ます。途中で単位を変えた野菜は、単位ごとに分けて集計します。','点線の棒と小さい数字は、同じ野菜の前の年の量です。今年の棒が点線より長ければ、前の年より多くとれています。','前の年の記録がない野菜は、点線が「目標」になります。植えた株数から計算した、はじめての人向けの低めの目安です（農家の標準の6割ほど）。','目安の数字が見つからない野菜や、袋・カゴなど大きさが決まらない単位には、目標は出ません。','点線を大きく超えると、棒の先がとがります。','棒の長さは、ほかの野菜とは比べられません。'])+helpL('カメラが真っ黒な時',['iPhone の「設定」→「プライバシーとセキュリティ」→「カメラ」を開きます。','お使いのブラウザ（Chrome など）をオンにしてください。']))}
  ${sel?'':`<div class="chips seg3">${[['crop','野菜ごと'],['bed','菜園ごと'],['type','作業ごと']].map(([k,n])=>`<button class="chip" data-lby="${k}" aria-pressed="${logBy===k}">${n}</button>`).join('')}</div>`}
  ${body}
  ${sel?'':`<h2>${y}年の収穫量${kg?`<small>重さの合計 ${qtyT(Math.round(kg*1e3)/1e3,'kg')}</small>`:''}</h2>
- ${hvR.length?`${pv?`<p class="hvk"><i></i>${y}年${pvBar()}${y-1}年</p>`:''}<div class="hv">${hvL()}</div>`:'<div class="empty">収穫を記録すると、ここに野菜ごとの量が並びます。</div>'}`}`;
+ ${hvR.length?`${pv||gl?`<p class="hvk"><i></i>${y}年${pvBar()}${[pv&&y-1+'年',gl&&'目標'].filter(Boolean).join('・')}</p>`:''}<div class="hv">${hvL()}</div>`:'<div class="empty">収穫を記録すると、ここに野菜ごとの量が並びます。</div>'}`}`;
 }
 
 // ---- 画面：カレンダー
@@ -2788,6 +2801,7 @@ const aboutForm=()=>{const A=(u,t)=>`<a href="${u}" target="_blank" rel="noopene
  open(`<h3>参考にした情報</h3><div class="ab">
  ${B('目安の読み方',['時期・株間・作業の日数・連作の年数は、下の資料を見比べて、このアプリでまとめ直した目安です。','品種・地域・その年の天気で変わります。種袋や苗の説明を優先してください。','下の会社や機関が、このアプリを監修したり、勧めたりしているわけではありません。'])}
  ${B('野菜の育て方',[A('https://sakata-tsushin.com/lesson-vegetable/','サカタのタネ「失敗しない栽培レッスン」'),A('https://www.takii.co.jp/tsk/manual/','タキイ種苗「野菜栽培マニュアル」')+'ほか',A('https://www.tohokuseed.co.jp/beginners/','トーホク「ビギナーズマニュアル」')+'・早見表',A('https://www.atariya.net/','アタリヤ農園「ホームガーデン百科」'),A('https://www.pref.shiga.lg.jp/ga31/7011.html','滋賀県「直売所出荷者向け野菜づくりの基礎」'),'野菜ごとの資料は、栽培計画の「出典」から開けます。'])}
+ ${B('収穫量の目標',[A('https://www.pref.fukuoka.lg.jp/gyosei-shiryo/yasai-syuyousaibai-hinsyu06.html','福岡県「野菜主要栽培品種一覧表」（令和7年3月）')+'の標準収量と株数','1つの重さや1株でとれる数は、サカタのタネ・タキイ種苗・トーホクなどの説明','これらから1株の量を出し、その約6割を目標にしています。'])}
  ${B('農薬',[A('https://pesticide.maff.go.jp/','農林水産省「農薬登録情報提供システム」'),'使う前に、必ず製品のラベルを確かめてください。'])}
  ${B('天気',[A('https://open-meteo.com/','Weather data by Open-Meteo.com')+'（'+A('https://creativecommons.org/licenses/by/4.0/deed.ja','CC BY 4.0')+'）'])}
  ${B('文字の形',[A('https://fonts.google.com/specimen/Zen+Maru+Gothic','Zen Maru Gothic')+'（SIL Open Font License）'])}
