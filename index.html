@@ -129,7 +129,7 @@ button.task{width:100%;color:inherit;font:inherit;text-align:left;cursor:pointer
 .tl-now{display:flex;align-items:center;gap:8px;color:var(--now);font-size:13px;font-weight:900;margin:4px 0}.tl-now::after{content:'';flex:1;border-top:2px dashed var(--now)}
 .chem{scroll-margin-top:80px;display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px}.chem>*{margin:0}
 .chem-l{display:grid;grid-auto-rows:max-content;gap:6px;max-height:340px;overflow-y:auto}.chem-l button{display:grid;gap:0;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;min-height:44px;cursor:pointer;line-height:1.45}.chem-l small,.chem-n small{font-size:12px;color:var(--mute)}.chem-l .ok{color:var(--leaf);font-weight:700}
-.chem .chips{margin:0;padding:0}.chem-p{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chem-p small{font-size:12px;color:var(--mute);width:100%}.chem-p button{border:1px solid var(--line);border-radius:99px;background:var(--card);padding:0 12px;min-height:40px;font-size:14px;font-weight:700;cursor:pointer}.chem h4{margin:0;font-size:14px;font-weight:700}.chem-l h4{color:var(--mute);margin-top:4px}.chem-l .ng{color:var(--tomato);font-weight:700}.chem-t{background:var(--warm);color:var(--warmink);border-radius:10px;padding:8px 12px}.chem-t p{margin:0;font-size:15px}.chem-t small{font-size:12px}.chem-t a{color:inherit}
+.chem .chips{margin:0;padding:0}.chem-p{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chem-p small{font-size:12px;color:var(--mute);width:100%}.chem-p button{border:1px solid var(--line);border-radius:99px;background:var(--card);padding:0 12px;min-height:40px;font-size:14px;font-weight:700;cursor:pointer}.chem h4{margin:0;font-size:14px;font-weight:700}.chem-l h4{color:var(--mute);margin-top:4px}.chem-l .ng{color:var(--tomato);font-weight:700}.chem-t{background:var(--warm);color:var(--warmink);border-radius:10px;padding:8px 12px}.chem-t p{margin:0;font-size:15px}.chem-t small{font-size:12px}.chem-t a{color:inherit}.chem-t button{display:block;width:100%;min-height:44px;margin-top:8px}.chem-t button[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}.chem-t .c-nh{margin-top:6px;font-weight:700}
 .chem-u{display:grid;gap:6px}.chem-u button{display:grid;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;min-height:44px;cursor:pointer;line-height:1.45}.chem-u button[aria-pressed=true]{outline:2px solid var(--leaf);background:color-mix(in srgb,var(--leaf) 12%,transparent)}.chem-u small{font-size:13px;color:var(--mute)}
 .chem-n{display:flex;gap:8px;align-items:center;justify-content:space-between}.chem-n button{flex:none;white-space:nowrap}.chem-n b,.chem-n small{display:block;line-height:1.4}
 .chem dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}.chem dt{color:var(--mute);white-space:nowrap}.chem dd{margin:0;font-weight:700}.chem dd small{display:block;font-weight:500;font-size:12px;color:var(--mute)}.chem dd.ng{color:var(--tomato)}
@@ -249,6 +249,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .k-t{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}.k-t [hidden]{display:none}.k-t output{min-height:44px;display:flex;align-items:center;color:var(--ink);font-size:16px;font-weight:700;line-height:1.4}.k-t output[hidden]{display:none}
 /* 予定の画面は、下の病害虫の一覧がなるべく多く見えるように詰める */
 #frm:has(#k-title){gap:8px}#frm:has(#k-title)>.two>label{gap:1px}#frm:has(#k-title)>label>input,#frm:has(#k-title)>.two :is(input,select){min-height:44px;height:44px;padding-top:6px;padding-bottom:6px}#k-chem{padding:10px;gap:6px}
+dialog:where(:has(#k-title):not(.cpo)){height:92%}/* 種類を変えても、画面の高さが変わらないように */
 .bk-t{display:flex;align-items:center;justify-content:space-between;gap:8px}.bk-t button{min-height:44px;padding:0 12px}#bk-d{display:grid;gap:4px}#bk-d[hidden]{display:none}#bk-d .hint{margin:0}.bk-l{display:grid;gap:6px}.bk-l .rt-b{min-height:56px;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}.bk-l .rt-b>input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--leaf)}.bk-l .rt-b>span{min-width:0;display:grid}.task .t .nb{display:inline;font:inherit;color:inherit;white-space:nowrap}.bk-l small{color:var(--mute);font-size:13px}.bk-l .off{display:none}
 .l-nm{margin:0;font-weight:700;font-size:17px}.l-dq{display:grid;grid-template-columns:1fr 1fr;gap:8px}.l-dq .chip{min-height:44px;padding:4px 2px;font-size:15px;letter-spacing:-.02em}
 .askbox{border-radius:16px;margin:auto;width:calc(100% - 40px);max-width:360px}.askbox form{gap:14px}.askbox p{margin:0;line-height:1.7;white-space:pre-line}.askbox textarea{width:100%;box-sizing:border-box;font:inherit}.askbox .row{justify-content:flex-end}.askbox .primary.dng,#sw-ok{background:var(--tomato)}.askbox .primary{background:var(--leaf)}
@@ -654,7 +655,7 @@ function jobDone(c,k,plan){const xs=cultPlan(c).filter(x=>!x.task&&x.k===k&&(x.d
 // 自分で入れた予定・設置物の予定
 function taskDone(k){const h=k.chem,id=k.id,g=k.gear&&id!=='gu'+k.gear&&gears().find(g=>g.id===k.gear);
  doneForm({ref:cultOf(k.ref)?.id||'',type:k.type||'work',chem:h,text:k.title===chemTitle(h)?'':k.title},{nm:taskName(k),plan:k.due,min:g?.from||'',minNm:'設置',fn:d=>{const k=S.tasks.find(x=>x.id===id);if(k){g3Done(k,d);S.tasks=S.tasks.filter(x=>x!==k)}},
-  mv:{chk:v=>{const g=k.gear&&gears().find(g=>g.id===k.gear);return g&&id==='gu'+g.id&&g.to&&v>g.to?`片付ける日（${dMd(g.to)}）より前の日を選んでください。`:''},put:d=>{const k=S.tasks.find(x=>x.id===id);if(!k)return;const g=k.gear&&gears().find(g=>g.id===k.gear);if(g)g[id==='gu'+g.id?'from':'to']=d;k.due=d}}})}
+  mv:{chk:v=>{const g=k.gear&&gears().find(g=>g.id===k.gear);return g&&id==='gu'+g.id&&g.to&&v>g.to?`片付ける日（${dMd(g.to)}）より前の日を選んでください。`:''},put:d=>{const k=S.tasks.find(x=>x.id===id);if(!k)return;const g=k.gear&&gears().find(g=>g.id===k.gear);if(g){g[id==='gu'+g.id?'from':'to']=d;if(id==='gu'+g.id)delete g.wp}k.due=d}}})}
 // その他の管理
 function rtDone(r){const n=(r.beds||[]).length,id=r.id;
  doneForm({type:'work',bed:n===1?r.beds[0]:'',text:r.name+(n>1?'（'+rtTarget(r)+'）':'')},{nm:r.name,noRef:true,plan:rtNext(r)||'',min:r.last?addD(r.last,1):'',minNm:'前回の次の日',fn:d=>{const x=(S.routines||[]).find(q=>q.id===id);if(x){x.last=d;delete x.next}},
@@ -1601,6 +1602,7 @@ const gLive = g => g.plants.map(id => S.plants.find(p => p.id === id)).filter(Bo
 // with no crop left growing: the last ones it stood on
 const gWas = g => { const L = (S.past || []).filter(h => g.plants.includes(h.id)), to = L.reduce((m, h) => h.to > m ? h.to : m, ''); return L.filter(h => h.to === to); };
 const gBox = L => { const x = Math.min(...L.map(a => a.x)), y = Math.min(...L.map(a => a.y)); return {x, y, w: Math.max(...L.map(a => a.x + a.w)) - x, h: Math.max(...L.map(a => a.y + a.h)) - y}; };
+const gWith = (p, d) => p?.pend && p.planted === d ? {wp: p.id} : {};
 const gNames = L => L.map(nameB).join('・');
 // a bed keeps its root when a later year gets its own shape
 const g3Root = id => bedOf(id)?.o || id;
@@ -1633,6 +1635,8 @@ function g3Track() {
 // things to set up or take down on a day still to come: g.wu / g.wd = 1 until marked done. Each keeps one entry in S.tasks, rebuilt at every save
 function g3Sync() {
   if (!S || !S.tasks || !S.gear) return; const t = todayS(), out = [], P = new Map(S.plants.map(p => [p.id, p])), H = new Map((S.past || []).map(h => [h.id, h]));
+  // set up on the same day as the planting (g.wp = the crop): follows when that day is changed
+  for (const g of S.gear) { const p = g.wu && P.get(g.wp); if (!p) delete g.wp; else if (!g.to || p.planted <= g.to) g.from = p.planted; }
   // gone with its crops. A crop moved to another bed leaves a shared cover (the bed with more of its crops keeps it)
   S.gear = S.gear.filter(g => {
     const n = {}, root = id => g3Root(P.get(id).bed); for (const id of g.plants) if (P.has(id)) n[root(id)] = (n[root(id)] || 0) + 1; const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
@@ -1652,7 +1656,7 @@ async function gearAsk(Q) { for (const {id, d} of Q) { const g = gears().find(g 
   // undone together with the finishing of the crop
   const u = undoSnap; if (mutate(a === 'alt' ? `${nameB(nx)}に使うようにしました` : `${n}を片付けました`, () => { const g = gears().find(g => g.id === id); if (a === 'alt') g.plants.push(nx.id); else g.to = d > g.from ? d : g.from; })) undoSnap = u; } }
 // marked done: the real day takes the place of the planned one
-function g3Done(k, d) { const g = k.gear && gears().find(g => g.id === k.gear); if (!g) return; if (k.id === 'gu' + g.id) { g.from = d; delete g.wu; } else { g.to = d; delete g.wd; } }
+function g3Done(k, d) { const g = k.gear && gears().find(g => g.id === k.gear); if (!g) return; if (k.id === 'gu' + g.id) { g.from = d; delete g.wu; delete g.wp; } else { g.to = d; delete g.wd; } }
 // from the lists of coming work: the entry is changed on the screen of the thing itself
 function g3OpenTask(k) { const g = gears().find(g => g.id === k.gear); if (!g) return; const o = S.gid; S.gid = g.g; g3At(Math.max(YEAR(), +k.due.slice(0, 4)), () => gearForm(g)); if (o !== g.g) g3Close(() => { S.gid = o; save(); render(); }); }
 const g3Up = (g, D) => !(g.wu && D <= todayS()) && g.from <= D && !(g.to && D >= g.to && !(g.wd && D <= todayS()));
@@ -1846,19 +1850,21 @@ function g3PlantForm(p, go) {
 }
 // pid = the crop to start with
 function gearForm(g, pid) {
-  let sel;
+  let sel, plan;
   const isNew = !g; g = g ? {...g} : {kind: 'tunnelN', plants: [], h: 60, from: fY > YEAR() ? fY + '-01-01' : todayS(), to: ''};
   const L0 = gLive(g), beds = gBeds(), mine = L0[0] && bedOf(L0[0].bed); if (mine && !beds.includes(mine)) beds.push(mine); // the bed it has now always stays among the choices
   const ps = b => S.plants.filter(p => p.bed === b.id && p.area && (pVis(p) || L0.includes(p) || p.id === pid)), one = id => S.plants.find(p => p.id === id), all = beds.flatMap(ps); if (isNew && !all.length) return toast('先に「野菜」で、野菜を畑に配置してください', false);
-  const at0 = L0.length ? (g.plants.includes(pid) ? pid : L0[0].id) : pid || (isNew ? all[0].id : ''), on = new Set(L0.map(p => p.id));
+  // a new one goes up with the planting, if that is still to come
+  const day0 = g.from, dayOf = p => p?.pend && p.planted >= todayS() ? p.planted : day0;
+  const at0 = L0.length ? (g.plants.includes(pid) ? pid : L0[0].id) : pid || (isNew ? all[0].id : ''), on = new Set(L0.map(p => p.id)); if (isNew) g.from = dayOf(one(at0));
   open(`<h3>${isNew ? '設置する' : '設置しているもの'}</h3><label>野菜<select name="at">${at0 && (L0.length || isNew) ? '' : `<option value="">${esc(g3Where(g))}</option>`}${beds.filter(b => ps(b).length).map(b => `<optgroup label="${esc(b.name)}">${ps(b).map(p => `<option value="${p.id}"${p.id === at0 ? ' selected' : ''}>${esc(nameB(p))}</option>`).join('')}</optgroup>`).join('')}</select></label>
   <div class="gk">${Object.entries(GEAR).map(([k, [n, , s]]) => `<label><input type="radio" name="kind" value="${k}"${k === g.kind ? ' checked' : ''}><b>${n}</b><small>${s}</small></label>`).join('')}</div>
   <fieldset class="rt-bs" id="g-with"></fieldset>
   <label>高さ（cm）<input name="h" type="number" inputmode="numeric" min="20" max="300" step="5" value="${g.h}" required></label><div class="g3m" id="gm"></div>
-  <div class="two"><label>設置する日<input name="from" type="date" value="${g.from}" required></label><label>片付ける日<input name="to" type="date" value="${g.to || ''}"></label></div><p class="hint" style="margin:0">先の日付にすると、その日の予定に出ます。片付ける日が決まっていなければ空欄にします。</p>${g.wu && g.from <= todayS() || g.wd && g.to <= todayS() ? '<p class="hint" style="margin:0">予定の日を過ぎています。「今日やること」の「済」を押すと、実際の日が記録されます。日付をここで直すこともできます。</p>' : ''}<div class="warn" id="gw"></div>${isNew ? '' : TB('g3del', 'trash', '削除', ' danger')}`,
+  <div class="two"><label>設置する日<input name="from" type="date" value="${g.from}" required></label><label>片付ける日<input name="to" type="date" value="${g.to || ''}"></label></div><p class="hint" style="margin:0"><span id="g-wh"></span>片付ける日が決まっていなければ空欄にします。</p>${g.wu && g.from <= todayS() || g.wd && g.to <= todayS() ? '<p class="hint" style="margin:0">予定の日を過ぎています。「今日やること」の「済」を押すと、実際の日が記録されます。日付をここで直すこともできます。</p>' : ''}<div class="warn" id="gw"></div>${isNew ? '' : TB('g3del', 'trash', '削除', ' danger')}`,
     fd => { const v = Object.fromEntries(fd); if (v.to && v.to < v.from) { frm.querySelector('#gw').textContent = '片付ける日が、設置する日より前になっています。'; return false; }
-      const L = sel(), y = scrollY, o = {id: g.id || uid(), g: L.length ? bedOf(L[0].bed).g : g.g, plants: [...g.plants.filter(id => !one(id)), ...L.map(p => p.id)], ...(g.wu && v.from === g.from ? {wu: 1} : {}), ...(g.wd && v.to === g.to ? {wd: 1} : {}), kind: v.kind, h: Math.min(300, Math.max(20, +v.h || 60)), from: v.from, to: v.to};
-      mutate(GEAR[v.kind][0] + (!isNew ? 'を直しました' : v.from > todayS() ? 'の設置を予定に入れました' : 'を設置しました'), () => { S.gear = [...gears().filter(x => x.id !== o.id), o]; }); scrollTo(0, y); },
+      const L = sel(), y = scrollY, wu = plan(), o = {id: g.id || uid(), g: L.length ? bedOf(L[0].bed).g : g.g, plants: [...g.plants.filter(id => !one(id)), ...L.map(p => p.id)], ...(wu ? {wu: 1, ...(L[0]?.pend ? gWith(L[0], v.from) : g.wp && v.from === g.from && L.some(p => p.id === g.wp) ? {wp: g.wp} : {})} : {}), ...(g.wd && v.to === g.to ? {wd: 1} : {}), kind: v.kind, h: Math.min(300, Math.max(20, +v.h || 60)), from: v.from, to: v.to};
+      mutate(GEAR[v.kind][0] + (!isNew ? 'を直しました' : wu ? 'の設置を予定に入れました' : 'を設置しました'), () => { S.gear = [...gears().filter(x => x.id !== o.id), o]; }); scrollTo(0, y); },
     () => { const F = frm.elements, box = frm.querySelector('#g-with'), cnt = p => g3Row(arrP(p), 5, p.k).length;
       const mates = () => { const p = one(F.at.value); return p && gCover(F.kind.value) ? S.plants.filter(q => q !== p && q.bed === p.bed && q.area && (pVis(q) || L0.includes(q)) && (L0.includes(q) || !hit(p.area, q.area))) : []; };
       sel = () => { const p = one(F.at.value); return p ? [p, ...mates().filter(q => on.has(q.id))] : []; };
@@ -1867,7 +1873,11 @@ function gearForm(g, pid) {
       const mats = () => { const L = sel(), W = L.length ? L.map(p => p.area) : gWas(g); frm.querySelector('#gm').innerHTML = g3MatHtml(g3Mats(F.kind.value, gBox(W), Math.min(300, Math.max(20, +F.h.value || 60)), L.reduce((n, p) => n + cnt(p), 0))); };
       const draw = () => { const M = mates(); fill(); box.hidden = !M.length; box.innerHTML = M.length ? `<legend>一緒に覆う野菜</legend>${M.map(q => `<label class="rt-b"><input type="checkbox" name="with" value="${q.id}"${on.has(q.id) ? ' checked' : ''}>${esc(nameB(q))}</label>`).join('')}` : ''; mats(); };
       box.onchange = e => { const id = e.target.value; e.target.checked ? on.add(id) : on.delete(id); if (fill()) toast('間にある野菜も一緒に覆います', false); draw(); };
-      frm.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { F.h.value = GEAR[r.value][1]; draw(); }); F.at.onchange = draw; F.h.oninput = mats; draw();
+      frm.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { F.h.value = GEAR[r.value][1]; draw(); }); F.h.oninput = mats;
+      // still to come: a later day, or a crop not planted yet
+      plan = () => { const d = F.from.value, p = one(F.at.value); return d > todayS() || !!g.wu && d === g.from || (isNew || !!g.wu) && !!p?.pend && d >= todayS(); };
+      const say = () => { const p = one(F.at.value), d = F.from.value; frm.querySelector('#g-wh').textContent = !plan() ? 'もう設置したものとして記録します。先の日付にすると、予定に出ます。' : p?.pend && p.planted === d ? `${startName(p)}の予定日と同じ日です。予定に出て、${startName(p)}の日を変えると一緒に動きます。` : 'その日の予定に出ます。'; };
+      let own = false; F.from.onchange = () => { own = true; say(); }; F.at.onchange = () => { if (isNew && !own) F.from.value = dayOf(one(F.at.value)); draw(); say(); }; draw(); say();
       if (!isNew) frm.querySelector('#g3del').onclick = () => { const y = scrollY; mutate('設置の記録を削除しました', () => { S.gear = gears().filter(x => x.id !== g.id); }); scrollTo(0, y); dlg.close(); }; });
 }
 
@@ -1954,24 +1964,24 @@ function chemCount(h,c,not){const P=(c?.logs||[]).filter(l=>l.type==='pest'&&l.c
 const chemTxt=h=>[h.n,h.pest,h.use||h.dil].filter(Boolean).join('　');
 // 病害虫の見分け方と、農薬を使わない方法。[名前に合う形, 見分け方, 方法]。タキイ種苗「やさい症状診断」のページを読んで短く書き直した（出典はメモの docs/NOUYAKU.md）
 const PEST=[
-['アブラムシ','0.5〜2mmの虫が、葉・茎・実に群がって汁を吸う','目の細かい防虫網で覆う。畝に銀色のマルチを敷くと、飛んで来にくくなる。'],
-['コナジラミ','葉に2mmほどの白い羽の虫や、小判形の小さな幼虫がつく','目の細かい防虫網で覆う。'],
-['アザミウマ','1〜2mmの細長い虫が、葉の汁を吸う','目の細かい防虫網で覆う。畝に銀色のマルチを敷く。実の傷が気にならなければ、何もしなくてよいことも多い。'],
+['アブラムシ','0.5〜2mmの虫が、葉・茎・実に群がって汁を吸う','目の細かい防虫ネットで覆う。畝に銀色のマルチを敷くと、飛んで来にくくなる。'],
+['コナジラミ','葉に2mmほどの白い羽の虫や、小判形の小さな幼虫がつく','目の細かい防虫ネットで覆う。'],
+['アザミウマ','1〜2mmの細長い虫が、葉の汁を吸う','目の細かい防虫ネットで覆う。畝に銀色のマルチを敷く。実の傷が気にならなければ、何もしなくてよいことも多い。'],
 ['ハダニ','葉の裏に1mm以下の虫が群がり、葉が白や黄色に変わる','マルチを敷いて、まわりに草を生やさない。'],
-['ハモグリ','葉に白い筋の絵を描いたような跡がつく','目の細かい防虫網で覆う。筋が少なければ、育ちにはあまり影響しない。'],
-['ヨトウ','数枚の葉が白っぽく透けて見え、裏に小さな青虫や黒っぽい虫が集まる','白っぽい葉を切り取って処分する。5mm目の防虫網で覆い、網についた卵のかたまりはつぶす。'],
-['アオムシ','3cmまでの緑の虫が、葉に大きな穴をあける','防虫網で覆って、チョウに卵を産ませない。'],
-['コナガ','1cmまでの薄緑の虫。葉に1〜4mmの穴や、白く透けた所ができる','防虫網で覆って、卵を産ませない。'],
-['ハイマダラノメイガ','苗の中心の葉に、2cmまでの薄茶色の虫がもぐって食べる','防虫網で覆って、卵を産ませない。'],
-['カブラハバチ','1.5cmまでの黒っぽい虫が葉に穴をあける。さわると落ちて丸くなる','防虫網で覆って、卵を産ませない。'],
+['ハモグリ','葉に白い筋の絵を描いたような跡がつく','目の細かい防虫ネットで覆う。筋が少なければ、育ちにはあまり影響しない。'],
+['ヨトウ','数枚の葉が白っぽく透けて見え、裏に小さな青虫や黒っぽい虫が集まる','白っぽい葉を切り取って処分する。5mm目の防虫ネットで覆い、ネットについた卵のかたまりはつぶす。'],
+['アオムシ','3cmまでの緑の虫が、葉に大きな穴をあける','防虫ネットで覆って、チョウに卵を産ませない。'],
+['コナガ','1cmまでの薄緑の虫。葉に1〜4mmの穴や、白く透けた所ができる','防虫ネットで覆って、卵を産ませない。'],
+['ハイマダラノメイガ','苗の中心の葉に、2cmまでの薄茶色の虫がもぐって食べる','防虫ネットで覆って、卵を産ませない。'],
+['カブラハバチ','1.5cmまでの黒っぽい虫が葉に穴をあける。さわると落ちて丸くなる','防虫ネットで覆って、卵を産ませない。'],
 ['キスジノミハムシ','葉に1mmほどの穴がたくさんあく。2mmの黒い虫が跳ねる','アブラナの仲間を同じ場所で続けて育てない。'],
 ['ネキリムシ','苗が株元から切られて倒れる。4cmまでの暗い茶色の虫が、昼は土の中にいる','倒れた株のまわりの土を1〜2cm掘り、虫を探して取る。'],
-['タバコガ','実や茎に2mm〜1cmの穴があき、ふんが出ている','穴のあいた実を切り取って処分する。5mm目の防虫網で覆う。'],
-['ウリハムシ','1cmのオレンジ色の虫が、葉を丸く食べる','目の細かい防虫網で覆う。'],
-['ウリノメイガ','新しい芽や葉が巻かれ、中に緑の虫がいる。下に茶色のふんが落ちる','ふんを目印に虫を探して取る。目の細かい防虫網で覆う。'],
-['カメムシ','さやの汁を吸う。豆がゆがんだり、さやが落ちたりする','目の細かい防虫網で覆う。'],
-['コガネムシ','成虫は葉を食べ、幼虫は土の中で根を食べる','目の細かい防虫網で覆って、成虫を入れない。'],
-['テントウムシダマシ|ホシテントウ','赤茶色に黒い丸が20個以上ある虫。葉が階段のように食べられる','数が少なければ手で取る。5mm目の防虫網で覆う。'],
+['タバコガ','実や茎に2mm〜1cmの穴があき、ふんが出ている','穴のあいた実を切り取って処分する。5mm目の防虫ネットで覆う。'],
+['ウリハムシ','1cmのオレンジ色の虫が、葉を丸く食べる','目の細かい防虫ネットで覆う。'],
+['ウリノメイガ','新しい芽や葉が巻かれ、中に緑の虫がいる。下に茶色のふんが落ちる','ふんを目印に虫を探して取る。目の細かい防虫ネットで覆う。'],
+['カメムシ','さやの汁を吸う。豆がゆがんだり、さやが落ちたりする','目の細かい防虫ネットで覆う。'],
+['コガネムシ','成虫は葉を食べ、幼虫は土の中で根を食べる','目の細かい防虫ネットで覆って、成虫を入れない。'],
+['テントウムシダマシ|ホシテントウ','赤茶色に黒い丸が20個以上ある虫。葉が階段のように食べられる','数が少なければ手で取る。5mm目の防虫ネットで覆う。'],
 ['ナメクジ|カタツムリ','葉や実に形のゆがんだ穴があき、ぬめりが残る','夜8時ごろに見回って取る。収穫の後の茎や葉は片付ける。'],
 ['うどんこ病','葉に、粉をまぶしたような白い斑点が出る','株の間をあけて風通しをよくする。病気の葉は畑に残さない。'],
 ['灰色かび病','実や葉に大きな斑点ができ、灰色のかびが生える','病気の株や葉は取って処分する。湿気がこもらないようにする。'],
@@ -1996,7 +2006,8 @@ const nyEasy=x=>NYEASY.filter(([k])=>k.test(x||'')).map(([k,,v])=>`${k.exec(x)[0
 // 設定の「栽培の方法」：none＝無農薬（農薬を選ばせない。病害虫と、農薬を使わない方法は出す）、org＝有機栽培（有機JASに合う農薬＝p.org だけ選ばせる）。前に付けた農薬はそのまま見せる
 // inp＝「野菜と場所」の横の「病害虫」の欄（CHEMQ）。選んだ病害虫の名前が入り、書き直すと選び直しになる。tab＝一覧で見ているもの（虫・病気）
 const CHEMQ='<label id="c-qw">病害虫<input id="c-q" placeholder="農薬名も可" autocomplete="off"></label>';
-function chemBox(box,inp,ch,id,get,plan,on=()=>{}){const none=prof().method==='none',org=prof().method==='organic',can=p=>!none&&(!org||p.org);inp.placeholder=none?'名前や見た目':'農薬名も可';
+// net＝防虫ネットを選べる時（予定の画面）だけ渡す。net.has(栽培)＝もうある時の説明、net.pick()＝選んだ時にすること。返すもの.net()＝選んでいるか
+function chemBox(box,inp,ch,id,get,plan,on=()=>{},net=null){let nt=false;const none=prof().method==='none',org=prof().method==='organic',can=p=>!none&&(!org||p.org);inp.placeholder=none?'名前や見た目':'農薬名も可';
  let q='',ps='',tab=0,byName=false,first=true;const $=s=>box.querySelector(s),dJ=d=>d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日');
  const src=()=>`<p class="hint"><a href="https://pesticide.maff.go.jp/" target="_blank" rel="noopener">農林水産省の農薬登録情報</a>（${NY?dJ(NY.d):''}時点）をもとに作成。${ch?.id?`<a href="https://pesticide.maff.go.jp/agricultural-chemicals/details/${+ch.id}" target="_blank" rel="noopener">最新の登録を見る</a>`:''}${org&&!ch?.n?'<br>設定の「有機栽培」に合わせて、<a href="https://www.maff.go.jp/j/jas/jas_kikaku/yuuki.html" target="_blank" rel="noopener">有機JASの規格</a>の表にある種類の農薬だけを出しています。遺伝子組換え技術を使わずに作られているか（規格の条件）は、商品ごとには確かめていません。':''}${none&&!ch?.n?'':'<br><b>使う前に必ず商品のラベルを確かめてください。</b>'}</p>`;
  const base=()=>CM[get().c?.crop]?.b||'',nm=()=>get().c?nameB(get().c):'',ofP=(p,pest)=>nyUses(p,base()).filter(u=>u.pest===pest);
@@ -2024,16 +2035,19 @@ function chemBox(box,inp,ch,id,get,plan,on=()=>{}){const none=prof().method==='n
   for(const p of NY.p.filter(can)){const U=ofP(p,ps);if(!U.length)continue;const us=U.filter(u=>!chemNo(u,c,date));if(!us.length){G[nyWay(p,U[0])].push([p,U,0,false,chemNo(U[0],c,date)]);continue}// いちばん多く使える使い方で、あと何回か（null＝上限が分からない）。q＝ラベルでも確かめてもらう
    const left=us.map(u=>{const n=chemCount({id:p.id,n:p.n,form:p.form,ing:p.ing,...u},c,id),m=n.filter(x=>x[2]);return{l:m.length?Math.min(...m.map(x=>x[2]-x[1]+1)):null,q:n.some(x=>x[4])}}),z=left.find(x=>x.l===null)||left.reduce((a,x)=>x.l>a.l||x.l===a.l&&!x.q?x:a);G[nyWay(p,us[0])].push([p,us,z.l,z.q])}
   const row=([p,us,l,q,no])=>`<button type="button" data-np="${p.id}"><b>${esc(p.n)}</b><small>${esc([...new Set(us.map(u=>u.time))].filter(Boolean).join('／'))}</small>${no?`<small class="ng">${no}</small>`:l===null?q?'<small>使える回数は、ラベルで確かめてください</small>':'':l>0?`<small class="ok">${q?`多くてあと${l}回（使い方ごとの上限はラベルで確認）`:`あと${l}回使えます`}</small>`:'<small class="ng">決められた回数を使い終えています</small>'}</button>`;
+  const mt=i?i[2]:ill?'病気の葉や株は取り除き、畑に残さない。株の間をあけて、風通しをよくする。':'早めに見つけて取り除く。目の細かい防虫ネットで覆う。',hs=net&&c&&/防虫ネット/.test(mt)&&net.has(c);if(!net||hs||!/防虫ネット/.test(mt))nt=false;
+  const nb=hs?`<p class="c-nh">${esc(hs)}</p>`:net&&/防虫ネット/.test(mt)?`<button type="button" class="ghost" id="c-net" aria-pressed="${nt}">${nt?'✓ 防虫ネットを設置する':'防虫ネットを設置する'}</button>`:'';
   box.innerHTML=`<div class="chem-n"><div><b>${esc(ps)}</b>${i?`<small>${i[1]}</small>`:''}</div><button type="button" class="ghost" id="c-x">選び直す</button></div>
-  <div class="chem-t"><h4>まず、農薬を使わない方法</h4><p>${i?i[2]:ill?'病気の葉や株は取り除き、畑に残さない。株の間をあけて、風通しをよくする。':'早めに見つけて取り除く。目の細かい網で覆う。'}</p>${i?'<small>参考：<a href="https://www.takii.co.jp/tsk/byogai/" target="_blank" rel="noopener">タキイ種苗 やさい症状診断</a></small>':''}</div>
-  ${none?'':`<h4>${esc(nm())}に使える農薬${org?'（有機JAS）':''}</h4>${org?'<p class="hint">有機JASでは、ほかの方法で防ぎきれないときだけ使えます。</p>':''}`}<div class="chem-l"${none?' hidden':''}>${G.map((g,j)=>g.length?`<h4>${NYWAY[j]}</h4>`+g.sort((x,y)=>(y[2]===null||y[2]>0)-(x[2]===null||x[2]>0)).map(row).join(''):'').join('')||'<p class="hint">この病害虫に使えるものは、一覧にありません。</p>'}</div>
-  ${none?'':'<p class="hint">農薬を使わないときは、選ばずに保存できます。</p>'}${src()}`;
-  $('#c-x').onclick=()=>{ps='';inp.blur();draw()};$('.chem-l').onclick=onList;on()}
+  <div class="chem-t"><h4>農薬を使わない方法</h4><p>${mt}</p>${i?'<small>参考：<a href="https://www.takii.co.jp/tsk/byogai/" target="_blank" rel="noopener">タキイ種苗 やさい症状診断</a></small>':''}${nb}</div>
+  ${none||nt?'':`<h4>${esc(nm())}に使える農薬${org?'（有機JAS）':''}</h4>${org?'<p class="hint">有機JASでは、ほかの方法で防ぎきれないときだけ使えます。</p>':''}`}<div class="chem-l"${none||nt?' hidden':''}>${G.map((g,j)=>g.length?`<h4>${NYWAY[j]}</h4>`+g.sort((x,y)=>(y[2]===null||y[2]>0)-(x[2]===null||x[2]>0)).map(row).join(''):'').join('')||'<p class="hint">この病害虫に使えるものは、一覧にありません。</p>'}</div>
+  ${nt?'':(none?'':'<p class="hint">農薬を使わないときは、選ばずに保存できます。</p>')+src()}`;
+  if($('#c-net'))$('#c-net').onclick=()=>{nt=!nt;if(nt)net.pick();draw()};
+  $('#c-x').onclick=()=>{nt=false;ps='';inp.blur();draw()};$('.chem-l').onclick=onList;on()}
  // 3. 選んだ農薬の使い方
  function draw(){const{c,date}=get(),b=base(),p=ch?.id&&NY?.p.find(p=>p.id===ch.id);
   if(ps&&NY&&!ch?.old&&!pests().some(x=>x[0]===ps)){if(first&&!ch)q=ps;ps=''}// 一覧にない病害虫の名前は、文字のまま欄に残す
   if(document.activeElement!==inp)inp.value=ch?.n?ch.pest||'':ps||q;
-  if(!ch?.n){if(ps&&NY)return cand();
+  if(!ch?.n){if(ps&&NY)return cand();nt=false;
    box.innerHTML=`<div class="chem-p"></div><div class="chips seg3"></div><div class="chem-l"></div>${!c?'<p class="hint">「野菜と場所」で野菜を選ぶと、病害虫から探せます。</p>':NY&&!b?'<p class="hint">この野菜は、病害虫の一覧からは探せません。</p>':''}${NY?src():nyP?'':`<p class="hint">${none?'病害虫':'農薬'}の一覧を読み込めませんでした。名前だけ記録できます。</p>`}`;return list()}
   const us=p?nyUses(p,b):[];
   // 野菜を変えたら、前の野菜での使い方は消す（同じ病害虫が使えれば残す）
@@ -2054,10 +2068,10 @@ function chemBox(box,inp,ch,id,get,plan,on=()=>{}){const none=prof().method==='n
   box.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{ch={...bare(),...vs[x.dataset.u]};draw()});on()}
  // 前に付けた記録は、データが新しくなっても書いたときの内容のまま出す（old）
  if(ch){ps=ch.pest||'';ch=ch.n?{...ch,old:1}:null}
- inp.oninput=()=>{const again=ch||ps||!$('.chem-l');q=inp.value;ch=null;ps='';again?draw():list()};inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();inp.blur()}};
+ inp.oninput=()=>{const again=ch||ps||!$('.chem-l');q=inp.value;ch=null;ps='';nt=false;again?draw():list()};inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();inp.blur()}};
  const crop0=base();draw();if(!NY)nyLoad()?.then(()=>{if(box.isConnected)draw()});
  // bad()＝まだ選ぶものが残っていれば、その案内（使い方が決まらないと、収穫できる日も回数も出せないため）
- return{bad(){const p=ch?.id&&NY?.p.find(p=>p.id===ch.id);if(!p||ch.how||ch.etc||!nyUses(p,base()).length)return'';return ch.pest?'農薬の使い方を選んでください。収穫できる日と、使える回数を出すためです。':'農薬の「病害虫」を選んでください。収穫できる日と、使える回数を出すためです。一覧になければ「この中にない」を選びます。'},draw(){if(base()!==crop0){first=false;if(ch)delete ch.old}draw()},get(){if(!ch){const t=ps||q.trim();return t?{pest:t}:undefined}const{old,...o}=ch;if(o.use!==undefined)o.use=o.use.trim();return o}}}
+ return{net:()=>nt,bad(){const p=ch?.id&&NY?.p.find(p=>p.id===ch.id);if(!p||ch.how||ch.etc||!nyUses(p,base()).length)return'';return ch.pest?'農薬の使い方を選んでください。収穫できる日と、使える回数を出すためです。':'農薬の「病害虫」を選んでください。収穫できる日と、使える回数を出すためです。一覧になければ「この中にない」を選びます。'},draw(){if(base()!==crop0){first=false;if(ch)delete ch.old}draw()},get(){if(!ch){const t=ps||q.trim();return t?{pest:t}:undefined}const{old,...o}=ch;if(o.use!==undefined)o.use=o.use.trim();return o}}}
 function tlLog(l,c,who){const[n,col]=TYPES[l.type],im=imgSrc(l.photo);
  if(l.skip)return `<div class="tl-i skip" data-skipped="${l.id}" role="button" tabindex="0"><time>${dMd(l.date)}</time><i></i><div><b>${who&&logName(l,c)?esc(logName(l,c))+'の':''}${l.task?.title?esc(l.task.title):n}</b><small>見送り</small></div></div>`;
  return `<div class="tl-i" data-log="${l.id}" role="button" tabindex="0" style="--c:${col}"><time>${dMd(l.date)}</time><i></i><div><b>${who&&logName(l,c)?esc(logName(l,c))+'の':''}${l.type==='work'&&!who?'':n}${l.qty?' '+esc(l.qty)+esc(l.u||'kg'):''}${l.end?`<em class="${l.end==='quit'?'q':'d'}">${l.end==='quit'?'×中止':'✓完了'}</em>`:''}</b>${l.chem?`<p>${esc(chemTxt(l.chem))}</p>`:''}${l.text?`<p>${esc(l.text)}</p>`:''}</div>${im?`<img src="${esc(im)}" alt="写真">`:''}</div>`}
@@ -3870,16 +3884,24 @@ function logForm(l,o={}){
 // 予定を入れる・直す。k＝直す予定、o＝{ref, date}
 // 防除の予定の題（自分で書かなかったとき）
 const chemTitle=h=>!h?'':h.pest?h.pest+'の防除'+(h.n?`（${h.n}）`:''):h.n+'を使う';
+// 防虫ネットの予定：netP＝畑に配置してある野菜、netHas＝もうかかっている（予定がある）時の説明
+const NETT='防虫ネット設置',netP=c=>S.plants.find(p=>p.area&&c?.p?.id===p.id);
+const netHas=c=>{const p=netP(c),g=p&&gears().find(g=>g.kind==='tunnelN'&&g.plants.includes(p.id)&&(!g.to||g.to>todayS()));return!g?'':g.wu?`防虫ネットは、${dMd(g.from)}に設置する予定があります。`:`防虫ネットは、${dMd(g.from)}から設置しています。`};
 function taskForm(k,o={}){if(k?.gear)return g3OpenTask(k);let cb;const isNew=!k;k=k||{title:'',due:o.date||todayS(),type:'work',ref:o.ref||logSel||''};const y=+k.due.slice(0,4);
  open(`<h3>${isNew?'予定を追加':'予定を編集'}</h3><div class="two"><label>種類<select id="k-type" name="type">${Object.entries(TYPES).filter(([n])=>n!=='sow'&&n!=='plant'&&n!=='harvest').map(([n,v])=>`<option value="${n}"${n===(k.type||'work')?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>日付<input id="k-due" type="date" name="due" value="${k.due}" required></label></div>
   <label class="k-t"><span>やること</span><input id="k-title" name="title" value="${esc(k.chem?'':k.title)}"><output id="k-au" hidden></output></label><div class="warn" id="kw"></div>
   <div class="two"><label>野菜と場所<select id="k-ref" name="ref">${cultOpts(k.ref,y)}</select></label>${CHEMQ}</div><div class="chem" id="k-chem"></div>${isNew?'':TB('k-del','trash','削除',' danger')}`,
- fd=>{const v=Object.fromEntries(fd);v.chem=v.type==='pest'?cb.get():undefined;v.title=v.chem?chemTitle(v.chem):v.title.trim();if(!v.title&&v.type==='work'){frm.querySelector('#kw').textContent='やることを入れてください。';return false}if(!v.ref)delete v.ref;
-  mutate(isNew?'予定を追加しました':'予定を直しました',()=>{if(isNew)S.tasks.push({id:uid(),...v});else S.tasks=S.tasks.map(x=>x.id===k.id?{id:k.id,...v}:x)})},
+ fd=>{const v=Object.fromEntries(fd),net=v.type==='pest'&&cb.net();v.chem=v.type==='pest'&&!net?cb.get():undefined;v.title=net?NETT:v.chem?chemTitle(v.chem):v.title.trim();if(!v.title&&v.type==='work'){frm.querySelector('#kw').textContent='やることを入れてください。';return false}if(!v.ref)delete v.ref;
+  const put=()=>mutate(isNew?'予定を追加しました':'予定を直しました',()=>{if(isNew)S.tasks.push({id:uid(),...v});else S.tasks=S.tasks.map(x=>x.id===k.id?{id:k.id,...v}:x)}),p=net&&netP(cultOf(v.ref));if(!p)return put();
+  // 畑に配置した野菜なら、確かめてから畑の設置物にする（予定は設置物から自動で出る）
+  askBox(`${nameB(p)}には、まだ防虫ネットがかかっていません。\n\n畑の図にも、防虫ネットを付けますか？\n${dMd(v.due)}に設置する予定になります。`,{ok:'畑の図にも付ける',alt:'予定だけ入れる',altSoft:true,cancel:'戻る'}).then(a=>{if(!a)return;dlg.close();if(a==='alt')return put();
+   mutate('防虫ネットの設置を予定に入れました',()=>{if(!isNew)S.tasks=S.tasks.filter(x=>x.id!==k.id);(S.gear??=[]).push({id:uid(),g:bedOf(p.bed).g,plants:[p.id],kind:'tunnelN',h:GEAR.tunnelN[1],from:v.due,to:'',wu:1,...gWith(p,v.due)})})});return false},
  ()=>{const $=s=>frm.querySelector(s),ty=$('#k-type'),rf=$('#k-ref'),ti=$('#k-title');
   // 農薬か病害虫を選んだら、やることは自動の名前にして欄をしまう（自分で書いた文は残しておき、選び直したら戻す）
-  const auto=()=>{const h=ty.value==='pest'&&cb?.get();ti.hidden=!!h;$('#k-au').hidden=!h;$('#k-au').textContent=chemTitle(h);ti.placeholder=ty.value==='pest'?'例：防虫ネットを張り直す':'例：支柱を立て直す'};
-  const sh=()=>{const on=ty.value==='pest';$('#k-chem').hidden=$('#c-qw').hidden=!on;if(on)cb?cb.draw():cb=chemBox($('#k-chem'),$('#c-q'),k.chem,'',()=>({c:cultOf(rf.value),date:$('#k-due').value||todayS()}),true,auto);auto()};sh();ty.onchange=rf.onchange=$('#k-due').onchange=sh;
+  let dt0=!isNew||!!o.date;// 日付を自分で選んだか
+  const net={has:netHas,pick(){const p=netP(cultOf(rf.value));if(!dt0&&p?.pend&&p.planted>=todayS()&&$('#k-due').value!==p.planted){$('#k-due').value=p.planted;toast(`日付を、${startName(p)}の予定日（${dMd(p.planted)}）に合わせました`,false)}}};
+  const auto=()=>{const n=ty.value==='pest'&&cb?.net(),h=ty.value==='pest'&&cb?.get();ti.hidden=!!h;$('#k-au').hidden=!h;$('#k-au').textContent=n?NETT:chemTitle(h);ti.placeholder=ty.value==='pest'?'例：防虫ネットを張り直す':'例：支柱を立て直す'};
+  const sh=()=>{const on=ty.value==='pest';$('#k-chem').hidden=$('#c-qw').hidden=!on;if(on)cb?cb.draw():cb=chemBox($('#k-chem'),$('#c-q'),k.chem,'',()=>({c:cultOf(rf.value),date:$('#k-due').value||todayS()}),true,auto,net);auto()};sh();ty.onchange=rf.onchange=sh;$('#k-due').onchange=()=>{dt0=true;sh()};
   if(!isNew)$('#k-del').onclick=async()=>{if(!await askBox(`「${taskName(k)}」を削除しますか？`,{ok:'削除する',danger:true}))return;dlg.close();mutate('予定を削除しました',()=>S.tasks=S.tasks.filter(x=>x.id!==k.id))}});
 }
 // 計画の植え場所を、見取り図で決める（押した所・なぞった範囲で、その計画の「野菜を植える」画面が開く）
