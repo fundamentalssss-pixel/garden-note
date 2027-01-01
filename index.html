@@ -246,7 +246,10 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .askbox.warm{background:var(--warm);color:var(--warmink);border:1px solid var(--warmline)}.askbox .alt{flex-direction:column}.askbox .alt button{width:100%}.askbox .pg-off{display:flex;align-items:center;gap:8px;font-size:14px}.askbox .pg-off input{width:20px;height:20px;margin:0}
 .putb{background:var(--warm);color:var(--warmink);border-radius:12px;padding:8px 12px;margin-bottom:10px}.putb p{margin:0;font-size:14px;line-height:1.6}.psv:focus{outline:none}.askbox .psv-b{display:flex;gap:8px;width:100%}.askbox .psv-b button{width:auto;flex:1 1 auto;padding-inline:10px;white-space:nowrap}
 .psv ul{list-style:none;margin:0;padding:10px 12px;display:grid;gap:6px;border:1px solid var(--line);border-radius:12px}.psv li{display:flex;justify-content:space-between;gap:10px}.psv li.s span{color:var(--soil);font-weight:700}.psv li.p span{color:var(--leaf);font-weight:700}.psv-n{background:var(--warm);color:var(--warmink);border-radius:10px;padding:8px 12px;font-size:14px}.x-nm{margin:0}.x-nm small{margin-left:8px;color:var(--mute)}#x-w{font-style:normal}.x-b{flex-wrap:wrap}.x-b button{font-size:14px}
-.bk-t{display:flex;align-items:center;justify-content:space-between;gap:8px}.bk-t button{min-height:44px;padding:0 12px}#bk-d{display:grid;gap:4px}#bk-d[hidden]{display:none}#bk-d .hint{margin:0}.bk-l{display:grid;gap:6px}.bk-l .rt-b{min-height:56px;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}.bk-l .rt-b>input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--leaf)}.bk-l .rt-b>span{min-width:0;display:grid}.task .t .nb{display:inline;font:inherit;color:inherit;white-space:nowrap}.bk-l small{color:var(--mute);font-size:13px}.bk-l em{display:none;font-style:normal}.bk-l .off{order:1;background:none;border-style:dashed}.bk-l .off b{color:var(--mute)}.bk-l .off em{display:block}
+.k-t{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}.k-t [hidden]{display:none}.k-t output{min-height:44px;display:flex;align-items:center;color:var(--ink);font-size:16px;font-weight:700;line-height:1.4}.k-t output[hidden]{display:none}
+/* 予定の画面は、下の病害虫の一覧がなるべく多く見えるように詰める */
+#frm:has(#k-title){gap:8px}#frm:has(#k-title)>.two>label{gap:1px}#frm:has(#k-title)>label>input,#frm:has(#k-title)>.two :is(input,select){min-height:44px;height:44px;padding-top:6px;padding-bottom:6px}#k-chem{padding:10px;gap:6px}
+.bk-t{display:flex;align-items:center;justify-content:space-between;gap:8px}.bk-t button{min-height:44px;padding:0 12px}#bk-d{display:grid;gap:4px}#bk-d[hidden]{display:none}#bk-d .hint{margin:0}.bk-l{display:grid;gap:6px}.bk-l .rt-b{min-height:56px;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}.bk-l .rt-b>input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--leaf)}.bk-l .rt-b>span{min-width:0;display:grid}.task .t .nb{display:inline;font:inherit;color:inherit;white-space:nowrap}.bk-l small{color:var(--mute);font-size:13px}.bk-l .off{display:none}
 .l-nm{margin:0;font-weight:700;font-size:17px}.l-dq{display:grid;grid-template-columns:1fr 1fr;gap:8px}.l-dq .chip{min-height:44px;padding:4px 2px;font-size:15px;letter-spacing:-.02em}
 .askbox{border-radius:16px;margin:auto;width:calc(100% - 40px);max-width:360px}.askbox form{gap:14px}.askbox p{margin:0;line-height:1.7;white-space:pre-line}.askbox textarea{width:100%;box-sizing:border-box;font:inherit}.askbox .row{justify-content:flex-end}.askbox .primary.dng,#sw-ok{background:var(--tomato)}.askbox .primary{background:var(--leaf)}
 @media(min-width:600px){dialog{border-radius:20px;margin:auto}}
@@ -931,21 +934,22 @@ function newsSvg(G,beds,z=1){const news=mapNews(),r=Math.max(G.w,G.h)/27/z,M0=ma
 
 // ---- たまった作業を、まとめて「済」か「見送る」にする画面。種まき・植え付け（前の野菜を終えるなど、畑が変わる）と設置物は、1件ずつ「済」で
 const bulkOk=x=>x.k!=='start'&&!(x.k==='task'&&x.task.gear);
-// 防除は、使った農薬で収穫できる日と残りの回数が変わるので、まとめて「済」にはしない（見送りはできる）
-const bulkOne=x=>(x.k==='job'?x.x.k:x.k==='task'?x.task.type:'')==='pest';
-function bulkForm(only){const J=dueJobs(),due=dueList(J),all=[...J.filter(x=>x.old),...(only==='old'?[]:due)],L=all.filter(bulkOk);if(!L.length)return;let skip=false,plan=false;
+// 防除は、使った農薬で収穫できる日と残りの回数が変わるので、まとめて「済」にはしない（見送りはできる）。自分で名前を付けて、農薬も病害虫も選んでいない予定（防虫ネットの張り直しなど）は別
+const bulkOne=x=>x.k==='job'?x.x.k==='pest':x.k==='task'&&x.task.type==='pest'&&!!(x.task.chem||!x.task.title);
+function bulkForm(only){const J=dueJobs(),due=dueList(J),all=[...J.filter(x=>x.old),...(only==='old'?[]:due)],L=all.filter(bulkOk);if(!L.length)return;let skip=L.every(bulkOne),plan=false;const ex=[all.some(x=>x.k==='start')&&'種まき・植え付け',all.some(x=>x.k==='task'&&x.task.gear)&&'設置物'].filter(Boolean);
  const nm=x=>x.k==='job'?label(x.c)+'の'+TYPES[x.x.k][0]:x.k==='rt'?x.r.name:taskName(x.task),at=x=>x.k==='job'?cBedG(x.c)||'育苗中':x.k==='rt'?rtTarget(x.r):'自分で入れた予定',day=x=>x.k==='job'?x.x.d:x.k==='rt'?rtNext(x.r):x.task.due;
  const chip=(a,v,n)=>`<button type="button" class="chip" data-b${a}="${v}">${n}</button>`;
  open(`<h3>${only==='old'?'3週間以上過ぎた作業':'まとめて片付ける'}</h3>
   <div class="l-dq" role="group" aria-label="どうするか">${chip('m','','済にする')}${chip('m',1,'見送る')}</div>
   <div id="bk-d"><span class="hint">記録する日</span><div class="l-dq" role="group" aria-label="記録する日">${chip('d','','今日 '+dMd(todayS()))}${chip('d',1,'それぞれの予定日')}</div></div>
   <div class="bk-t"><b id="bk-n" role="status"></b><button type="button" class="ghost" id="bk-all"></button></div><div class="warn" id="bk-e"></div>
-  <div class="bk-l">${L.map((x,i)=>`<label class="rt-b"><input type="checkbox" name="b" value="${i}">${x.k==='job'?vegIc(x.c.crop,x.x.k):x.k==='task'?taskIc(x.task,'color:var(--leaf)'):`<div class="ic" style="color:var(--leaf)">${ICON.task}</div>`}<span><b>${esc(nm(x))}</b><small>${esc(at(x))} · ${dMd(day(x))}の予定${x.xs?.length>1?`（${x.xs.length}回分）`:''}${bulkOne(x)?'<em>「済」は、栽培日記で1件ずつ（農薬を選ぶため）</em>':''}</small></span></label>`).join('')}</div>
-  ${all.length>L.length?'<p class="hint" style="margin:0">種まき・植え付けと設置物は、畑の画面で1件ずつ「済」を押してください。</p>':''}`,
+  <div class="bk-l">${L.map((x,i)=>`<label class="rt-b"><input type="checkbox" name="b" value="${i}">${x.k==='job'?vegIc(x.c.crop,x.x.k):x.k==='task'?taskIc(x.task,'color:var(--leaf)'):`<div class="ic" style="color:var(--leaf)">${ICON.task}</div>`}<span><b>${esc(nm(x))}</b><small>${esc(at(x))} · ${dMd(day(x))}の予定${x.xs?.length>1?`（${x.xs.length}回分）`:''}</small></span></label>`).join('')}</div>
+  <p class="hint" id="bk-x" style="margin:0"></p>`,
  fd=>{const X=fd.getAll('b').map(i=>L[+i]);if(!X.length){const e=frm.querySelector('#bk-e');e.textContent='作業を選んでください。';e.scrollIntoView({block:'center'});return false}
   mutate(X.length+'件を'+(skip?'見送りました':'済にしました'),()=>{for(const x of X)(skip?bulkSkip:bulkDone)(x,plan?day(x):todayS())})},
  ()=>{const cb=[...frm.querySelectorAll('[name=b]')],$=q=>frm.querySelector(q),on=()=>cb.filter(c=>!c.disabled),
   dr=()=>{cb.forEach((c,i)=>{c.disabled=!skip&&bulkOne(L[i]);if(c.disabled)c.checked=false;c.closest('label').classList.toggle('off',c.disabled)});
+   const one=L.filter(bulkOne),e=[...(!skip&&one.length?['防除']:[]),...ex];$('#bk-x').textContent=e.length?`${e.join('・')}は、1件ずつ「済」を押して記録してください。${!skip&&one.some(x=>x.old)?'3週間以上過ぎた防除は、栽培日記にあります。':''}`:'';
    for(const[a,v]of[['bm',skip],['bd',plan]])frm.querySelectorAll(`[data-${a}]`).forEach(b=>b.setAttribute('aria-pressed',!!b.dataset[a]===v));
    const n=cb.filter(c=>c.checked).length;$('#bk-d').hidden=skip;$('#bk-n').textContent=n+'件を選択中';$('#bk-all').textContent=n&&n===on().length?'すべて外す':'すべて選ぶ';$('#bk-all').disabled=!on().length;if(n)$('#bk-e').textContent=''};
   frm.querySelectorAll('[data-bm]').forEach(b=>b.onclick=()=>{skip=!!b.dataset.bm;dr()});frm.querySelectorAll('[data-bd]').forEach(b=>b.onclick=()=>{plan=!!b.dataset.bd;dr()});
@@ -1992,7 +1996,7 @@ const nyEasy=x=>NYEASY.filter(([k])=>k.test(x||'')).map(([k,,v])=>`${k.exec(x)[0
 // 設定の「栽培の方法」：none＝無農薬（農薬を選ばせない。病害虫と、農薬を使わない方法は出す）、org＝有機栽培（有機JASに合う農薬＝p.org だけ選ばせる）。前に付けた農薬はそのまま見せる
 // inp＝「野菜と場所」の横の「病害虫」の欄（CHEMQ）。選んだ病害虫の名前が入り、書き直すと選び直しになる。tab＝一覧で見ているもの（虫・病気）
 const CHEMQ='<label id="c-qw">病害虫<input id="c-q" placeholder="農薬名も可" autocomplete="off"></label>';
-function chemBox(box,inp,ch,id,get,plan){const none=prof().method==='none',org=prof().method==='organic',can=p=>!none&&(!org||p.org);inp.placeholder=none?'名前や見た目':'農薬名も可';
+function chemBox(box,inp,ch,id,get,plan,on=()=>{}){const none=prof().method==='none',org=prof().method==='organic',can=p=>!none&&(!org||p.org);inp.placeholder=none?'名前や見た目':'農薬名も可';
  let q='',ps='',tab=0,byName=false,first=true;const $=s=>box.querySelector(s),dJ=d=>d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日');
  const src=()=>`<p class="hint"><a href="https://pesticide.maff.go.jp/" target="_blank" rel="noopener">農林水産省の農薬登録情報</a>（${NY?dJ(NY.d):''}時点）をもとに作成。${ch?.id?`<a href="https://pesticide.maff.go.jp/agricultural-chemicals/details/${+ch.id}" target="_blank" rel="noopener">最新の登録を見る</a>`:''}${org&&!ch?.n?'<br>設定の「有機栽培」に合わせて、<a href="https://www.maff.go.jp/j/jas/jas_kikaku/yuuki.html" target="_blank" rel="noopener">有機JASの規格</a>の表にある種類の農薬だけを出しています。遺伝子組換え技術を使わずに作られているか（規格の条件）は、商品ごとには確かめていません。':''}${none&&!ch?.n?'':'<br><b>使う前に必ず商品のラベルを確かめてください。</b>'}</p>`;
  const base=()=>CM[get().c?.crop]?.b||'',nm=()=>get().c?nameB(get().c):'',ofP=(p,pest)=>nyUses(p,base()).filter(u=>u.pest===pest);
@@ -2014,7 +2018,7 @@ function chemBox(box,inp,ch,id,get,plan){const none=prof().method==='none',org=p
    tb.hidden=!e.length;tb.innerHTML=['虫','病気'].map((t,i)=>`<button type="button" class="chip" data-tab="${i}" aria-pressed="${tab===i}">${t}</button>`).join('');tb.onclick=x=>{const t=x.target.closest('[data-tab]');if(t){tab=+t.dataset.tab;list();$('.chem-l').scrollTop=0}};
    h=e.filter(x=>x[2]===!!tab).map(eB).join('')}
   if(k&&!none)h+=`<button type="button" data-nf><b>「${esc(q.trim())}」と記録する</b><small>一覧にない農薬として（使い方や回数は出ません）</small></button>`;
-  el.innerHTML=h;el.hidden=!h;el.onclick=onList}
+  el.innerHTML=h;el.hidden=!h;el.onclick=onList;on()}
  // 2. 農薬を選ぶ：農薬を使わない方法と、使える農薬
  function cand(){const i=pestI(ps),{c,date}=get(),ill=pests().find(x=>x[0]===ps)?.[2],G=[[],[],[],[]];
   for(const p of NY.p.filter(can)){const U=ofP(p,ps);if(!U.length)continue;const us=U.filter(u=>!chemNo(u,c,date));if(!us.length){G[nyWay(p,U[0])].push([p,U,0,false,chemNo(U[0],c,date)]);continue}// いちばん多く使える使い方で、あと何回か（null＝上限が分からない）。q＝ラベルでも確かめてもらう
@@ -2024,7 +2028,7 @@ function chemBox(box,inp,ch,id,get,plan){const none=prof().method==='none',org=p
   <div class="chem-t"><h4>まず、農薬を使わない方法</h4><p>${i?i[2]:ill?'病気の葉や株は取り除き、畑に残さない。株の間をあけて、風通しをよくする。':'早めに見つけて取り除く。目の細かい網で覆う。'}</p>${i?'<small>参考：<a href="https://www.takii.co.jp/tsk/byogai/" target="_blank" rel="noopener">タキイ種苗 やさい症状診断</a></small>':''}</div>
   ${none?'':`<h4>${esc(nm())}に使える農薬${org?'（有機JAS）':''}</h4>${org?'<p class="hint">有機JASでは、ほかの方法で防ぎきれないときだけ使えます。</p>':''}`}<div class="chem-l"${none?' hidden':''}>${G.map((g,j)=>g.length?`<h4>${NYWAY[j]}</h4>`+g.sort((x,y)=>(y[2]===null||y[2]>0)-(x[2]===null||x[2]>0)).map(row).join(''):'').join('')||'<p class="hint">この病害虫に使えるものは、一覧にありません。</p>'}</div>
   ${none?'':'<p class="hint">農薬を使わないときは、選ばずに保存できます。</p>'}${src()}`;
-  $('#c-x').onclick=()=>{ps='';inp.blur();draw()};$('.chem-l').onclick=onList}
+  $('#c-x').onclick=()=>{ps='';inp.blur();draw()};$('.chem-l').onclick=onList;on()}
  // 3. 選んだ農薬の使い方
  function draw(){const{c,date}=get(),b=base(),p=ch?.id&&NY?.p.find(p=>p.id===ch.id);
   if(ps&&NY&&!ch?.old&&!pests().some(x=>x[0]===ps)){if(first&&!ch)q=ps;ps=''}// 一覧にない病害虫の名前は、文字のまま欄に残す
@@ -2047,7 +2051,7 @@ function chemBox(box,inp,ch,id,get,plan){const none=prof().method==='none',org=p
   ${plan?'':`<label>使った量・薄め方<input id="c-u" placeholder="例：1000倍で2L" autocomplete="off" value="${esc(ch.use||'')}"></label>`}${p?src():''}`;
   $('#c-x').onclick=()=>{ch=null;q='';inp.blur();draw()};if($('#c-u'))$('#c-u').oninput=e=>ch.use=e.target.value;
   if($('#c-p'))$('#c-p').onchange=e=>{const v=e.target.value;ch=bare();delete ch.pest;if(v&&v!=='-')fill(p,v);else{ps='';if(v)ch.etc=1}draw()};
-  box.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{ch={...bare(),...vs[x.dataset.u]};draw()})}
+  box.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{ch={...bare(),...vs[x.dataset.u]};draw()});on()}
  // 前に付けた記録は、データが新しくなっても書いたときの内容のまま出す（old）
  if(ch){ps=ch.pest||'';ch=ch.n?{...ch,old:1}:null}
  inp.oninput=()=>{const again=ch||ps||!$('.chem-l');q=inp.value;ch=null;ps='';again?draw():list()};inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();inp.blur()}};
@@ -3868,10 +3872,14 @@ function logForm(l,o={}){
 const chemTitle=h=>!h?'':h.pest?h.pest+'の防除'+(h.n?`（${h.n}）`:''):h.n+'を使う';
 function taskForm(k,o={}){if(k?.gear)return g3OpenTask(k);let cb;const isNew=!k;k=k||{title:'',due:o.date||todayS(),type:'work',ref:o.ref||logSel||''};const y=+k.due.slice(0,4);
  open(`<h3>${isNew?'予定を追加':'予定を編集'}</h3><div class="two"><label>種類<select id="k-type" name="type">${Object.entries(TYPES).filter(([n])=>n!=='sow'&&n!=='plant'&&n!=='harvest').map(([n,v])=>`<option value="${n}"${n===(k.type||'work')?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>日付<input id="k-due" type="date" name="due" value="${k.due}" required></label></div>
-  <div class="two"><label>野菜と場所<select id="k-ref" name="ref">${cultOpts(k.ref,y)}</select></label>${CHEMQ}</div><div class="chem" id="k-chem"></div><label>やること<input id="k-title" name="title" value="${esc(k.title)}" placeholder="例：ネットを張り直す"></label><div class="warn" id="kw"></div>${isNew?'':TB('k-del','trash','削除',' danger')}`,
- fd=>{const v=Object.fromEntries(fd);v.title=v.title.trim();v.chem=v.type==='pest'?cb.get():undefined;if(!v.title||v.title===chemTitle(k.chem))v.title=chemTitle(v.chem);if(!v.title&&v.type==='work'){frm.querySelector('#kw').textContent='やることを入れてください。';return false}if(!v.ref)delete v.ref;
+  <label class="k-t"><span>やること</span><input id="k-title" name="title" value="${esc(k.chem?'':k.title)}"><output id="k-au" hidden></output></label><div class="warn" id="kw"></div>
+  <div class="two"><label>野菜と場所<select id="k-ref" name="ref">${cultOpts(k.ref,y)}</select></label>${CHEMQ}</div><div class="chem" id="k-chem"></div>${isNew?'':TB('k-del','trash','削除',' danger')}`,
+ fd=>{const v=Object.fromEntries(fd);v.chem=v.type==='pest'?cb.get():undefined;v.title=v.chem?chemTitle(v.chem):v.title.trim();if(!v.title&&v.type==='work'){frm.querySelector('#kw').textContent='やることを入れてください。';return false}if(!v.ref)delete v.ref;
   mutate(isNew?'予定を追加しました':'予定を直しました',()=>{if(isNew)S.tasks.push({id:uid(),...v});else S.tasks=S.tasks.map(x=>x.id===k.id?{id:k.id,...v}:x)})},
- ()=>{const $=s=>frm.querySelector(s),ty=$('#k-type'),rf=$('#k-ref'),sh=()=>{const on=ty.value==='pest';$('#k-chem').hidden=$('#c-qw').hidden=!on;if(on)cb?cb.draw():cb=chemBox($('#k-chem'),$('#c-q'),k.chem,'',()=>({c:cultOf(rf.value),date:$('#k-due').value||todayS()}),true)};sh();ty.onchange=rf.onchange=$('#k-due').onchange=sh;
+ ()=>{const $=s=>frm.querySelector(s),ty=$('#k-type'),rf=$('#k-ref'),ti=$('#k-title');
+  // 農薬か病害虫を選んだら、やることは自動の名前にして欄をしまう（自分で書いた文は残しておき、選び直したら戻す）
+  const auto=()=>{const h=ty.value==='pest'&&cb?.get();ti.hidden=!!h;$('#k-au').hidden=!h;$('#k-au').textContent=chemTitle(h);ti.placeholder=ty.value==='pest'?'例：防虫ネットを張り直す':'例：支柱を立て直す'};
+  const sh=()=>{const on=ty.value==='pest';$('#k-chem').hidden=$('#c-qw').hidden=!on;if(on)cb?cb.draw():cb=chemBox($('#k-chem'),$('#c-q'),k.chem,'',()=>({c:cultOf(rf.value),date:$('#k-due').value||todayS()}),true,auto);auto()};sh();ty.onchange=rf.onchange=$('#k-due').onchange=sh;
   if(!isNew)$('#k-del').onclick=async()=>{if(!await askBox(`「${taskName(k)}」を削除しますか？`,{ok:'削除する',danger:true}))return;dlg.close();mutate('予定を削除しました',()=>S.tasks=S.tasks.filter(x=>x.id!==k.id))}});
 }
 // 計画の植え場所を、見取り図で決める（押した所・なぞった範囲で、その計画の「野菜を植える」画面が開く）
