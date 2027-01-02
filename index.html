@@ -254,8 +254,8 @@ dialog:where(:has(#k-title):not(.cpo)){height:92%}/* 種類を変えても、画
 .bk-t{display:flex;align-items:center;justify-content:space-between;gap:8px}.bk-t button{min-height:44px;padding:0 12px}#bk-d{display:grid;gap:4px}#bk-d[hidden]{display:none}#bk-d .hint{margin:0}.bk-l{display:grid;gap:6px}.bk-l .rt-b{min-height:56px;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}.bk-l .rt-b>input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--leaf)}.bk-l .rt-b>span{min-width:0;display:grid}.task .t .nb{display:inline;font:inherit;color:inherit;white-space:nowrap}.bk-l small{color:var(--mute);font-size:13px}.bk-l .off{display:none}
 .l-nm{margin:0;font-weight:700;font-size:17px}.l-dq{display:grid;grid-template-columns:1fr 1fr;gap:8px}.l-dq .chip{min-height:44px;padding:4px 2px;font-size:15px;letter-spacing:-.02em}
 .askbox{border-radius:16px;margin:auto;width:calc(100% - 40px);max-width:360px}.askbox form{gap:14px}.askbox p{margin:0;line-height:1.7;white-space:pre-line}.askbox textarea{width:100%;box-sizing:border-box;font:inherit}.askbox .row{justify-content:flex-end}.askbox .primary.dng,#sw-ok{background:var(--tomato)}.askbox .primary{background:var(--leaf)}
-/* ブラウザの下の帯が縮んだ時、画面の下に背面の色が帯になって見えないよう、同じ色で埋める */
-@media(max-width:599px){dialog:where(:not(.askbox,.cpo,.typ)){box-shadow:0 60px var(--card),0 120px var(--card)}}
+/* ブラウザの下のメニューが下がっている時、画面の下に残る所は、いちばん後ろ（html）の色が見える。開いている画面に合わせた色にして、帯に見えないようにする（高さは bgLock でもそろえる） */
+@media(max-width:599px){html:has(dialog[open]){background:color-mix(in srgb,var(--bg) 55%,#000)}html:has(#dlg[open]){background:var(--card)}html:has(#dlg[open]):has(.askbox[open]){background:color-mix(in srgb,var(--card) 55%,#000)}}
 @media(min-width:600px){dialog{border-radius:20px;margin:auto}}
 #frm:focus{outline:none}
 dialog form{padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
@@ -3068,9 +3068,11 @@ frm.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.defaul
  if(t.tagName!=='INPUT'||t.classList.contains('cp-in')||['button','submit','checkbox','radio'].includes(t.type))return;e.preventDefault();t.blur()});
 // 画面（ダイアログ）を開いている間は、背面のページを固定してスクロールさせない（閉じたら元の位置に戻す）
 let lockY=null;
-function bgLock(){const on=!!document.querySelector('dialog[open]'),b=document.body.style;
- if(on&&lockY==null){lockY=scrollY;Object.assign(b,{position:'fixed',top:-lockY+'px',left:'0',right:'0'})}
- else if(!on&&lockY!=null){Object.assign(b,{position:'',top:'',left:'',right:''});scrollTo(0,lockY);lockY=null}}
+// 固定するとページが短くなり、iPhone の Chrome では、下のメニューが下がって広がった分に画面が届かない。固定する前に見えていた高さを、ページの高さとして残す
+function bgLock(){const on=!!document.querySelector('dialog[open]'),b=document.body.style,H=document.documentElement.style;
+ if(on&&lockY==null){lockY=scrollY;H.minHeight=Math.max(innerHeight,Math.round(document.getElementById('nav').getBoundingClientRect().bottom))+'px';Object.assign(b,{position:'fixed',top:-lockY+'px',left:'0',right:'0',height:'auto',minHeight:'100%'})}
+ else if(!on&&lockY!=null){H.minHeight='';Object.assign(b,{position:'',top:'',left:'',right:'',height:'',minHeight:''});scrollTo(0,lockY);lockY=null}}
+{let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;document.documentElement.style.minHeight=''}})}// 向きを変えたら、残した高さは使わない
 // 画面の外（暗くなっている所）をタップしたら閉じる。押し始めも外だったときだけ（中で文字を選んで外で離した時は閉じない）
 function tapOutside(d,fn){let down=false;const out=e=>{if(e.target!==d||d.classList.contains('cpo'))return false;/* 野菜の一覧を開いている間は、外を押しても一覧を閉じるだけ */const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
  d.addEventListener('pointerdown',e=>{down=out(e)});d.addEventListener('click',e=>{if(down&&out(e))fn();down=false})}
