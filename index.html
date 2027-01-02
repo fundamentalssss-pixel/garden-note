@@ -3898,6 +3898,8 @@ const chemTitle=h=>!h?'':h.pest?h.pest+'の防除'+(h.n?`（${h.n}）`:''):h.n+'
 // 防虫ネットの予定：netP＝畑に配置してある野菜、netHas＝もうかかっている（予定がある）時の説明
 const NETT='防虫ネット設置',netP=c=>S.plants.find(p=>p.area&&c?.p?.id===p.id);
 const netHas=c=>{const p=netP(c),g=p&&gears().find(g=>g.kind==='tunnelN'&&g.plants.includes(p.id)&&(!g.to||g.to>todayS()));return!g?'':g.wu?`防虫ネットは、${dMd(g.from)}に設置する予定があります。`:`防虫ネットは、${dMd(g.from)}から設置しています。`};
+// 「やること」の入力例。種類ごとに、ふだんよくある作業を出す
+const KEX={thin:'1か所1本にする',fert:'化成肥料をまく',hill:'株元に土を寄せる',stake:'茎を支柱に結ぶ',prune:'わき芽を取る',pest:'葉の裏の虫を取る',water:'朝にたっぷりやる',note:'実の数を数える',work:'草取りをする'};
 function taskForm(k,o={}){if(k?.gear)return g3OpenTask(k);let cb;const X=o.x,XC=o.c,isNew=!k&&!X,XN=X&&TYPES[X.k][0],XW=X&&(XC.r?'計画にあった':'目安として出ていた'),M=X&&xMove(XC,X);if(X)k={title:X.tx?.title||'',chem:X.tx?.chem,due:X.d,type:X.k,ref:XC.id};k=k||{title:'',due:o.date||todayS(),type:'work',ref:o.ref||logSel||''};const y=+k.due.slice(0,4);
  open(`<h3>${isNew?'予定を追加':'予定を編集'}</h3><div class="two"><label>種類<select id="k-type" name="type">${Object.entries(TYPES).filter(([n])=>n!=='sow'&&n!=='plant'&&n!=='harvest').map(([n,v])=>`<option value="${n}"${n===(k.type||'work')?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>日付<input id="k-due" type="date" name="due" value="${k.due}" required></label></div>
   <label class="k-t"><span>やること</span><input id="k-title" name="title" value="${esc(k.chem?'':k.title)}"><output id="k-au" hidden></output></label><div class="warn" id="kw"></div>
@@ -3919,7 +3921,7 @@ function taskForm(k,o={}){if(k?.gear)return g3OpenTask(k);let cb;const X=o.x,XC=
   // 農薬か病害虫を選んだら、やることは自動の名前にして欄をしまう（自分で書いた文は残しておき、選び直したら戻す）
   let dt0=!isNew||!!o.date;// 日付を自分で選んだか
   const net={has:netHas,pick(){const p=netP(cultOf(rf.value));if(!dt0&&p?.pend&&p.planted>=todayS()&&$('#k-due').value!==p.planted){$('#k-due').value=p.planted;toast(`日付を、${startName(p)}の予定日（${dMd(p.planted)}）に合わせました`,false)}}};
-  const auto=()=>{const n=ty.value==='pest'&&cb?.net(),h=ty.value==='pest'&&cb?.get();ti.hidden=!!h;$('#k-au').hidden=!h;$('#k-au').textContent=n?NETT:chemTitle(h);ti.placeholder=ty.value==='pest'?'例：防虫ネットを張り直す':'例：支柱を立て直す'};
+  const auto=()=>{const n=ty.value==='pest'&&cb?.net(),h=ty.value==='pest'&&cb?.get();ti.hidden=!!h;$('#k-au').hidden=!h;$('#k-au').textContent=n?NETT:chemTitle(h);ti.placeholder='例：'+(KEX[ty.value]||KEX.work)};
   const sh=()=>{const on=ty.value==='pest';$('#k-chem').hidden=$('#c-qw').hidden=!on;if(on)cb?cb.draw():cb=chemBox($('#k-chem'),$('#c-q'),k.chem,'',()=>({c:cultOf(rf.value),date:$('#k-due').value||todayS()}),true,auto,net);auto()};sh();ty.onchange=rf.onchange=()=>{sh();say()};$('#k-due').onchange=()=>{dt0=true;sh();say()};
   const say=()=>{if(!X)return;const d=$('#k-due').value,out=ty.value!==X.k||cultOf(rf.value)?.id!==XC.id,e=!out&&d!==X.d&&M.chk(d),n=d&&diff(d,X.b);$('#kw').textContent=e||'';
    $('#x-h').textContent=out||e||!d?'':`${X.of>1?`${X.of}回のうち${X.n}回目。`:''}${TYPES[XC.r?.t?.[X.k]?.b==='s'?'sow':'plant'][0]}から${n}日後です。`+(n!==X.dn?`${XC.r?'計画した':'目安の'}日数は${X.dn}日後です。`:'')+(XC.st==='todo'?'種まき・植え付けの日が変わると、自動の日に戻ります。':'')};say();
