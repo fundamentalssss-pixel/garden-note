@@ -145,7 +145,7 @@ button.task{width:100%;color:inherit;font:inherit;text-align:left;cursor:pointer
 .pe-top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}.pe-top>label{flex:1 1 150px}
 .pe-top>label{min-width:0}.pe-top .cp-in{text-overflow:ellipsis}
 /* 野菜の欄と育て方のボタンを1行に収める：ボタンは3つをつなげ、「苗植え付け」は中で2段にする */
-.pe-top:has(#pl-st){flex-wrap:nowrap;gap:8px}.pe-top #pl-st{flex:none;gap:0;height:48px;border:1px solid var(--line);border-radius:12px;overflow:hidden}#pl-st .chip{width:48px;min-height:0;height:100%;padding:0 2px;border:0;border-radius:0;font-size:13px;line-height:1.25;word-break:keep-all}#pl-st .chip+.chip{border-left:1px solid var(--line)}.pe-top:has(#pl-st) .cp-in{padding-left:10px;padding-right:6px}
+.pe-top:has(#pl-st){flex-wrap:nowrap;gap:8px}.pe-top #pl-st{flex:none;gap:0;height:48px;border:1px solid var(--line);border-radius:12px;overflow:hidden}#pl-st .chip{width:48px;min-height:0;height:100%;padding:0 2px;border:0;border-radius:0;font-size:13px;line-height:1.25;word-break:keep-all}#pl-st .chip[data-w]{width:auto;min-width:64px;padding:0 5px}#pl-st .chip+.chip{border-left:1px solid var(--line)}.pe-top:has(#pl-st) .cp-in{padding-left:10px;padding-right:6px}
 /* 1行に入らない野菜の名前は、欄に触れていない間だけ、名前と作型の2段で重ねて見せる（欄の字は16px未満にできないため） */
 .cp-2{position:absolute;inset:0;padding:0 4px 0 11px;display:flex;flex-direction:column;justify-content:center;font-size:14px;line-height:1.3;white-space:nowrap;color:var(--ink);pointer-events:none}.cp-in:focus~.cp-2,.cp:not(.cut) .cp-2{display:none}.cp-in:disabled~.cp-2{opacity:.6}.cut>.cp-in:not(:focus){color:transparent;-webkit-text-fill-color:transparent}
 #frm:has(.pe-co[data-g="2"]) #pl-st{flex:1}#frm:has(.pe-co[data-g="2"]) #pl-st .chip{flex:1;font-size:15px}
@@ -359,7 +359,7 @@ body.coached main{padding-bottom:calc(var(--ch,0px) + 90px + env(safe-area-inset
 /* 栽培計画の画面の中の案内（data-g＝1 野菜を選ぶ・2 時期を決める・3 予定を確かめる）。その段で使う所だけを見せる */
 .pe-co{position:sticky;bottom:0;z-index:4;margin:0 -18px calc(-18px - env(safe-area-inset-bottom));padding:10px 18px calc(12px + env(safe-area-inset-bottom));background:var(--warm);color:var(--warmink);border-top:1px solid var(--warmline);display:grid;gap:8px}.pe-co p{margin:0;font-size:15px;line-height:1.5}.pe-co p b{display:block;font-size:17px;line-height:1.4}.pe-co .co-s{grid-template-columns:repeat(3,minmax(0,1fr))}
 dialog:is(.typ,.cpo) .pe-co{display:none}
-#frm:has(.pe-co[data-g="1"]) :is(.pe-nm,#pl-st,.pe,.pe-gl,.pe-dt,.pe-msg,.pe-tk,.pe-pop),#frm:has(.pe-co[data-g="2"]) :is(.pe-nm:not(.etc),.pe-top>label,.pe-g.off,.pe-dt,.pe-tk),#frm:has(.pe-co:not([data-g="3"])) .pe-ibs>:not(#cancel),#frm:has(.pe-co[data-g="3"]) .pe-hd h3{display:none}
+/* 野菜を選ぶまでは、野菜の欄と「閉じる」だけ */#frm:has(.pe-no) .pe-ibs>:not(#cancel),#frm:is(:has(.pe-co[data-g="1"]),:has(.pe-no)) :is(.pe-nm,#pl-st,.pe,.pe-gl,.pe-dt,.pe-msg,.pe-tk,.pe-pop),#frm:has(.pe-co[data-g="2"]) :is(.pe-nm:not(.etc),.pe-top>label,.pe-g.off,.pe-dt,.pe-tk),#frm:has(.pe-co:not([data-g="3"])) .pe-ibs>:not(#cancel),#frm:has(.pe-co[data-g="3"]) .pe-hd h3{display:none}
 dialog:has(.pe-co[data-g="2"]){height:92%}#frm:has(.pe-co[data-g="2"]){display:flex;flex-direction:column;box-sizing:border-box;min-height:100%}[data-g="2"].pe-co{margin-top:auto}
 .pe-gl{display:grid;gap:6px;font-size:14px}.pe-gl>div{display:flex;flex-wrap:wrap;gap:6px}.pe-gl span{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;padding:2px 8px;line-height:1.5}
 .pe:has(.pe-hand){position:relative}.pe-hand{position:absolute;z-index:3;width:34px;height:34px;margin:12px 0 0 -14px;pointer-events:none;animation:peHand 2.6s ease-in-out infinite}@keyframes peHand{0%,15%{transform:none}55%,70%{transform:translateX(44px)}100%{transform:none}}@media(prefers-reduced-motion:reduce){.pe-hand{animation:none}}
@@ -1858,6 +1858,9 @@ function g3PlantForm(p, go) {
   box.innerHTML = `<b>設置物</b>${gs.map(g => { const L = gLive(g).filter(x => x.id !== p.id); return g3GRow(g, !g.plants.includes(p.id) ? g3Where(g, false) + ' ・ ' : L.length ? gNames(L) + 'も一緒 ・ ' : ''); }).join('')}<button type="button" class="g3ad" id="f-ga">＋ トンネル・支柱・ネットを設置</button>`;
   box.querySelector('#f-ga').onclick = () => go(); box.querySelectorAll('[data-g3g]').forEach(e => e.onclick = () => go(gears().find(g => g.id === e.dataset.g3g)));
 }
+// 設置物の初めの種類：その野菜でよく使うもの。もう同じものがある時・表にない野菜は防虫ネット
+const GEAR0 = {トマト: 'poles', ミニトマト: 'poles', ナス: 'poles', ピーマン: 'poles', シシトウ: 'poles', トウガラシ: 'poles', ソラマメ: 'poles', キュウリ: 'trellis', ゴーヤ: 'trellis', エンドウ: 'trellis', スナップエンドウ: 'trellis', イチゴ: 'bird'},
+  gKind0 = p => { const c = CM[p?.crop], k = c?.b === 'インゲン' ? (/つるなし/.test(c.n + (c.from || '')) ? '' : 'gassho') : GEAR0[c?.b]; return k && !gears().some(g => !g.to && g.kind === k && g.plants.includes(p.id)) ? k : 'tunnelN'; };
 // pid = the crop to start with
 function gearForm(g, pid) {
   let sel, plan;
@@ -1866,7 +1869,7 @@ function gearForm(g, pid) {
   const ps = b => S.plants.filter(p => p.bed === b.id && p.area && (pVis(p) || L0.includes(p) || p.id === pid)), one = id => S.plants.find(p => p.id === id), all = beds.flatMap(ps); if (isNew && !all.length) return toast('先に「野菜」で、野菜を畑に配置してください', false);
   // a new one goes up with the planting, if that is still to come
   const day0 = g.from, dayOf = p => p?.pend && p.planted >= todayS() ? p.planted : day0;
-  const at0 = L0.length ? (g.plants.includes(pid) ? pid : L0[0].id) : pid || (isNew ? all[0].id : ''), on = new Set(L0.map(p => p.id)); if (isNew) g.from = dayOf(one(at0));
+  const at0 = L0.length ? (g.plants.includes(pid) ? pid : L0[0].id) : pid || (isNew ? all[0].id : ''), on = new Set(L0.map(p => p.id)); if (isNew) { g.from = dayOf(one(at0)); g.kind = gKind0(one(at0)); g.h = GEAR[g.kind][1]; }
   open(`<h3>${isNew ? '設置する' : '設置しているもの'}</h3><label>野菜<select name="at">${at0 && (L0.length || isNew) ? '' : `<option value="">${esc(g3Where(g))}</option>`}${beds.filter(b => ps(b).length).map(b => `<optgroup label="${esc(b.name)}">${ps(b).map(p => `<option value="${p.id}"${p.id === at0 ? ' selected' : ''}>${esc(nameB(p))}</option>`).join('')}</optgroup>`).join('')}</select></label>
   <div class="gk">${Object.entries(GEAR).map(([k, [n, , s]]) => `<label><input type="radio" name="kind" value="${k}"${k === g.kind ? ' checked' : ''}><b>${n}</b><small>${s}</small></label>`).join('')}</div>
   <fieldset class="rt-bs" id="g-with"></fieldset>
@@ -1883,11 +1886,11 @@ function gearForm(g, pid) {
       const mats = () => { const L = sel(), W = L.length ? L.map(p => p.area) : gWas(g); frm.querySelector('#gm').innerHTML = g3MatHtml(g3Mats(F.kind.value, gBox(W), Math.min(300, Math.max(20, +F.h.value || 60)), L.reduce((n, p) => n + cnt(p), 0))); };
       const draw = () => { const M = mates(); fill(); box.hidden = !M.length; box.innerHTML = M.length ? `<legend>一緒に覆う野菜</legend>${M.map(q => `<label class="rt-b"><input type="checkbox" name="with" value="${q.id}"${on.has(q.id) ? ' checked' : ''}>${esc(nameB(q))}</label>`).join('')}` : ''; mats(); };
       box.onchange = e => { const id = e.target.value; e.target.checked ? on.add(id) : on.delete(id); if (fill()) toast('間にある野菜も一緒に覆います', false); draw(); };
-      frm.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { F.h.value = GEAR[r.value][1]; draw(); }); F.h.oninput = mats;
+      frm.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { ownK = true; F.h.value = GEAR[r.value][1]; draw(); }); F.h.oninput = mats;
       // still to come: a later day, or a crop not planted yet
       plan = () => { const d = F.from.value, p = one(F.at.value); return d > todayS() || !!g.wu && d === g.from || (isNew || !!g.wu) && !!p?.pend && d >= todayS(); };
       const say = () => { const p = one(F.at.value), d = F.from.value; frm.querySelector('#g-wh').textContent = !plan() ? 'もう設置したものとして記録します。先の日付にすると、予定に出ます。' : p?.pend && p.planted === d ? `${startName(p)}の予定日と同じ日です。予定に出て、${startName(p)}の日を変えると一緒に動きます。` : 'その日の予定に出ます。'; };
-      let own = false; F.from.onchange = () => { own = true; say(); }; F.at.onchange = () => { if (isNew && !own) F.from.value = dayOf(one(F.at.value)); draw(); say(); }; draw(); say();
+      let own = false, ownK = false; F.from.onchange = () => { own = true; say(); }; F.at.onchange = () => { if (isNew && !own) F.from.value = dayOf(one(F.at.value)); if (isNew && !ownK) { const k = gKind0(one(F.at.value)); if (k !== F.kind.value) { F.kind.value = k; F.h.value = GEAR[k][1]; } } draw(); say(); }; draw(); say();
       if (!isNew) frm.querySelector('#g3del').onclick = () => { const y = scrollY; mutate('設置の記録を削除しました', () => { S.gear = gears().filter(x => x.id !== g.id); }); scrollTo(0, y); dlg.close(); }; });
 }
 
@@ -2181,8 +2184,9 @@ const tGaps=d=>d.map((x,i)=>i?x-d[i-1]:x);
 // i 回目の間隔を g にする。あとの回は間隔を保ったまま一緒にずれる（1回目は0日から、2回目からは1日から。合計は400日まで）
 function tSetGap(d,i,g){g=clamp(Math.round(+g||0),i?1:0,400);const dl=g-(i?d[i]-d[i-1]:d[0]);for(let j=i;j<d.length;j++)d[j]=clamp(d[j]+dl,0,400)}
 const tInputs=(k,n,d,bn,fx=0)=>tGaps(d).map((x,i)=>`<label>${i?'前回から':''}<input type="number" inputmode="numeric" min="${i?1:0}" max="400" value="${x}" data-td="${k}" data-i="${i}"${i<fx?' disabled':''} aria-label="${n} ${i+1}回目（${i?'前回':bn}から何日後）">日後</label>`).join('');
+// 種まきから数える間引きは、種をまかない計画（苗で植える）には入れない
 function tDefault(c,pl){const t={},raw=S.my?.[c.n]?.t??tRaw(c);
- for(const part of raw.split(';').filter(Boolean)){const [k,b,ds]=part.split(':');let base=b;if(pl&&!pl[base]?.length)base=base==='s'?'p':'s';const a=pl?.[base]?.[0],H=pl&&!c.mh&&a!=null&&pl.h?.[0]!=null?jDays(pl.h[0]-a):Infinity,d=ds.split(',').map(Number).filter(n=>n<H);if(d.length)t[TK[k]]={b:base,d}}
+ for(const part of raw.split(';').filter(Boolean)){const [k,b,ds]=part.split(':');if(k==='t'&&b==='s'&&pl&&!pl.s?.length)continue;let base=b;if(pl&&!pl[base]?.length)base=base==='s'?'p':'s';const a=pl?.[base]?.[0],H=pl&&!c.mh&&a!=null&&pl.h?.[0]!=null?jDays(pl.h[0]-a):Infinity,d=ds.split(',').map(Number).filter(n=>n<H);if(d.length)t[TK[k]]={b:base,d}}
  return t}
 const tValid=t=>t&&typeof t==='object'&&Object.values(t).every(v=>v&&!Array.isArray(v)&&Array.isArray(v.d));
 // 作業予定を通しの旬に直す：基準の作業の旬の初日＋日数 → その日の旬（計画の y 年の1月上旬を0とする）
@@ -2200,7 +2204,9 @@ const toJ=d=>Math.max(1,Math.round(d/(365/36)));// 日数→旬数
 // 育て方（作付けスタイル）：直播き＝種まき・収穫、育苗＝種まき・植え付け・収穫、苗植え付け＝植え付け・収穫（苗を買う・種芋など）
 const STYLES=[['direct','直播き','p'],['nursery','育苗',''],['seedling','苗植え付け','s']];// 3つ目＝使わない作業
 const offOf=st=>(STYLES.find(x=>x[0]===st)||[])[2]||'';
-const stName=st=>(STYLES.find(x=>x[0]===st)||[])[1]||'';
+// 苗ではなく、いもや球を植える野菜の言い方
+const SEEDN={ジャガイモ:'種いも',サトイモ:'種いも',ショウガ:'種ショウガ',ニンニク:'種球',ラッキョウ:'種球',ワケギ:'種球'},seedN=c=>SEEDN[c?.b]||'苗';
+const stName=(st,c)=>st==='seedling'?seedN(c)+'植え付け':(STYLES.find(x=>x[0]===st)||[])[1]||'';
 // 調査データの「一般さ」：c 一般的 / o できる / r 一般的でない / x 行わない（x は選べない）
 // 自分の目安で「直播き限定」「苗植え限定」にした野菜（S.my[].lim＝direct / seedling）は、その育て方だけを選べる
 const limOf=c=>S.my?.[c.n]?.lim||'';
@@ -2384,6 +2390,9 @@ function plansFix(){
  S.plans=(S.plans||[]).filter(r=>CM[r.crop]);
  for(const r of S.plans)for(const k of KS)r[k]=r[k]||[];
  for(const r of S.plans)if(r.y!=null&&!tValid(r.t))r.t=tDefault(CM[r.crop],r);// 作業予定のない計画には目安の作業予定を入れる
+ // 前に、苗で植える計画へ自動で入っていた間引きを、一度だけ外す（日数を変えたもの・記録のあるもの・終えた計画は残す）
+ if(!S.thinFix){S.thinFix=1;for(const r of S.plans)if(!r.done&&!r.s.length&&r.t?.thin?.b==='p'){const d=tDefault(CM[r.crop],{s:[0],p:[],h:[]}).thin,ids=[r.id,...(S.plants||[]).filter(p=>p.plan===r.id).map(p=>p.id)];
+  if(d&&d.b==='s'&&d.d.join()===r.t.thin.d.join()&&!(S.logs||[]).some(l=>l.type==='thin'&&ids.includes(l.ref)))delete r.t.thin}}
 }
 // 計画と畑の作付けを結ぶ：作付けで計画を選んでいればそれ、選んでいなければ同じ野菜でまだ空いている、時期の近い計画（nearPlan。'-' は「計画なし」）
 // 栽培をやめる（病害虫などで断念した。収穫の記録があれば完了、なければ中止）：記録は残す。計画も終わり（中止は quit に日付と理由）、作付けは畑から外して畝の履歴へ（quit）、日記に作業として残す
@@ -2531,13 +2540,13 @@ function planFormMain(o={}){
  // 上の帯：題名と、目安に戻す・コピー・削除・閉じる・保存のアイコン（下まで動かさなくても押せるように、画面の上に固定）
  const ib=(id,ic,lab,cls='')=>`<button type="button" class="pe-ib${cls}" id="${id}" title="${lab}" aria-label="${lab}">${PIC[ic]}<span>${lab}</span></button>`;
  // はじめての案内の中で最初の計画を立てる時は、同じ画面を3つの段に分けて見せる。gs＝今の段（案内でなければ 0）
- let gs=gdFirst(o)?1:0,gHand=true,gNote=false;
- open(`<div class="pe-hd">${gs?'<h3 id="pl-gt"></h3>':''}<div class="pe-ibs"><button type="button" class="pe-ib hlp" id="pl-help" data-hq="pl-hf" title="説明" aria-label="説明" aria-pressed="false">${PIC.help}<span>説明</span></button>${ib('pl-std','reset','目安')}${ib('pl-fav','star','毎年',' fav')}${ib('pl-copy','copy','コピー')}${(pt&&!pt.pend)||(!isNew&&o.r.sown&&!o.r.done)?ib('pl-quit',pt&&picked(pt)?'end':'stop',pt&&picked(pt)?'完了':'中止'):''}${ib('pl-del','trash','削除',' danger')}
+ let gs=gdFirst(o)?1:0,gHand=true,gNote=false;const noC=!gs&&isNew&&!pt&&!o.past&&!o.crop;// noC＝野菜を選ぶところから始める
+ open(`<div class="pe-hd">${gs?'<h3 id="pl-gt"></h3>':noC?'<h3 class="pe-nt">栽培計画を立てる</h3>':''}<div class="pe-ibs"><button type="button" class="pe-ib hlp" id="pl-help" data-hq="pl-hf" title="説明" aria-label="説明" aria-pressed="false">${PIC.help}<span>説明</span></button>${ib('pl-std','reset','目安')}${ib('pl-fav','star','毎年',' fav')}${ib('pl-copy','copy','コピー')}${(pt&&!pt.pend)||(!isNew&&o.r.sown&&!o.r.done)?ib('pl-quit',pt&&picked(pt)?'end':'stop',pt&&picked(pt)?'完了':'中止'):''}${ib('pl-del','trash','削除',' danger')}
    ${ib('cancel','close','閉じる')}<button class="pe-ib primary" value="ok" title="保存" aria-label="保存">${PIC.ok}<span>保存</span></button></div></div>
   <div class="pe-help" id="pl-hf" hidden>${helpL('上のアイコン',[fix.length?'':'<b>目安</b>：時期を目安に戻します。','<b>毎年</b>：毎年育てる野菜（★）にします。翌年からも同じ時期の計画が自動で入ります。★がなければ、その年かぎりの計画です。','<b>コピー</b>：保存してから、写しを別の行に作ります。',(pt&&!pt.pend)||(!isNew&&o.r.sown&&!o.r.done)?(pt&&picked(pt)?'<b>完了</b>：収穫した野菜の栽培を終えます。':'<b>中止</b>：病害虫などで、収穫の前に栽培をやめます。')+'計画と作業記録は残り、畑の配置とこの先の予定は消えます。':'','<b>削除</b>：この計画を消します。畑の配置と作業記録も消えます。保存前の新しい計画は、保存せずに閉じます。'])}${helpL('品種・呼び名（任意）',['空欄でかまいません。同じ年に同じ野菜の計画が2つ以上になると、空欄の計画に「トマト①」「トマト②」…と自動で入ります。','入った呼び名は、栽培日記や見取り図にも出ます。いつでも書き換えられます。'])}
    <p><b>時期の決め方</b>は、年の横の「？」にあります。</p><p><b>今の状態</b></p>
    <p>${pt?.pend?`<b>畑に配置済み（未着手）</b>：${esc(bedOf(pt.bed)?.name||'')}・${md(pt.planted)}に${startName(pt)}の予定。「今日やること」で済を押すと栽培中になります。`:pt?`<b style="color:var(--leaf)">畑で栽培中</b>：${esc(bedOf(pt.bed)?.name||'')}・${md(pt.planted)}に植えました（カレンダーの▲）。`:o.past?'畑で計画なしで育てて終えた野菜の計画を作ります。保存すると、その作付けと結びついた「'+(o.past.quit?'×中止':'✓完了')+'」の計画になります。':o.r?.done?(o.r.quit?md(o.r.quit.d)+'に栽培を中止しました'+(o.r.quit.why?'（'+esc(o.r.quit.why)+'）':'')+'。':'この計画は完了しました（栽培を終えました）。'):(o.r?.sown?'育苗中：'+md(o.r.sown)+'に種をまきました。':'')+'まだ植えていません。畑タブの「植え場所が決まっていない野菜」から植えられます。'}</p></div>
-  <div class="pe-top"><label>野菜の種類・作型${cropPick('pl-crop',gs?o.crop||'':crop)}</label><div class="pft pe-st" id="pl-st" role="group" aria-label="育て方"></div></div>
+  <div class="pe-top"><label>野菜の種類・作型${cropPick('pl-crop',gs||noC?o.crop||'':crop)}</label><div class="pft pe-st" id="pl-st" role="group" aria-label="育て方"></div></div>${noC?'<p class="pe-no hint">野菜を選ぶと、時期の目安と作業の予定が出ます。</p>':''}
   <label class="pe-nm"><span id="pl-nl">品種・呼び名（任意）</span><input id="pl-name" value="${esc(o.r?.name||pt?.name||'')}" placeholder="例：桃太郎"></label>
   <div class="pe" id="pl-ed"></div>
   <div class="pe-gl"><b>作業予定一覧</b><div id="pl-gl"></div></div>
@@ -2588,8 +2597,10 @@ function planFormMain(o={}){
   const glDraw=({B,J})=>{const f=d=>(+d.slice(0,4)===pl.y?'':d.slice(0,4)+'/')+md(d),L=[...ACT.filter(([k])=>B[k]&&pl[k].length).map(([k,n,c])=>[B[k],n,c,f(B[k])]),...TASKS.filter(([k])=>J[k]).map(([k,n,c])=>[J[k][0],n,c,J[k].map(f).join('・')])].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
    if(pl.h.length)L.push(['','収穫','var(--hv)',absName(pl,pl.h[0])+'から']);
    frm.querySelector('.pe-gl').hidden=!!(o.past||o.r?.done)||!L.length;frm.querySelector('#pl-gl').innerHTML=L.map(([,n,c,t])=>`<span style="--c:${c}">${n} <b>${t}</b></span>`).join('')};
-  const tkDraw=()=>{if(!tValid(pl.t))pl.t=tDefault(CM[crop],pl);if(!tFix)tFixSet();
-   const has=b=>pl[b]?.length>0;for(const v of Object.values(pl.t))if(!has(v.b)&&has(v.b==='s'?'p':'s'))v.b=v.b==='s'?'p':'s';// 栽培方法を変えて基準の作業がなくなったら、もう一方から数える
+  let thinOff=null;const tkDraw=()=>{if(!tValid(pl.t))pl.t=tDefault(CM[crop],pl);if(!tFix)tFixSet();
+   const has=b=>pl[b]?.length>0;// 間引きは、苗で植える形に変えたら外し、種をまく形に戻したら入れ直す
+   if(!has('s')&&pl.t.thin?.b==='s'&&!tFix.thin){thinOff=pl.t.thin;delete pl.t.thin}else if(has('s')&&thinOff){pl.t.thin??=thinOff;thinOff=null}
+   for(const v of Object.values(pl.t))if(!has(v.b)&&has(v.b==='s'?'p':'s'))v.b=v.b==='s'?'p':'s';// 栽培方法を変えて基準の作業がなくなったら、もう一方から数える
    const X=jobAt(),tj=X.J,bs=['s','p'].filter(has);
    tk.innerHTML=`<div class="pe-tkh"><b>作業の予定</b><button type="button" class="ghost kq" data-hq="pl-ht" aria-pressed="false" aria-label="作業の予定の説明">${PIC.help}</button><small>${S.my?.[crop]?.t!=null?"あなたの目安の日数":""}</small><button type="button" class="ghost" id="pl-tstd">目安の日数</button></div><div class="pe-help" id="pl-ht" hidden>${helpL("",["色の付いた作業が、予定に入ります。","「行わない」を押すと、回数を設定できます。","記録した回は変えられません。まだ記録していない回は変えられます。","日数は目安です。成長に合わせて前後します。"])}</div>`+TASKS.map(([k,n,col])=>{const v=pl.t[k]||{b:bs.includes('p')?'p':bs[0]||'s',d:[]};
     const fx=tFix[k]||0,base=bs.length>1&&!fx?`<select data-tb="${k}" aria-label="${n}の基準">${bs.map(b=>`<option value="${b}"${v.b===b?' selected':''}>${b==='s'?'種まき':'植え付け'}</option>`).join('')}</select>`:`<span>${v.b==='s'?'種まき':'植え付け'}</span>`;
@@ -2630,7 +2641,7 @@ const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cy=et?null:(two?cycJ:preJ)(CM[
    // 目安の間隔は、いまの種まき（植え付け）の位置での値（時期で変わる）。印がなければ目安の真ん中で
    const at=k=>pl[k].length?pl[k][0]:(pick(stdJ(c)[k])[0]??0),gP=g.P(at('s')),gG=g.G(pl.st==='nursery'&&gP!=null&&!pl.p.length?at('s')+gP:at('p')),gH=g.H(at('s')),vr=varies(c,pl.st),hk=hKey(c,pl.st);
    const noStd=hk==='s'?gH==null||pl.st==='nursery'&&gP==null:pl.st==='nursery'?gP==null||gG==null:gG==null;
-   frm.querySelector('#pl-st').innerHTML=STYLES.map(([k,n])=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${pl.st===k}"${pl.st===k||okStyle(c,k)&&!lock&&!sown&&!(pin&&(pin.k==='s'||k==='direct'))?'':' disabled'}>${n.replace('植え付け','植え<wbr>付け')}</button>`).join('');
+   frm.querySelector('#pl-st').innerHTML=STYLES.map(([k,n])=>`<button type="button" class="chip" data-st="${k}"${k==='seedling'&&SEEDN[c.b]?' data-w':''} aria-pressed="${pl.st===k}"${pl.st===k||okStyle(c,k)&&!lock&&!sown&&!(pin&&(pin.k==='s'||k==='direct'))?'':' disabled'}>${k==='seedling'&&SEEDN[c.b]?stName(k,c).replace('植','<br>植'):n.replace('植え付け','植え<wbr>付け')}</button>`).join('');
    const dd=[pl.st==='nursery'?(gP!=null?`育苗 約${jDays(gP)}日`:'育苗の目安の日数はありません'):'',
     hk==='s'?(gH!=null?`栽培${c.mh?'（収穫の始めまで）':''} 約${jDays(gH)}日`:'栽培の目安の日数はありません'):(gG!=null?`栽培${c.mh?'（収穫の始めまで）':''} 約${jDays(gG)}日`:'栽培の目安の日数はありません')].filter(Boolean);
    const stdD=`目安の期間（この時期の場合）：${dd.join('・')}（時期の目安から割り出した値です。${vr?`この野菜は${hk==='s'?'種まき':'植え付け'}が遅いほど長くかかります。`:''}品種や年の天候で前後します）`;
@@ -2639,7 +2650,7 @@ const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cy=et?null:(two?cycJ:preJ)(CM[
    const cwl=KS.filter(k=>cj[k].length).map(k=>`${ACT.find(a=>a[0]===k)[1]}（${cwOf(c)[k][2]}）`),mine=S.my?.[c.n]?.w;
    const hg=ed.querySelector("#pl-hg");if(hg)hg.innerHTML=(lock?'':helpL("動かし方",["印を左右に動かして、時期を決めます。","前の作業を動かすと、後の作業も一緒に動きます。種まきなら植え付けと収穫、植え付けなら収穫です。","作業の順番は入れ替わりません。ぶつかった作業も一緒に動きます。",fix.length?"":"種まき・植え付けの印は、動かさずに押すと外せます。収穫は外せません。",two?"冬を越す作業は、下の段（次の年）へ動かします。":"この野菜は冬越しをしないので、下の段（次の年）は使いません。",fix.length?"":"年の「‹」「›」で、計画全体を1年ずらせます。"]))+'<p><b>くわしい説明</b>（押すと開きます）</p>'+helpD("収穫の時期の決まり方",["目安の始めに植えると、収穫も目安の始めになります。終わりに植えると、終わりの方になります。","秋の葉物など、遅く植えるほど長くかかる野菜もあります。",c.mh?"この野菜は何回も収穫できます。収穫の印は、収穫の始めです。":"",c.mh?"赤い帯は収穫期間で、目安の収穫期の終わりまで続きます。":"",esc(stdD)])+helpD("帯と線の見方",[`<b>薄い帯</b>：${mine?"あなたが設定タブで決めた適期":REGIONS[region()][0]+"の目安の適期"}です。重なる時期は、先の作業が細く、後の作業が太くなっていきます。`,cwl.length?`<b>斜線の帯</b>：条件つきでできる時期です。${cwl.join("、")}。`:"","<b>灰色の細い線</b>：同じ野菜のほかの計画です。"])+`<p class="pe-src">${srcH}</p>`;
    // 確認・注意・「目安どおり」のどれかを、高さの決まった枠に出す（出たり消えたりで画面が伸び縮みしないように）
-   const oddMsg=`${stName(pl.st)}は一般的ではありません${noStd?'（時期の連動なし）':''}`;
+   const oddMsg=`${stName(pl.st,CM[crop])}は一般的ではありません${noStd?'（時期の連動なし）':''}`;
    // 外した作業（育て方で使わない作業は除く）は、枠の上の「＋」で戻せる
    const miss=lock?[]:ACT.filter(([k])=>k!==off&&!pl[k].length);
    const addRow=miss.length?`<p class="pe-adds">${c.etc?'時期を決める作業：':'外した作業：'}${miss.map(([k,n,col])=>`<button type="button" class="pe-add" style="--c:${col}" data-add="${k}">＋ ${n}</button>`).join('')}</p>`:'';
@@ -2690,21 +2701,21 @@ const bd=bands(stdJ(CM[crop])),cj=condJ(CM[crop]),cy=et?null:(two?cycJ:preJ)(CM[
    if(!moved){const c=CM[crop];if(fix.length){draw();return}// 記録が付いた計画は、作業を外して栽培方法を変えることもしない
     if(k==='h'){draw();return}// 収穫はどの野菜にもあるので外さない
     if(k===offOf(pl.st)){pl[k]=[];draw();return}// その栽培方法で使わない作業が残っていたら外すだけ
-    if(pl.st==='nursery'&&k==='s'){if(okStyle(c,'seedling')){pl.s=[];pl.st='seedling'}else toast(`${esc(c.b)}は${limOf(c)?'育て方を限定している':'苗植え付けをしない'}ため、種まきは外せません`,false);draw();return}
+    if(pl.st==='nursery'&&k==='s'){if(okStyle(c,'seedling')){pl.s=[];pl.st='seedling'}else toast(`${esc(c.b)}は${limOf(c)?'育て方を限定している':stName('seedling',c)+'をしない'}ため、種まきは外せません`,false);draw();return}
     if(pl.st==='nursery'&&k==='p'){if(okStyle(c,'direct')){chg='direct';ask=null}else toast(`${esc(c.b)}は直播きをしないため、植え付けは外せません`,false);draw();return}
-    toast(`${stName(pl.st)}では${k==='s'?'種まき':'植え付け'}は外せません`,false);draw();return}
+    toast(`${stName(pl.st,CM[crop])}では${k==='s'?'種まき':'植え付け'}は外せません`,false);draw();return}
    const before=pl.y;normPl(pl);if(k!=='s'&&pl[k][0]+36*(pl.y-before)!==from)offer(k);draw()};
   ed.onpointercancel=()=>{drag=null;draw()};
   frm.querySelector('#pl-msg').onclick=frm.querySelector('#pl-pop').onclick=e=>{if(e.target.id==='pl-chg-y'){setStyle(CM[crop],pl,'direct');chg=null;draw()}else if(e.target.id==='pl-chg-n'){chg=null;draw()}else if(e.target.id==='pl-fit'){pl={...ask.q,ack:pl.ack};ask=null;draw()}else if(e.target.id==='pl-keep'){ask=null;draw()}
    else if(e.target.id==='pl-ack'){ackAll(CM[crop],pl);draw()}
    else{const a=e.target.closest('[data-add]')?.dataset.add;if(a){ask=null;addTask(CM[crop],pl,a);draw()}}};
   // 畑で栽培中の計画は、別の野菜には変えない（区分の違い＝同じ野菜の中生・晩生などは変えられる）
-  cs.onchange=()=>{if(pt&&CM[cs.value]?.b!==CM[pt.crop]?.b){cs.value=crop;return toast('畑で栽培中の計画なので、別の野菜には変えられません。区分（中生・晩生など）は選べます。',false)}crop=cs.value;ni.value=nameOk(ni.value.trim(),crop);pl=stdPl(undefined,pl.y);delete dd.s;delete dd.p;twoSet();ask=null;chg=null;if(gs===1)gGo(2);else draw()};
+  cs.onchange=()=>{if(pt&&CM[cs.value]?.b!==CM[pt.crop]?.b){cs.value=crop;return toast('畑で栽培中の計画なので、別の野菜には変えられません。区分（中生・晩生など）は選べます。',false)}crop=cs.value;thinOff=null;frm.querySelectorAll('.pe-no,.pe-nt').forEach(x=>x.remove());ni.value=nameOk(ni.value.trim(),crop);pl=stdPl(undefined,pl.y);delete dd.s;delete dd.p;twoSet();ask=null;chg=null;if(gs===1)gGo(2);else draw()};
   frm.querySelector('#pl-st').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||b.disabled||b.dataset.st===pl.st)return;if(pin)pl=stdPl(b.dataset.st);else{setStyle(CM[crop],pl,b.dataset.st);normPl(pl)}ask=null;chg=null;draw()};
   frm.querySelector('#pl-std').onclick=()=>{pl=stdPl(pl.st,pl.y);delete dd.s;delete dd.p;ask=null;chg=null;draw()};
   // 保存：新しい計画は行を足し、元にした作付けがあれば結びつける
   // 「その他」は、名前と、種まきか植え付けの時期を入れてもらう
-  planBad=()=>{const w=CM[crop].etc&&!ni.value.trim()?'野菜の名前を入れてください。':!o.past&&!pl.s.length&&!pl.p.length?'種まきか植え付けの時期を、「＋」のボタンで置いてください。':'';if(w)toast(w,false);return !!w};
+  planBad=()=>{const w=frm.querySelector('.pe-no')?'野菜を選んでください。':CM[crop].etc&&!ni.value.trim()?'野菜の名前を入れてください。':!o.past&&!pl.s.length&&!pl.p.length?'種まきか植え付けの時期を、「＋」のボタンで置いてください。':'';if(w)toast(w,false);return !!w};
   commit=(msg)=>{normPl(pl);const v={crop,st:pl.st,name:ni.value.trim(),y:pl.y,s:[...pl.s],p:[...pl.p],h:[...pl.h],ack:pl.ack||{},t:tCopy(pl.t),d:{}};let id=o.r?.id;
    // 予定日：選んだ日と、今日より前を避けた日だけを覚える。畑に配置済み（未着手）なら、画面に出ている日をいつも植える予定日にも入れる（計画なしで今日の日付で配置し、後から計画を作った時も、日記と計画の日がそろう）
    const D=rd();for(const k in D)if(dd[k]===D[k]||planDay({...pl,id:o.r?.id},k)!==D[k])v.d[k]=D[k];if(dHide)v.d=o.r?.d||{};
@@ -2854,7 +2865,7 @@ function vSettings(){
  <h2 class="hq">自分の目安${helpBtn('my','自分の目安の説明')}</h2>
  ${helpBox('my',helpL('',['栽培計画に最初に出る目安を、自分の経験に合わせて変えられます。','元の目安は、種苗会社などの情報を集めて作ったものです。','一覧にない野菜は、オリジナルの作型として追加できます。']))}
  ${(()=>{const ns=Object.keys(S.my||{}).filter(n=>CM[n]),ed=ns.filter(n=>!CM[n].cus),cu=ns.filter(n=>CM[n].cus);
-  const what=n=>[S.my[n].w&&!S.my[n].lim?'作業適期':'',S.my[n].lim?(S.my[n].lim==='direct'?'直播き限定':'苗植え限定'):'',S.my[n].t!=null?'作業の予定':''].filter(Boolean).join('・');
+  const what=n=>[S.my[n].w&&!S.my[n].lim?'作業適期':'',S.my[n].lim?(S.my[n].lim==='direct'?'直播き限定':seedN(CM[n])+'植え限定'):'',S.my[n].t!=null?'作業の予定':''].filter(Boolean).join('・');
   return `<div class="my-k"><h3 class="hq">目安の計画を書き換える${helpBtn('myw','目安の計画を書き換えるの説明')}</h3>${helpBox('myw',helpL('',['一覧の野菜の目安（作業適期・作業の予定）を、自分のやり方に置き換えます。','栽培計画では、書き換えたものが目安になります。','いつでも元の目安に戻せます。']))}
   ${ed.length?`<div class="my-l">${ed.map(n=>`<div class="my-row"><button class="my-i" data-my="${esc(n)}"><b>${esc(n)}</b><small>書き換え：${what(n)}</small></button><button class="ghost my-rv" data-myrv="${esc(n)}">元の目安に戻す</button></div>`).join('')}</div>`:''}
   <button class="ghost" id="my-add">＋ 野菜を選んで書き換える</button></div>
@@ -3143,7 +3154,7 @@ function myForm(name){let crop=CM[name]?name:'',w,t,lim,cw,sp;
   return [['s','p','種まきから植え付けまで'],['s','h',`種まきから収穫${mh}まで`],['p','h',`植え付けから収穫${mh}まで`]].map(([a,b,n])=>[n,sd[a].length&&sd[b].length?gapDays(c,a,b,sd):'']).filter(x=>x[1]).map(([n,v])=>`<div class="my-dd"><span>${n}</span><b>${v}</b></div>`).join('')||'<p class="hint">作業適期が2つ以上そろうと、日数を割り出して表示します。</p>'};
  const jOpts=sel=>Array.from({length:36},(_,j)=>`<option value="${j}"${j===sel?' selected':''}>${junName(j)}</option>`).join('');
  const body=()=>{const c=CM[crop];if(!c)return '<p class="hint">編集する野菜を選んでください。</p>';
-  return `<h4 class="my-h hq">作業適期<small>${S.my?.[crop]?.w?'あなたの設定':REGIONS[region()][0]+'の目安'}から変えます</small>${helpBtn('cond','条件つきの時期の説明')}</h4>${helpBox('cond',helpL('',['<b>条件つき</b>は、マルチやトンネルなどを使えばできる時期です。適期の少し前や後になります。','計画の画面では、斜線で出ます。','その時期に置くと、必要な条件を案内します。']))}<div class="my-lim"><button type="button" class="chip" data-lim="p" aria-pressed="${lim==='direct'}">直播き限定</button><button type="button" class="chip" data-lim="s" aria-pressed="${lim==='seedling'}">苗植え限定</button><small>押すと、栽培計画でもその育て方だけを選べるようになります（直播き限定は植え付けの適期、苗植え限定は種まきの適期を無しにします）。もう一度押すと戻ります。</small></div>`+ACT.map(([k,n,col])=>`<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv">${w[k].map(([a,b],i)=>`<span class="my-r"><select data-wk="${k}" data-i="${i}" data-e="0" aria-label="${n}の始め">${jOpts(a)}</select>〜<select data-wk="${k}" data-i="${i}" data-e="1" aria-label="${n}の終わり">${jOpts(b)}</select><button type="button" class="my-x" data-wdel="${k}" data-i="${i}" aria-label="${n}のこの期間を消す">×</button></span>`).join('')}<button type="button" class="pe-tz" data-wadd="${k}">${w[k].length?'＋ 期間':'無し（＋ 期間）'}</button>${condRow(k,n)}</div></div>`).join('')
+  return `<h4 class="my-h hq">作業適期<small>${S.my?.[crop]?.w?'あなたの設定':REGIONS[region()][0]+'の目安'}から変えます</small>${helpBtn('cond','条件つきの時期の説明')}</h4>${helpBox('cond',helpL('',['<b>条件つき</b>は、マルチやトンネルなどを使えばできる時期です。適期の少し前や後になります。','計画の画面では、斜線で出ます。','その時期に置くと、必要な条件を案内します。']))}<div class="my-lim"><button type="button" class="chip" data-lim="p" aria-pressed="${lim==='direct'}">直播き限定</button><button type="button" class="chip" data-lim="s" aria-pressed="${lim==='seedling'}">${seedN(CM[crop])}植え限定</button><small>押すと、栽培計画でもその育て方だけを選べるようになります（直播き限定は植え付けの適期、${seedN(CM[crop])}植え限定は種まきの適期を無しにします）。もう一度押すと戻ります。</small></div>`+ACT.map(([k,n,col])=>`<div class="pe-tr" style="--c:${col}"><div class="pe-tn"><b>${n}</b></div><div class="pe-tv">${w[k].map(([a,b],i)=>`<span class="my-r"><select data-wk="${k}" data-i="${i}" data-e="0" aria-label="${n}の始め">${jOpts(a)}</select>〜<select data-wk="${k}" data-i="${i}" data-e="1" aria-label="${n}の終わり">${jOpts(b)}</select><button type="button" class="my-x" data-wdel="${k}" data-i="${i}" aria-label="${n}のこの期間を消す">×</button></span>`).join('')}<button type="button" class="pe-tz" data-wadd="${k}">${w[k].length?'＋ 期間':'無し（＋ 期間）'}</button>${condRow(k,n)}</div></div>`).join('')
   +`<h4 class="my-h">株間・条間<small>植えるときに最初に入る間隔</small></h4><div class="two"><div><label for="my-k">${sp.row?'間引き後の株間':'株間'}（cm）</label>${nst('株間',`id="my-k" min="3" max="500" value="${sp.k}" data-sp="k"`)}</div><div><label for="my-j">条間（cm）</label>${nst('条間',`id="my-j" min="5" max="500" value="${sp.j}" data-sp="j"`)}</div></div>`
   +`<h4 class="my-h">目安の日数<small>上の作業適期から割り出した日数です（設定はできません）</small></h4>${ddHtml(c)}`
   +`<h4 class="my-h">作業の予定<small>計画に最初に入る回数と日数</small></h4>`+TASKS.map(([k,n,col])=>{const v=t[k]||{b:'p',d:[]};
