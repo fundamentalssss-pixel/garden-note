@@ -3206,7 +3206,7 @@ const cropPick=(id,sel,{name='',empty='',ph='',noEtc=false}={})=>`<span class="c
  const list=inp=>inp._L||(inp._L=inp.parentNode.querySelector('.cp-list'),inp._L._inp=inp,inp._L);
  const draw=(inp,q)=>{const k=kanaKey(q),L=list(inp);
   const items=[...(inp.dataset.empty&&!k?[['',inp.dataset.empty,'']]:[]),...cpMatch(k,'noetc' in inp.dataset).map(c=>[c.n,c.n,c.etc||inRegion(c)?c.f:'この地域は時期なし'])];
-  L._own=false;inp._items=items;inp._act=Math.max(0,items.findIndex(x=>x[0]===inp.value));if(k)inp._act=0;
+  L._own=false;inp._items=items;inp._act=k?0:items.findIndex(x=>x[0]===inp.value);// 空欄の時は、どれも選んでいない（-1）。決定しても一番上の野菜にはしない
   L.innerHTML=items.length?items.map(([v,n,f],i)=>`<span class="cp-o${i===inp._act?' on':''}" role="option" data-v="${esc(v)}" aria-selected="${i===inp._act}">${esc(n)}${f?`<small>${esc(f)}</small>`:''}</span>`).join(''):'<span class="cp-none">見つかりません</span>';
   const was=L.hidden,dg=inp.closest('dialog');
   if(!dg){if(was){const row=inp.closest('.rotrow')||inp.closest('.cp');row.classList.add('cp-host');row.append(L);L.classList.add('cp-fl')}L.hidden=false;inp.setAttribute('aria-expanded','true');showOn(L);if(was)fitOnce(inp);return}
@@ -3262,9 +3262,9 @@ const cropPick=(id,sel,{name='',empty='',ph='',noEtc=false}={})=>`<span class="c
  document.addEventListener('click',e=>{const t=e.target;if(!t.classList?.contains('cp-in'))return;if(!list(t).hidden){lift(t);return}/* 先に開いていた（フォーカスなしで開いた時など）なら置き直すだけ */t.select();draw(t,'')});
  document.addEventListener('input',e=>{const t=e.target;if(t.classList?.contains('cp-in'))draw(t,t.value)});
  document.addEventListener('keydown',e=>{const t=e.target;if(!t.classList?.contains('cp-in'))return;if(list(t).hidden&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();draw(t,'');return}const n=(t._items||[]).length;
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!n)return;t._act=(t._act+(e.key==='ArrowDown'?1:n-1))%n;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!n)return;t._act=(Math.max(t._act,e.key==='ArrowDown'?-1:0)+(e.key==='ArrowDown'?1:n-1))%n;
    list(t).querySelectorAll('.cp-o').forEach((o,i)=>{o.classList.toggle('on',i===t._act);o.setAttribute('aria-selected',i===t._act)});showOn(list(t))}
-  else if(e.key==='Enter'){if(e.isComposing||e.keyCode===229)return;/* 日本語の変換を確定するエンターでは選ばない */e.preventDefault();if(n&&!list(t).hidden)pick(t,t._items[t._act][0])}
+  else if(e.key==='Enter'){if(e.isComposing||e.keyCode===229)return;/* 日本語の変換を確定するエンターでは選ばない */e.preventDefault();if(!n||list(t).hidden)return;if(t._act<0)t.blur();/* 何も選ばずに決定：前の野菜（なければ空欄）のまま閉じる */else pick(t,t._items[t._act][0])}
   else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();t.value=t.dataset.prev;hide(t);t.blur()}});
  // 候補は、指（またはマウス）を押して、ほとんど動かさずに離した時に決める。動かした・スクロールした時は決めない。
  // スマホでは一覧に触れた時に入力欄からフォーカスが外れてキーボードが閉じ、その間に一覧が消えて click が別の所に届くことがあるため、
