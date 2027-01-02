@@ -50,7 +50,7 @@ button.task{width:100%;color:inherit;font:inherit;text-align:left;cursor:pointer
 .done{flex:none;min-width:64px;min-height:44px;border-radius:12px;border:0;background:var(--leaf);color:var(--bg);font-weight:700}
 .ghost{background:none;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px}
 .ghost.br2{flex:none;text-align:center;line-height:1.25;padding:4px 12px}
-#l-st{display:grid;gap:8px;justify-items:start}#l-st[hidden]{display:none}.st-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.st-b .ghost{font-size:14px;white-space:nowrap}.st-b .kq,.st-b #l-lock{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px}.st-b svg{width:18px;height:18px}.st-b #l-lock[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:var(--on);font-weight:700}.st-b .kq{color:var(--mute)}.st-b .kq[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}#l-st .kh{margin:0;justify-self:stretch}.stc{flex-wrap:wrap;margin:0;padding:0}
+#l-pw{display:grid;gap:8px;justify-items:start}#l-pw:not(:has(>:is(img:not([style*="none"]),button:not([hidden])))){display:none}#l-rm{display:inline-flex;align-items:center;gap:6px;min-height:44px}#l-rm[hidden]{display:none}#l-rm svg{width:18px;height:18px}#l-st{display:grid;gap:8px;justify-items:start}#l-st[hidden]{display:none}.st-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.st-b .ghost{font-size:14px;white-space:nowrap}.st-b .kq,.st-b #l-lock{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px}.st-b svg{width:18px;height:18px}.st-b #l-lock[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:var(--on);font-weight:700}.st-b .kq{color:var(--mute)}.st-b .kq[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}#l-st .kh{margin:0;justify-self:stretch}.stc{flex-wrap:wrap;margin:0;padding:0}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px;color:var(--mute);text-align:center}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .primary{background:var(--act);color:var(--on);border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:700}
@@ -3850,15 +3850,15 @@ function stampImg(im,max,q,{nm,ls,wx}){const k=Math.min(1,max/Math.max(im.natura
 // good＝確かに保存できている写真。新しい写真を保存できなかったら、これに戻す
 // 日記には文字入りの小さい写真（長辺640）を残す。大きい写真（長辺3000まで）は、「大きい写真を保存」を押したときに作って保存の画面へ渡す
 // 「毎回保存」（prof().bigAuto）がオンなら、記録を保存したときにも同じことをする（after）。スマホの共有の画面は、押してすぐでないと開けないので、写真を入れた時に先に作っておく
-function photoBox($,not,get,set,good=''){let im=null,id='',n=0,big=null,saved=null;// big＝大きい写真（作っている途中も含む）、saved＝保存の済んだ big
+function photoBox($,not,get,set,good=''){let im=null,id='',n=0,big=null,saved=null,cur=good,kept=null;const rm=$('#l-rm'),put=v=>{cur=v;set(v);rmUi()};// cur＝いまの写真、kept＝「写真を消す」で外した写真（記録を保存するまでは戻せる）、big＝大きい写真（作っている途中も含む）、saved＝保存の済んだ big
 const box=$('#l-st'),pv=$('#l-prev');
  const vals=()=>stampVals(get().c,get().date,not);
  async function draw(){if(!im)return;const me=++n,v=vals();big=null;
   if(box.hidden){box.innerHTML=`<div class="chips stc"></div><div class="st-b"><button type="button" class="ghost" id="l-big">大きい写真を保存</button><button type="button" class="ghost" id="l-lock"></button>${helpBtn('big','大きい写真の保存の説明')}</div>${helpBox('big',helpL('',['日記に残るのは<b>小さい写真</b>です。大きい写真は、アプリの中には残りません。','大きい写真がほしいときは、<b>記録を保存する前に</b>「大きい写真を保存」を押してください。記録を保存した後では、保存できません。','スマホでは、続けて出る画面で「画像を保存」などを選ぶと、写真アルバムに入ります。','<b>毎回保存</b>：押して鍵をかけると、記録を保存するたびに、大きい写真の保存も始まります。もう一度押すと外れます。次に写真を入れた時も覚えています。']))}`;lockUi();box.hidden=false}
   box.querySelector('.stc').innerHTML=Object.keys(STAMP).filter(k=>v[k]).map(k=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${stampOn(k)}">${STAMP[k]}</button>`).join('');
-  try{const b=await stampImg(im,640,.7,stampLines(v));if(me!==n)return;await imgPut(b,id);if(me!==n)return;good='img:'+id;pv.src=IMG[id];pv.style.display='';if(!dlg.open)render();else if(prof().bigAuto)mkBig().catch(()=>{})}
+  try{const b=await stampImg(im,640,.7,stampLines(v));if(me!==n)return;await imgPut(b,id);if(me!==n)return;good='img:'+id;pv.src=IMG[id];pv.style.display='';rmUi();if(!dlg.open)render();else if(prof().bigAuto)mkBig().catch(()=>{})}
   catch(e){if(me!==n)return;const v='img:'+id;if(good!==v){im=big=null;box.hidden=true;
-    if(dlg.open){set(good);pv.src=imgSrc(good);pv.style.display=good?'':'none'}else{const x=S.logs.find(l=>l.photo===v);if(x){x.photo=good;save();render()}}}
+    if(dlg.open){put(good);pv.src=imgSrc(good);pv.style.display=good?'':'none'}else{const x=S.logs.find(l=>l.photo===v);if(x){x.photo=good;save();render()}}}
    toast('写真を保存できませんでした（容量不足の可能性）。'+(good!==v&&good?'前の写真のままにします':''),false)}}
  const lockUi=()=>{const b=$('#l-lock'),on=!!prof().bigAuto;b.setAttribute('aria-pressed',on);b.innerHTML=(on?PIC.lock:PIC.unlock)+'毎回保存'};
  const mkBig=()=>{if(!big){const b=big=stampImg(im,3000,.9,stampLines(vals()));b.catch(()=>{if(big===b)big=null})}return big};
@@ -3881,9 +3881,12 @@ const box=$('#l-st'),pv=$('#l-prev');
   if(!e.target.closest('#l-big'))return;
   const r=await sendBig();if(r==='ng')toast('大きい写真を作れませんでした',false);else if(r==='wait')toast('準備ができました。もう一度「大きい写真を保存」を押してください',false)};
  const load=f=>{if(!f)return;const x=new Image(),u=URL.createObjectURL(f);
-  x.onload=()=>{if(im)URL.revokeObjectURL(im.src);im=x;id=uid()+uid();set('img:'+id);refresh()};x.onerror=()=>{URL.revokeObjectURL(u);toast('写真を読み込めませんでした',false)};x.src=u};
+  x.onload=()=>{if(im)URL.revokeObjectURL(im.src);im=x;if(kept?.im)URL.revokeObjectURL(kept.im.src);kept=null;id=uid()+uid();put('img:'+id);refresh()};x.onerror=()=>{URL.revokeObjectURL(u);toast('写真を読み込めませんでした',false)};x.src=u};
  $('#l-photo').onchange=e=>load(e.target.files[0]);
- dlg.addEventListener('close',()=>{if(im){const u=im.src;setTimeout(()=>URL.revokeObjectURL(u),5000)}},{once:true});
+ const rmUi=()=>{rm.hidden=!kept&&!(cur&&(im||imgSrc(cur)));rm.innerHTML=kept?PIC.reset+'写真を元に戻す':PIC.trash+'写真を消す'};rmUi();
+ rm.onclick=()=>{n++;big=null;if(kept){({im,id,good}=kept);const v=kept.cur;kept=null;put(v);pv.src=imgSrc(v);pv.style.display=imgSrc(v)?'':'none';if(im)refresh();return}
+  kept={im,id,good,cur};im=null;good='';put('');pv.style.display='none';box.hidden=true;$('#l-photo').value='';$('#l-photo').closest('label').hidden=false};
+ dlg.addEventListener('close',()=>{const g=im||kept?.im;if(g){const u=g.src;setTimeout(()=>URL.revokeObjectURL(u),5000)}},{once:true});
  return{refresh,load,after}}
 // ---- 写真を大きく見る。l＝押した写真の記録（書いている途中の中身でもよい）。同じ栽培の写真を、日付の順に左右へ送れる
 function photoOf(l){if(!l)return;const c=cultOf(l.ref),L=c?c.logs.filter(x=>x.id!==l.id||!l.id):[];let i=c&&l.id?c.logs.findIndex(x=>x.id===l.id):-1;
@@ -3932,7 +3935,7 @@ function logForm(l,o={}){
   <div class="two" id="l-qw"><label>収穫量<input id="l-qty" type="number" inputmode="decimal" step="any" min="0" name="qty" value="${esc(l.qty)}"></label><label>単位<select id="l-u" name="u">${HU.map(u=>`<option>${u}</option>`).join('')}</select></label></div><p class="hint" id="l-um" style="margin:-4px 0 0" hidden></p>
   <p class="warn" id="l-wait"></p><div class="chem" id="l-chem"></div>
   <label>メモ<textarea id="l-text" name="text" placeholder="様子や気づいたこと">${esc(l.text)}</textarea></label>
-  <label>写真<input id="l-photo" type="file" accept="image/*"></label><img id="l-prev" alt="写真を大きく見る" role="button" tabindex="0" style="cursor:pointer;max-width:100%;max-height:340px;border-radius:10px;${imgSrc(photo)?'':'display:none'}" src="${esc(imgSrc(photo))}"><div id="l-st" hidden></div>
+  <label>写真<input id="l-photo" type="file" accept="image/*"></label><div id="l-pw"><img id="l-prev" alt="写真を大きく見る" role="button" tabindex="0" style="cursor:pointer;max-width:100%;max-height:340px;border-radius:10px;${imgSrc(photo)?'':'display:none'}" src="${esc(imgSrc(photo))}"><button type="button" class="ghost" id="l-rm" hidden></button></div><div id="l-st" hidden></div>
   <div class="warn" id="lw"></div>
   ${TB('l-cam','cam','カメラ')}${isNew?'':TB('l-del','trash','削除',' danger')}`,
  fd=>{const v=Object.fromEntries(fd),lw=frm.querySelector('#lw'),bad=t=>{lw.textContent=t;lw.scrollIntoView({block:'center'});return false},c=l.end?c0:cultOf(v.ref),st=v.type==='sow'||v.type==='plant';
@@ -3973,11 +3976,11 @@ function logForm(l,o={}){
    const w=hv&&dt.value&&chemWait(c,l.id,dt.value);$('#l-wait').textContent=w&&dt.value<w.d?`${w.n}を使ったので、収穫できるのは${dMd(w.d)}からです。`:'';if(ty.value==='pest')cb?cb.draw():cb=chemBox($('#l-chem'),$('#c-q'),l.chem,l.id,()=>({c:cultOf(rf.value),date:dt.value||todayS()}))};sh();ty.onchange=rf.onchange=sh;
   if(l.end)dt.addEventListener('change',ph.refresh);
   // 撮ってすぐのときは、野菜と写真を一番上に並べる
-  if(o.file){$('.pe-hd').after(rf.closest('.two'),$('#l-prev'),$('#l-st'));$('#l-photo').closest('label').hidden=true;ph.load(o.file)}
+  if(o.file){$('.pe-hd').after(rf.closest('.two'),$('#l-pw'),$('#l-st'));$('#l-photo').closest('label').hidden=true;ph.load(o.file)}
   // 写真を押すと大きく見る。日付や野菜は、いまこの画面に入っているもの（保存の前でも見られる）
   {const pv=$('#l-prev'),go=()=>photoOf({...l,date:dt.value||todayS(),type:ty.value,ref:rf.value,bed:$('#l-bed').value,text:$('#l-text').value,qty:ty.value==='harvest'?$('#l-qty').value:'',u:us.value,photo});pv.onclick=go;pv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}}
   // 上のカメラ：撮った写真と文字の項目を、入力欄の上に出す（野菜や種類の入力は残る）
-  $('#l-cam').onclick=()=>camOpen(f=>{const pv=$('#l-prev');if(!o.file)$('.pe-hd').after(pv,$('#l-st'));pv.onload=()=>{pv.onload=null;dlg.scrollTo(0,0);frm.scrollTo(0,0)};ph.load(f)});
+  $('#l-cam').onclick=()=>camOpen(f=>{const pv=$('#l-prev');if(!o.file)$('.pe-hd').after($('#l-pw'),$('#l-st'));pv.onload=()=>{pv.onload=null;dlg.scrollTo(0,0);frm.scrollTo(0,0)};ph.load(f)});
   // 日付の近道（予定の日・今日）
   const dq=[...frm.querySelectorAll('[data-dq]')],dqS=()=>dq.forEach(b=>b.setAttribute('aria-pressed',b.dataset.dq===dt.value));dqS();dq.forEach(b=>b.onclick=()=>{dt.value=b.dataset.dq;dt.dispatchEvent(new Event('change',{bubbles:true}))});
   if(!l.end)dt.addEventListener('change',()=>{dqS();if(!dt.value)return;if(fixR)return sh();const v=rf.value;rf.innerHTML=cultOpts(v,yOf(dt.value),lone?esc(l.crop)+'（どの栽培か決めていない）':undefined);sh()});
