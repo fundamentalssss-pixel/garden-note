@@ -125,6 +125,7 @@ button.task{width:100%;color:inherit;font:inherit;text-align:left;cursor:pointer
 .tl-i.todo>i{background:var(--card)}.tl-i.skip>i{background:var(--line);border-color:var(--line)}.tl-i.skip b{text-decoration:line-through;color:var(--mute)}
 .tl-i b{font-weight:700;line-height:1.5}.tl-i p{margin:0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.tl-i div small{display:block;font-size:12px;color:var(--mute)}.tl-i div small.late{color:var(--tomato)}
 .tl-i img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.tl-p{display:block;align-self:start;padding:0;border:0;border-radius:8px;background:none;line-height:0}
 .tl-b{display:flex;gap:12px;align-items:center}.tl-b button{min-height:36px;padding:0 10px;font-size:13px;min-width:0}.tl-b .hv-b{background:var(--hv)}
 .tl-now{display:flex;align-items:center;gap:8px;color:var(--now);font-size:13px;font-weight:900;margin:4px 0}.tl-now::after{content:'';flex:1;border-top:2px dashed var(--now)}
 .chem{scroll-margin-top:80px;display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px}.chem>*{margin:0}
@@ -257,6 +258,14 @@ dialog:where(:has(#k-title):not(.cpo)){height:92%}/* 種類を変えても、画
 /* ブラウザの下のメニューが下がっている時、画面の下に残る所は、いちばん後ろ（html）の色が見える。開いている画面に合わせた色にして、帯に見えないようにする（高さは bgLock でもそろえる） */
 @media(max-width:599px){html:has(dialog[open]){background:color-mix(in srgb,var(--bg) 55%,#000)}html:has(#dlg[open]){background:var(--card)}html:has(#dlg[open]):has(.askbox[open]){background:color-mix(in srgb,var(--card) 55%,#000)}}
 @media(min-width:600px){dialog{border-radius:20px;margin:auto}}
+/* 写真を大きく見る画面（photoView）。明るい設定でも黒い画面にする。写真の中の文字と重ならないよう、説明とボタンは写真の上下に置く */
+html:has(.phv[open]){background:#000!important}
+dialog.phv{width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;background:#000;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none}.phv:focus{outline:none}.phv[open]{display:flex;flex-direction:column}
+.phv-h{flex:none;display:flex;align-items:center;gap:12px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px 14px}.phv-h p{flex:1;margin:0;line-height:1.35}.phv-h b,.phv-h span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.phv-h span{font-size:14px}
+.phv button{flex:none;min-height:48px;padding:0 16px;border:1px solid #6b6b6b;border-radius:12px;background:#262626;color:#fff;font-weight:700}.phv button[aria-disabled=true]{color:#8a8a8a;background:none;border-color:#3a3a3a;cursor:default}
+.phv-s{flex:1;position:relative;min-height:0;overflow:hidden;touch-action:none}.phv-s *{touch-action:none}.phv-s img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%}.phv-s p{position:absolute;inset:0;margin:auto;height:fit-content;padding:0 20px;text-align:center}.phv-s [hidden]{display:none}
+.phv-b{flex:none;display:grid;gap:8px;padding:8px 14px calc(10px + env(safe-area-inset-bottom))}.phv-t{margin:0;font-size:14px;line-height:1.5;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.phv-n{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;text-align:center}.phv-b:has(.phv-n) .phv-t{min-height:3em}
+@media(max-height:430px){.phv-b{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
 #frm:focus{outline:none}
 dialog form{padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
 dialog h3{margin:0;font-size:22px;font-weight:900}dialog h3>small{font-size:14px;color:var(--mute);font-weight:500;margin-left:8px}
@@ -2095,7 +2104,7 @@ function chemBox(box,inp,ch,id,get,plan,on=()=>{},net=null){let nt=false;const n
  return{net:()=>nt,bad(){const p=ch?.id&&NY?.p.find(p=>p.id===ch.id);if(!p||ch.how||ch.etc||!nyUses(p,base()).length)return'';return ch.pest?'農薬の使い方を選んでください。収穫できる日と、使える回数を出すためです。':'農薬の「病害虫」を選んでください。収穫できる日と、使える回数を出すためです。一覧になければ「この中にない」を選びます。'},draw(){if(base()!==crop0){first=false;if(ch)delete ch.old}draw()},get(){if(!ch){const t=ps||q.trim();return t?{pest:t}:undefined}const{old,...o}=ch;if(o.use!==undefined)o.use=o.use.trim();return o}}}
 function tlLog(l,c,who){const[n,col]=TYPES[l.type],im=imgSrc(l.photo);
  if(l.skip)return `<div class="tl-i skip" data-skipped="${l.id}" role="button" tabindex="0"><time>${dMb(l.date)}</time><i></i><div><b>${who&&logName(l,c)?esc(logName(l,c))+'の':''}${l.task?.title?esc(l.task.title):n}</b><small>見送り</small></div></div>`;
- return `<div class="tl-i" data-log="${l.id}" role="button" tabindex="0" style="--c:${col}"><time>${dMb(l.date)}</time><i></i><div><b>${who&&logName(l,c)?esc(logName(l,c))+'の':''}${l.type==='work'&&!who?'':n}${l.qty?' '+esc(l.qty)+esc(l.u||'kg'):''}${l.end?`<em class="${l.end==='quit'?'q':'d'}">${l.end==='quit'?'×中止':'✓完了'}</em>`:''}</b>${l.chem?`<p>${esc(chemTxt(l.chem))}</p>`:''}${l.text?`<p>${esc(l.text)}</p>`:''}</div>${im?`<img src="${esc(im)}" alt="写真">`:''}</div>`}
+ return `<div class="tl-i" data-log="${l.id}" role="button" tabindex="0" style="--c:${col}"><time>${dMb(l.date)}</time><i></i><div><b>${who&&logName(l,c)?esc(logName(l,c))+'の':''}${l.type==='work'&&!who?'':n}${l.qty?' '+esc(l.qty)+esc(l.u||'kg'):''}${l.end?`<em class="${l.end==='quit'?'q':'d'}">${l.end==='quit'?'×中止':'✓完了'}</em>`:''}</b>${l.chem?`<p>${esc(chemTxt(l.chem))}</p>`:''}${l.text?`<p>${esc(l.text)}</p>`:''}</div>${im?`<button type="button" class="tl-p" data-ph="${l.id}" aria-label="写真を大きく見る"><img src="${esc(im)}" alt=""></button>`:''}</div>`}
 function tlPlan(x,c,who){const[n,col]=TYPES[x.k],t=todayS(),late=diff(t,x.d),nm=c&&who?esc(label(c))+'の':'';
  const b=x.task?`<button class="done" data-task="${x.task.id}">済</button>`:x.start?`<button class="done" data-start="${c.p.id}">済</button>`:x.nur?`<button class="done" data-sowplan="${c.r.id}">まいた</button>`
   :x.k==='sow'||x.k==='plant'?(c.p?'':`<button class="ghost" data-plantplan="${c.r.id}">植える</button>`):x.k==='harvest'?(c.st==='grow'?`<button class="done hv-b" data-harvest="${c.p.id}">収穫</button>`:'')
@@ -2144,7 +2153,7 @@ function vLog(){
  // 棒は前の年の量か目安がある時だけ。それをいつも幅の7割にして、今年の棒がそこへ近づき、追い越して伸びるようにする。幅いっぱい（約1.4倍）を超えたら、棒はそのままで点線の枠を縮める（2027-01-01 利用者）
  const PV=70,hvL=()=>hvR.map(({n,u,a,b,g})=>{const z=b||g,w=z?a/z*PV:0;return `<div><b>${esc(n).replace(/（[^（]*）$/,'<small>$&</small>')}</b><span class="hb2">${w?`<i style="width:${Math.min(100,w)}%"></i>`:''}${z?pvBar(`calc(${w>100?PV/w*100:PV}% + 3.5px)`):''}</span><span>${a?qtyT(a,u):'—'}${z?`<small>${g?'目安 ':''}${qtyT(z,u)}</small>`:''}</span></div>`}).join('');
  return `<h2 class="hq">栽培日記${sel?'':'<button type="button" class="ghost hb" id="newlog">＋ 記録</button><button type="button" class="ghost hb" id="newtask">＋ 予定</button>'}${helpBtn('log','栽培日記の説明')}</h2>
- ${helpBox('log',helpL('記録と予定を入れる',['野菜を開き、「＋ 記録」「＋ 予定」を押します。','畑の見取り図で野菜を押しても、その野菜の日記が開きます。','場所だけの記録や、野菜を決めない予定は、題の横の「＋ 記録」「＋ 予定」から入れます。'])+helpL('見る・直す',['記録と予定が、日付順に並びます。','塗りつぶした丸は記録、白抜きの丸は予定です。','記録も予定も、押すと日付や内容を直せます。','種まき・植え付け・収穫の日付を直すと、カレンダーの▲も動きます。','予定の「済」を押すと、記録の画面が開きます。日付を確かめて保存すると、記録になります。写真やメモも残せます。','行わない予定は、「見送る」で消せます。','種まき・植え付けの予定を直すと、栽培計画の時期も一緒に動きます。','収穫の始めは目安なので、直せません。'])+helpL('収穫量',['収穫を記録する時に、量と単位を入れます。単位は kg・本・個・カゴなどから選べます。','次からは、その野菜で最後に使った単位が最初に選ばれます。','記録の下の「収穫量」に、野菜ごとの1年分の合計が出ます。途中で単位を変えた野菜は、単位ごとに分けて集計します。','点線の棒と小さい数字は、同じ野菜の前の年の量です。今年の棒が点線より長ければ、前の年より多くとれています。','前の年の記録がない野菜は、点線が「目安」になります。植えた株数から計算した、はじめての人向けの低めの量です（農家の標準の6割ほど）。','もとになる数字が見つからない野菜や、袋・カゴなど大きさが決まらない単位には、目安は出ません。','棒が幅いっぱいになると、その先は点線の枠の方が縮んでいきます。枠が短いほど、たくさんとれています。','棒の長さは、ほかの野菜とは比べられません。'])+helpL('カメラが真っ黒な時',['iPhone の「設定」→「プライバシーとセキュリティ」→「カメラ」を開きます。','お使いのブラウザ（Chrome など）をオンにしてください。']))}
+ ${helpBox('log',helpL('記録と予定を入れる',['野菜を開き、「＋ 記録」「＋ 予定」を押します。','畑の見取り図で野菜を押しても、その野菜の日記が開きます。','場所だけの記録や、野菜を決めない予定は、題の横の「＋ 記録」「＋ 予定」から入れます。'])+helpL('見る・直す',['記録と予定が、日付順に並びます。','塗りつぶした丸は記録、白抜きの丸は予定です。','記録も予定も、押すと日付や内容を直せます。','写真を押すと、大きく見られます。同じ野菜のほかの写真へも送れます。','種まき・植え付け・収穫の日付を直すと、カレンダーの▲も動きます。','予定の「済」を押すと、記録の画面が開きます。日付を確かめて保存すると、記録になります。写真やメモも残せます。','行わない予定は、「見送る」で消せます。','種まき・植え付けの予定を直すと、栽培計画の時期も一緒に動きます。','収穫の始めは目安なので、直せません。'])+helpL('収穫量',['収穫を記録する時に、量と単位を入れます。単位は kg・本・個・カゴなどから選べます。','次からは、その野菜で最後に使った単位が最初に選ばれます。','記録の下の「収穫量」に、野菜ごとの1年分の合計が出ます。途中で単位を変えた野菜は、単位ごとに分けて集計します。','点線の棒と小さい数字は、同じ野菜の前の年の量です。今年の棒が点線より長ければ、前の年より多くとれています。','前の年の記録がない野菜は、点線が「目安」になります。植えた株数から計算した、はじめての人向けの低めの量です（農家の標準の6割ほど）。','もとになる数字が見つからない野菜や、袋・カゴなど大きさが決まらない単位には、目安は出ません。','棒が幅いっぱいになると、その先は点線の枠の方が縮んでいきます。枠が短いほど、たくさんとれています。','棒の長さは、ほかの野菜とは比べられません。'])+helpL('カメラが真っ黒な時',['iPhone の「設定」→「プライバシーとセキュリティ」→「カメラ」を開きます。','お使いのブラウザ（Chrome など）をオンにしてください。']))}
  ${sel?'':`<div class="chips seg3">${[['crop','野菜ごと'],['bed','菜園ごと'],['type','作業ごと']].map(([k,n])=>`<button class="chip" data-lby="${k}" aria-pressed="${logBy===k}">${n}</button>`).join('')}</div>`}
  ${body}
  ${sel?'':`<h2>${y}年の収穫量${kg?`<small>重さの合計 ${qtyT(Math.round(kg*1e3)/1e3,'kg')}</small>`:''}</h2>
@@ -3840,6 +3849,33 @@ const box=$('#l-st'),pv=$('#l-prev');
  $('#l-photo').onchange=e=>load(e.target.files[0]);
  dlg.addEventListener('close',()=>{if(im){const u=im.src;setTimeout(()=>URL.revokeObjectURL(u),5000)}},{once:true});
  return{refresh,load,after}}
+// ---- 写真を大きく見る。l＝押した写真の記録（書いている途中の中身でもよい）。同じ栽培の写真を、日付の順に左右へ送れる
+function photoOf(l){if(!l)return;const c=cultOf(l.ref),L=c?c.logs.filter(x=>x.id!==l.id||!l.id):[];let i=c&&l.id?c.logs.findIndex(x=>x.id===l.id):-1;
+ if(i<0||c.logs[i].date!==l.date){i=L.findIndex(x=>x.date>l.date);if(i<0)i=L.length}L.splice(i,0,l);
+ const P=L.filter(x=>!x.skip&&imgSrc(x.photo));if(P.includes(l))photoView(P,P.indexOf(l),c)}
+// 二本指で拡大できる（4倍まで。ページの拡大は止めてあるので、写真だけを自分で動かす）。拡大している間は、なぞると写真が動き、左右には送らない
+function photoView(P,i,c){const d=document.createElement('dialog'),n=P.length;d.className='phv';d.tabIndex=-1;d.setAttribute('aria-label','写真');
+ d.innerHTML=`<div class="phv-h"><p aria-live="polite"><b></b><span></span></p><button type="button" data-x>閉じる</button></div><div class="phv-s"><img alt="" draggable="false"><p hidden>写真を表示できません</p></div><div class="phv-b"><p class="phv-t"></p>${n>1?'<div class="phv-n"><button type="button" data-go="-1" aria-label="前の写真">‹ 前</button><span></span><button type="button" data-go="1" aria-label="次の写真">次 ›</button></div>':''}</div>`;
+ const $=s=>d.querySelector(s),st=$('.phv-s'),im=$('img'),no=$('.phv-s p'),T=new Map();let z=1,x=0,y=0,sx=0,moved=false,multi=false;
+ const put=(a=0)=>{const mx=Math.max(0,(im.offsetWidth*z-st.clientWidth)/2),my=Math.max(0,(im.offsetHeight*z-st.clientHeight)/2);x=clamp(x,-mx,mx);y=clamp(y,-my,my);im.style.transform=z>1||a?`translate(${x+a}px,${y}px) scale(${z})`:''};
+ const show=()=>{const l=P[i],w=l.type==='work'&&l.text?'':TYPES[l.type][0];z=1;put();im.hidden=false;no.hidden=true;im.src=imgSrc(l.photo);
+  $('b').textContent=`${dMd(l.date)}（${wkD(l.date)}）`;$('.phv-h span').textContent=logName(l,c)||bedOf(l.bed)?.name||'畑全体';$('.phv-t').textContent=[w+(l.type==='harvest'&&l.qty?' '+l.qty+(l.u||'kg'):''),l.type==='pest'&&l.chem?chemTxt(l.chem):'',l.text].filter(Boolean).join('　');
+  if(n>1){$('.phv-n span').textContent=`${i+1} / ${n}`;for(const b of d.querySelectorAll('[data-go]'))b.setAttribute('aria-disabled',!P[i+ +b.dataset.go])}};
+ const go=k=>{if(P[i+k]){i+=k;show()}};
+ im.onerror=()=>{im.hidden=true;no.hidden=false};
+ st.addEventListener('pointerdown',e=>{if(e.button)return;if(!T.size){moved=multi=false;sx=0}T.set(e.pointerId,[e.clientX,e.clientY]);if(T.size>1){multi=moved=true;sx=0;put()}});
+ d.addEventListener('pointermove',e=>{const o=T.get(e.pointerId);if(!o)return;if(!e.buttons)return up(e);const p=[e.clientX,e.clientY],dx=p[0]-o[0],dy=p[1]-o[1];
+  if(T.size===1){if(!moved){if(Math.hypot(dx,dy)<8)return;moved=true}if(z>1){x+=dx;y+=dy;put()}else if(!multi){sx+=dx;put(P[i-Math.sign(sx)]?sx:sx/4)}}
+  else if(T.size===2){const q=[...T].find(([k])=>k!==e.pointerId)[1],r=st.getBoundingClientRect(),D=a=>Math.hypot(a[0]-q[0],a[1]-q[1]),z2=clamp(z*D(p)/(D(o)||1),1,4),k=z2/z,cx=(o[0]+q[0])/2-r.left-r.width/2,cy=(o[1]+q[1])/2-r.top-r.height/2;x=cx-(cx-x)*k+dx/2;y=cy-(cy-y)*k+dy/2;z=z2;put()}
+  T.set(e.pointerId,p)});
+ const up=e=>{if(!T.delete(e.pointerId)||T.size)return;const k=e.type==='pointerup'&&!multi&&z===1&&Math.abs(sx)>50?-Math.sign(sx):0;sx=0;put();if(k)go(k)};
+ d.addEventListener('pointerup',up);d.addEventListener('pointercancel',up);
+ // 写真の外の黒い所を押しても閉じる（なぞった後や、下の説明とボタンの間では閉じない）
+ d.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.dataset.go)return go(+b.dataset.go);if(b||!moved&&e.target===st)d.close()});
+ d.addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();go(k)}});
+ const rs=()=>{z=1;put()};addEventListener('resize',rs);
+ d.addEventListener('close',()=>{removeEventListener('resize',rs);d.remove();bgLock()},{once:true});
+ show();document.body.appendChild(d);d.showModal();hush();bgLock();d.focus()}
 // カメラを開いて撮り、撮った写真が入った記録の画面を出す（やめたら何も出さない）。ref＝どの栽培か
 const camOpen=fn=>{const f=document.getElementById('cam-f');f.value='';f.onchange=()=>{if(f.files[0])fn(f.files[0])};f.click()};
 function shoot(ref){camOpen(file=>logForm(null,{ref,file}))}
@@ -3860,7 +3896,7 @@ function logForm(l,o={}){
   <div class="two" id="l-qw"><label>収穫量<input id="l-qty" type="number" inputmode="decimal" step="any" min="0" name="qty" value="${esc(l.qty)}"></label><label>単位<select id="l-u" name="u">${HU.map(u=>`<option>${u}</option>`).join('')}</select></label></div><p class="hint" id="l-um" style="margin:-4px 0 0" hidden></p>
   <p class="warn" id="l-wait"></p><div class="chem" id="l-chem"></div>
   <label>メモ<textarea id="l-text" name="text" placeholder="様子や気づいたこと">${esc(l.text)}</textarea></label>
-  <label>写真<input id="l-photo" type="file" accept="image/*"></label><img id="l-prev" alt="" style="max-width:100%;max-height:340px;border-radius:10px;${imgSrc(photo)?'':'display:none'}" src="${esc(imgSrc(photo))}"><div id="l-st" hidden></div>
+  <label>写真<input id="l-photo" type="file" accept="image/*"></label><img id="l-prev" alt="写真を大きく見る" role="button" tabindex="0" style="cursor:pointer;max-width:100%;max-height:340px;border-radius:10px;${imgSrc(photo)?'':'display:none'}" src="${esc(imgSrc(photo))}"><div id="l-st" hidden></div>
   <div class="warn" id="lw"></div>
   ${TB('l-cam','cam','カメラ')}${isNew?'':TB('l-del','trash','削除',' danger')}`,
  fd=>{const v=Object.fromEntries(fd),lw=frm.querySelector('#lw'),bad=t=>{lw.textContent=t;lw.scrollIntoView({block:'center'});return false},c=l.end?c0:cultOf(v.ref),st=v.type==='sow'||v.type==='plant';
@@ -3902,6 +3938,8 @@ function logForm(l,o={}){
   if(l.end)dt.addEventListener('change',ph.refresh);
   // 撮ってすぐのときは、野菜と写真を一番上に並べる
   if(o.file){$('.pe-hd').after(rf.closest('.two'),$('#l-prev'),$('#l-st'));$('#l-photo').closest('label').hidden=true;ph.load(o.file)}
+  // 写真を押すと大きく見る。日付や野菜は、いまこの画面に入っているもの（保存の前でも見られる）
+  {const pv=$('#l-prev'),go=()=>photoOf({...l,date:dt.value||todayS(),type:ty.value,ref:rf.value,bed:$('#l-bed').value,text:$('#l-text').value,qty:ty.value==='harvest'?$('#l-qty').value:'',u:us.value,photo});pv.onclick=go;pv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}}
   // 上のカメラ：撮った写真と文字の項目を、入力欄の上に出す（野菜や種類の入力は残る）
   $('#l-cam').onclick=()=>camOpen(f=>{const pv=$('#l-prev');if(!o.file)$('.pe-hd').after(pv,$('#l-st'));pv.onload=()=>{pv.onload=null;dlg.scrollTo(0,0);frm.scrollTo(0,0)};ph.load(f)});
   // 日付の近道（予定の日・今日）
@@ -4258,7 +4296,7 @@ view.addEventListener('click',e=>{
  else if(el=q('#newlog'))logForm();
  else if(el=q('#newtask'))taskForm();
  else if(el=q('#daylog'))logForm(null,{date:selDay});
- else if(el=q('#daytask'))taskForm(null,{date:selDay}); else if(el=q('[data-log]'))logForm(S.logs.find(x=>x.id===el.dataset.log));
+ else if(el=q('#daytask'))taskForm(null,{date:selDay}); else if(el=q('[data-ph]'))photoOf(S.logs.find(x=>x.id===el.dataset.ph)); else if(el=q('[data-log]'))logForm(S.logs.find(x=>x.id===el.dataset.log));
  else if(el=q('#backup'))backupForm();
  else if(q('#about'))aboutForm();
  else if(el=q('#my-add'))myForm();
