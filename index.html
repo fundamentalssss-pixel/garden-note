@@ -3200,9 +3200,9 @@ const kanaKey=s=>String(s||'').replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.c
 const ALIAS={};for(const x of '枝豆:エダマメ 隠元 いんげん豆 さやいんげん:インゲン 落花生 南京豆 ピーナッツ:ラッカセイ 空豆 蚕豆:ソラマメ 豌豆 絹さや きぬさや さやえんどう 実えんどう グリーンピース:エンドウ スナップ豌豆 スナックえんどう スナップ豆:スナップエンドウ 玉蜀黍 とうきび コーン:トウモロコシ 薩摩芋 さつま芋 甘藷:サツマイモ 里芋:サトイモ 馬鈴薯 じゃが芋:ジャガイモ 生姜:ショウガ 甘藍:キャベツ 白菜:ハクサイ 大根:ダイコン 蕪 かぶら:カブ 小松菜:コマツナ 水菜:ミズナ 青梗菜:チンゲンサイ 人参:ニンジン 牛蒡:ゴボウ 玉葱 玉ねぎ:タマネギ 葱 長葱 長ねぎ:ネギ 韮:ニラ 大蒜 にんにく:ニンニク 辣韭:ラッキョウ 分葱:ワケギ 苺:イチゴ 法蓮草 菠薐草 ほうれん草:ホウレンソウ 春菊 菊菜:シュンギク 紫蘇 大葉:シソ 茄子:ナス 胡瓜:キュウリ 南瓜:カボチャ 苦瓜 にがうり:ゴーヤ 西瓜:スイカ 唐辛子 鷹の爪:トウガラシ 獅子唐:シシトウ'.match(/[^:]+:\S+/g)){const[a,b]=x.split(':');ALIAS[b]=a.trim().split(' ').map(kanaKey)}
 const cropPick=(id,sel,{name='',empty='',ph='',noEtc=false}={})=>`<span class="cp"><input id="${id}"${noEtc?' data-noetc':''}${name?` name="${name}"`:''} class="cp-in" value="${esc(sel||'')}" data-empty="${esc(empty)}" placeholder="${esc(ph||empty||'野菜名で検索')}" autocomplete="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false"><span class="cp-list" role="listbox" hidden></span></span>`;
 {const okV=(inp,v)=>v===''?!!inp.dataset.empty:!!CM[v]&&!(CM[v].etc&&'noetc' in inp.dataset);
- // 候補の並び：名前がぴったり同じ野菜 → 名前がその言葉で始まる野菜 → 名前に含む野菜 → 科の名前に含む野菜（「ナス」でトマト（ナス科）が先頭に来て、エンターでトマトになっていたため）
- const cpMatch=(k,no)=>{const L=CROPS.filter(c=>!c.etc),E=no?[]:[CM[ETC]];if(!k)return[...L,...E];const rk=c=>{const n=kanaKey(c.n),A=ALIAS[c.b]||[];return n===k||c.n===c.b&&A.includes(k)?0:n.startsWith(k)||A.some(a=>a.startsWith(k))?1:n.includes(k)||A.some(a=>a.includes(k))?2:kanaKey(c.f).includes(k)?3:4};
-  return[...L.map(c=>[rk(c),c]).filter(x=>x[0]<4).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),...E]};// 「その他」は、いつも最後に出す
+ // 候補の並び：名前がぴったり同じ野菜 → 名前がその言葉で始まる野菜 → 別名（さやいんげん など）がその言葉で始まる野菜 → 名前・別名に含む野菜 → 科の名前に含む野菜（「ナス」でトマト（ナス科）が先頭に来て、エンターでトマトになっていたため）
+ const cpMatch=(k,no)=>{const L=CROPS.filter(c=>!c.etc),E=no?[]:[CM[ETC]];if(!k)return[...L,...E];const rk=c=>{const n=kanaKey(c.n),A=ALIAS[c.b]||[];return n===k||c.n===c.b&&A.includes(k)?0:n.startsWith(k)?1:A.some(a=>a.startsWith(k))?2:n.includes(k)||A.some(a=>a.includes(k))?3:kanaKey(c.f).includes(k)?4:5};
+  return[...L.map(c=>[rk(c),c]).filter(x=>x[0]<5).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),...E]};// 「その他」は、いつも最後に出す
  const list=inp=>inp._L||(inp._L=inp.parentNode.querySelector('.cp-list'),inp._L._inp=inp,inp._L);
  const draw=(inp,q)=>{const k=kanaKey(q),L=list(inp);
   const items=[...(inp.dataset.empty&&!k?[['',inp.dataset.empty,'']]:[]),...cpMatch(k,'noetc' in inp.dataset).map(c=>[c.n,c.n,c.etc||inRegion(c)?c.f:'この地域は時期なし'])];
