@@ -3888,7 +3888,7 @@ const box=$('#l-st'),pv=$('#l-prev');
   now();const r=await sendBig();if(r==='ng')toast('大きい写真を作れませんでした',false);else if(r==='wait')toast('準備ができました。もう一度「大きい写真を保存」を押してください',false)};
  const load=f=>{if(!f)return;const x=new Image(),u=URL.createObjectURL(f);
   x.onload=()=>{if(im)URL.revokeObjectURL(im.src);im=x;if(kept?.im)URL.revokeObjectURL(kept.im.src);kept=null;id=uid()+uid();put('img:'+id);refresh()};x.onerror=()=>{URL.revokeObjectURL(u);toast('写真を読み込めませんでした',false)};x.src=u};
- $('#l-photo').onchange=e=>load(e.target.files[0]);
+ $('#l-photo').onchange=e=>{const f=e.target.files[0];if(!f)return;pv.onload=()=>{pv.onload=null;pv.scrollIntoView({block:'center'})};load(f)};// 選ぶ欄は一番下なので、入れた写真が見える所へ送る
  const rmUi=()=>{rm.hidden=!kept&&!(cur&&(im||imgSrc(cur)));rm.innerHTML=kept?PIC.reset+'写真を元に戻す':PIC.trash+'写真を消す'};rmUi();
  rm.onclick=()=>{n++;big=null;if(kept){({im,id,good}=kept);const v=kept.cur;kept=null;put(v);pv.src=imgSrc(v);pv.style.display=imgSrc(v)?'':'none';if(im)refresh();return}
   kept={im,id,good,cur};im=null;good='';put('');pv.style.display='none';box.hidden=true;$('#l-photo').value='';$('#l-photo').closest('label').hidden=false};
@@ -3941,7 +3941,8 @@ function logForm(l,o={}){
   <div class="two" id="l-qw"><label>収穫量<input id="l-qty" type="number" inputmode="decimal" step="any" min="0" name="qty" value="${esc(l.qty)}"></label><label>単位<select id="l-u" name="u">${HU.map(u=>`<option>${u}</option>`).join('')}</select></label></div><p class="hint" id="l-um" style="margin:-4px 0 0" hidden></p>
   <p class="warn" id="l-wait"></p><div class="chem" id="l-chem"></div>
   <label>メモ<textarea id="l-text" name="text" placeholder="様子や気づいたこと">${esc(l.text)}</textarea></label>
-  <label>写真<input id="l-photo" type="file" accept="image/*"></label><div id="l-pw"><img id="l-prev" alt="写真を大きく見る" role="button" tabindex="0" style="cursor:pointer;max-width:100%;max-height:340px;border-radius:10px;${imgSrc(photo)?'':'display:none'}" src="${esc(imgSrc(photo))}"><button type="button" class="ghost" id="l-rm" hidden></button></div><div id="l-st" hidden></div>
+  <div id="l-pw"><img id="l-prev" alt="写真を大きく見る" role="button" tabindex="0" style="cursor:pointer;max-width:100%;max-height:340px;border-radius:10px;${imgSrc(photo)?'':'display:none'}" src="${esc(imgSrc(photo))}"><button type="button" class="ghost" id="l-rm" hidden></button></div><div id="l-st" hidden></div>
+  <label>写真<input id="l-photo" type="file" accept="image/*"></label>
   <div class="warn" id="lw"></div>
   ${TB('l-cam','cam','カメラ')}${isNew?'':TB('l-del','trash','削除',' danger')}`,
  fd=>{const v=Object.fromEntries(fd),lw=frm.querySelector('#lw'),bad=t=>{lw.textContent=t;lw.scrollIntoView({block:'center'});return false},c=l.end?c0:cultOf(v.ref),st=v.type==='sow'||v.type==='plant';
